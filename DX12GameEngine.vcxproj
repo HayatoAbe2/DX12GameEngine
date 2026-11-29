@@ -493,6 +493,7 @@ if exist "$(WindowsSdkDir)bin\$(WindowsSdkVersion)\x64\dxil.dll" copy "$(Windows
     <ClInclude Include="Application\Map\FloorConfig.h" />
     <ClInclude Include="Application\Map\FloorSetting.h" />
     <ClInclude Include="Application\Objects\Character\Character.h" />
+    <ClInclude Include="Application\Objects\Character\CharacterAnimation.h" />
     <ClInclude Include="Application\Objects\Character\Enemy\EnemyData.h" />
     <ClInclude Include="Application\Objects\Character\Enemy\EnemyActionState\EnemyApproach\EnemyApproach.h" />
     <ClInclude Include="Application\Objects\Character\Enemy\EnemyActionState\EnemyAttack\EnemyAttack.h" />
@@ -518,6 +519,7 @@ if exist "$(WindowsSdkDir)bin\$(WindowsSdkVersion)\x64\dxil.dll" copy "$(Windows
     <ClInclude Include="Editor\EditorUtil.h" />
     <ClInclude Include="Editor\EnemyEditor\EnemyEditor.h" />
     <ClInclude Include="Editor\FloorEditor\FloorEditor.h" />
+    <ClInclude Include="Editor\ModelAnimationNames.h" />
     <ClInclude Include="Editor\NameReferences.h" />
     <ClInclude Include="Editor\WeaponEditor\WeaponEditor.h" />
     <ClInclude Include="Engine\Asset\Resource\Resource.h" />

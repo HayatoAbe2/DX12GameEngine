@@ -2,6 +2,7 @@
 #include "Data/EnemySerializer.h"
 #include "Data/WeaponSerializer.h"
 #include "Editor/EditorFile.h"
+#include "Editor/ModelAnimationNames.h"
 #include "Editor/NameReferences.h"
 #include <algorithm>
 #include <filesystem>
@@ -26,12 +27,37 @@ namespace {
 	}
 
 #ifdef USE_IMGUI
-	// アニメーション1つ分の設定(番号と、再生時間を指定するか)
-	void DrawAnimationSlot(const char* label, CharacterAnimation& anim) {
+	// 「番号: 名前」の表示
+	std::string DescribeAnimation(const std::vector<std::string>& names, int index) {
+		if (index < 0) { return "(なし)"; }
+		if (index >= int(names.size())) { return std::format("{}: (モデルにありません)", index); }
+		return std::format("{}: {}", index, ModelAnimationNames::ShortName(names[index]));
+	}
+
+	// アニメーション1つ分の設定(名前の選択と、再生時間を指定するか)
+	// names: モデルの中のアニメーション名(読めないときは空 → 番号で入力)
+	void DrawAnimationSlot(const char* label, CharacterAnimation& anim, const std::vector<std::string>& names) {
 		ImGui::PushID(label);
 		ImGui::TextUnformatted(label);
 		ImGui::Indent();
-		EditorUtil::DragInt("番号(-1:アニメーションなし)", &anim.index, 0.1f, -1, 64);
+
+		if (names.empty()) {
+			EditorUtil::DragInt("番号(-1:アニメーションなし)", &anim.index, 0.1f, -1, 64);
+		} else {
+			if (ImGui::BeginCombo("アニメーション", DescribeAnimation(names, anim.index).c_str())) {
+				if (ImGui::Selectable("(なし)", anim.index < 0)) { anim.index = -1; }
+				for (int i = 0; i < int(names.size()); ++i) {
+					ImGui::PushID(i);
+					if (ImGui::Selectable(DescribeAnimation(names, i).c_str(), anim.index == i)) { anim.index = i; }
+					if (ImGui::IsItemHovered()) { ImGui::SetTooltip("%s", names[i].c_str()); }   // 元の名前(長いとき用)
+					ImGui::PopID();
+				}
+				ImGui::EndCombo();
+			}
+			if (anim.index >= int(names.size())) {
+				ImGui::TextColored(ImVec4(1.0f, 0.4f, 0.4f, 1.0f), "モデルに %d 番のアニメーションがありません(0〜%d)", anim.index, int(names.size()) - 1);
+			}
+		}
 
 		ImGui::BeginDisabled(anim.index < 0);
 		bool fit = anim.duration > 0.0f;
@@ -49,6 +75,14 @@ EnemyEditor::EnemyEditor() {
 	Scan();
 }
 
+const std::vector<std::string>& EnemyEditor::AnimationNames(const std::string& modelName) {
+	auto it = animationNames_.find(modelName);
+	if (it == animationNames_.end()) {
+		it = animationNames_.emplace(modelName, ModelAnimationNames::Read(std::string(kModelDir) + "/" + modelName)).first;
+	}
+	return it->second;
+}
+
 std::string EnemyEditor::Snapshot(const EnemyData& data) {
 	return EnemySerializer::ToJson(data).dump();
 }
@@ -63,6 +97,7 @@ void EnemyEditor::Scan() {
 	entries_.clear();
 	selected_ = -1;
 	models_ = EditorFile::ListFiles(kModelDir, { ".obj", ".glb", ".gltf" });
+	animationNames_.clear();
 
 	nlohmann::ordered_json root;
 	if (!EditorFile::ReadJson(kEnemyFile, root) || !root.is_object()) {
@@ -412,6 +447,18 @@ void EnemyEditor::DrawEditor(Entry& entry, const std::vector<std::string>& weapo
 	if (d.weapons.empty() && s.attackRadius > 0.0f) {
 		issues.push_back({ false, "武器が無いため、攻撃範囲に入っても攻撃しません" });
 	}
+	// アニメーションの番号がモデルの中にあるか(名前を読めたモデルだけ)
+	{
+		const std::vector<std::string>& animationNames = AnimationNames(d.modelName);
+		const char* labels[static_cast<int>(EnemyAnimations::Count)] = { "待機", "攻撃", "死亡", "被弾" };
+		if (!animationNames.empty()) {
+			for (int j = 0; j < static_cast<int>(EnemyAnimations::Count); ++j) {
+				if (d.animations[j].index >= int(animationNames.size())) {
+					issues.push_back({ false, std::format("{}アニメーションの番号({})がモデルにありません(0〜{})", labels[j], d.animations[j].index, int(animationNames.size()) - 1) });
+				}
+			}
+		}
+	}
 	const bool hasError = std::any_of(issues.begin(), issues.end(), [](const DataIssue& i) { return i.isError; });
 
 	// ---- ヘッダ ----
@@ -468,10 +515,14 @@ void EnemyEditor::DrawEditor(Entry& entry, const std::vector<std::string>& weapo
 		}
 
 		ImGui::SeparatorText("アニメーション");
-		DrawAnimationSlot("待機", d.animations[static_cast<int>(EnemyAnimations::Idle)]);
-		DrawAnimationSlot("攻撃", d.animations[static_cast<int>(EnemyAnimations::Attack)]);
-		DrawAnimationSlot("死亡", d.animations[static_cast<int>(EnemyAnimations::Dead)]);
-		DrawAnimationSlot("被弾", d.animations[static_cast<int>(EnemyAnimations::Hit)]);
+		const std::vector<std::string>& animationNames = AnimationNames(d.modelName);
+		if (!d.modelName.empty() && animationNames.empty()) {
+			ImGui::TextDisabled("このモデルのアニメーション名は読めません(アニメーションが無い、または glb / gltf 以外)");
+		}
+		DrawAnimationSlot("待機", d.animations[static_cast<int>(EnemyAnimations::Idle)], animationNames);
+		DrawAnimationSlot("攻撃", d.animations[static_cast<int>(EnemyAnimations::Attack)], animationNames);
+		DrawAnimationSlot("死亡", d.animations[static_cast<int>(EnemyAnimations::Dead)], animationNames);
+		DrawAnimationSlot("被弾", d.animations[static_cast<int>(EnemyAnimations::Hit)], animationNames);
 	}
 
 	// ===== パラメータ =====

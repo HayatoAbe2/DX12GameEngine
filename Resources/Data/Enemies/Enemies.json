@@ -6,12 +6,18 @@
                 "index": 2
             },
             "attack": {
-                "index": 2
+                "index": 3
+            },
+            "dead": {
+                "index": 0
+            },
+            "hit": {
+                "index": 4
             }
         },
         "hp": 10.0,
         "radius": 1.0,
-        "moveSpeed": 5.5,
+        "moveSpeed": 3.7,
         "defaultSearchRadius": 100.0,
         "stunResist": 0.0,
         "canFly": true,
@@ -50,6 +56,9 @@
             },
             "attack": {
                 "index": 2
+            },
+            "dead": {
+                "index": 1
             }
         },
         "hp": 5.0,
@@ -117,6 +126,9 @@
             },
             "attack": {
                 "index": 2
+            },
+            "dead": {
+                "index": 1
             }
         },
         "hp": 5.0,

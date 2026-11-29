@@ -190,7 +190,7 @@ void Player::Update(MapCheck* mapCheck, Camera* camera, BulletManager* bulletMan
 		if (weapon_) {
 
 			bool isFiring = input.mouse.IsPress(MouseButton::Left) || input.gamepad.GetRTrigger() > kTriggerThreshold;
-			weapon_->Update(transform_.translate, attackDirection_, bulletManager, this, isFiring);
+ 			weapon_->Update(transform_.translate, attackDirection_, bulletManager, this, isFiring);
 
 			if (subWeapon_) {
 				subWeapon_->Update(transform_.translate, attackDirection_, bulletManager, this);

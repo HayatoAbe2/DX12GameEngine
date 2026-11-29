@@ -1,5 +1,6 @@
 #pragma once
 #include <functional>
+#include <map>
 #include <string>
 #include <vector>
 #include "Objects/Character/Enemy/EnemyData.h"
@@ -58,6 +59,10 @@ private:
 	std::vector<Entry> entries_;   // ファイルの並びのまま
 	int selected_ = -1;
 	std::vector<std::string> models_;
+
+	// モデルごとのアニメーション名(モデルファイルから読む。再読込でクリア)
+	std::map<std::string, std::vector<std::string>> animationNames_;
+	const std::vector<std::string>& AnimationNames(const std::string& modelName);
 
 	std::string newName_;
 	bool openNewPopup_ = false;
