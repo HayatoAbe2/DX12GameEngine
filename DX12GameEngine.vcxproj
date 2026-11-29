@@ -495,7 +495,6 @@ if exist "$(WindowsSdkDir)bin\$(WindowsSdkVersion)\x64\dxil.dll" copy "$(Windows
     <ClInclude Include="Application\Map\FloorSetting.h" />
     <ClInclude Include="Application\Objects\Character\Character.h" />
     <ClInclude Include="Application\Objects\Character\CharacterAnimation.h" />
-    <ClInclude Include="Application\Objects\Character\Enemy\EnemyAnimator.h" />
     <ClInclude Include="Application\Objects\Character\Enemy\EnemyData.h" />
     <ClInclude Include="Application\Objects\Character\Enemy\EnemyActionState\EnemyApproach\EnemyApproach.h" />
     <ClInclude Include="Application\Objects\Character\Enemy\EnemyActionState\EnemyAttack\EnemyAttack.h" />

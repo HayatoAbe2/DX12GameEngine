@@ -106,6 +106,53 @@ bool CheckCollision(const Ray3D& ray, const AABB3D& aabb) {
 	return CheckCollision(aabb, ray);
 }
 
+bool CheckCollision(const Segment2D& segment, const AABB2D& aabb) {
+	Vector2 direction = segment.end - segment.start;
+
+	float tMin = 0.0f;
+	float tMax = 1.0f;
+
+	// X軸・Y軸の境界との交差を判定
+	auto Clip = [&](float p, float q) -> bool {
+		// 境界と平行
+		if (p == 0.0f) {
+			return q >= 0.0f;
+		}
+
+		float t = q / p;
+
+		if (p < 0.0f) {
+			tMin = (std::max)(tMin, t);
+		} else {
+			tMax = (std::min)(tMax, t);
+		}
+
+		return tMin <= tMax;
+		};
+
+	// 左側
+	if (!Clip(-direction.x, segment.start.x - aabb.min.x))
+		return false;
+
+	// 右側
+	if (!Clip(direction.x, aabb.max.x - segment.start.x))
+		return false;
+
+	// 下側
+	if (!Clip(-direction.y, segment.start.y - aabb.min.y))
+		return false;
+
+	// 上側
+	if (!Clip(direction.y, aabb.max.y - segment.start.y))
+		return false;
+
+	return true;
+}
+
+bool CheckCollision(const AABB2D& aabb, const Segment2D& segment) {
+	return CheckCollision(segment, aabb);
+}
+
 bool CheckCollision(const Sphere& a, const Sphere& b) {
 	return Length(a.center - b.center) <= (a.radius + b.radius);
 }

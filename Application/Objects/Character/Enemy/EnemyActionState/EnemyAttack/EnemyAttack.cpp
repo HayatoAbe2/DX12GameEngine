@@ -1,5 +1,7 @@
 #include "EnemyAttack.h"
 #include "Objects/Character/Player/Player.h"
+#include "Objects/Character/Enemy/EnemyActionState/EnemyApproach/EnemyApproach.h"
+#include "Map/MapCheck.h"
 
 void EnemyAttack::Update(Enemy* enemy, Player* player, MapCheck* mapCheck, BulletManager* bulletManager) {
 	auto& ctx = GameContext::GetInstance();
@@ -7,6 +9,23 @@ void EnemyAttack::Update(Enemy* enemy, Player* player, MapCheck* mapCheck, Bulle
 	Timer& attackTimer = enemy->GetAttackTimer();
 
 	float remain = attackTimer.GetRemaining();
+
+	// 攻撃の予備動作に入る前に、壁越しになっていたら攻撃をやめて迂回する
+	if (remain > attackMotionStart_) {
+		sightCheckTimer_ -= ctx.GetDeltatime();
+		if (sightCheckTimer_ <= 0.0f) {
+			sightCheckTimer_ = kSightCheckInterval;
+			if (mapCheck->EnemyCanSeePlayer(transform.translate, player->GetTransform().translate)) {
+				lostSightCount_ = 0;
+			} else if (++lostSightCount_ >= kLostSightLimit) {
+				// 攻撃を一旦やめる
+				transform.scale = { 1,1,1 };
+				enemy->SetTransform(transform);
+				enemy->SetState(std::make_unique<EnemyApproach>());
+				return;
+			}
+		}
+	}
 	if (remain <= attackMotionStart_) {
 		// 攻撃前警告(スケール変更)
 		float sizeEase;

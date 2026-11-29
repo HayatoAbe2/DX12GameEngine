@@ -6,12 +6,17 @@
 
 namespace {
 constexpr float kSqrt2 = 1.41421356f;
-constexpr float kHoleHalfSize = 0.1f; // MapCheck::ResolveCollision が穴の判定に使う、キャラ中心の大きさ(半分)
-constexpr float kEpsilon = 1e-3f; // ぴったり接しているだけなら当たりとしない
+// MapCheck::ResolveCollision が穴の判定に使う、キャラ中心の大きさ(半分)
+constexpr float kHoleHalfSize = 0.1f;
+// ぴったり接しているだけなら当たりとしない
+constexpr float kEpsilon = 1e-3f;
 // 壁や穴から空けておく余白。ぎりぎりを通る経路だと、1フレームの移動(X→Yの順に動かす)や、
 // 曲がり角の手前で曲がり始めることによるずれで接触して詰まる。そのずれより大きくしておく
 constexpr float kClearanceMargin = 0.25f;
-constexpr int kNearestSearchRings = 3; // 探す範囲(スタート・ゴールのタイルが通れないとき、何タイル先まで代わりを探すか)
+// 経路の最初の1本(いまの位置から先の点へ)に使う余白
+constexpr float kStartMargin = 0.1f;
+// 探す範囲(スタート・ゴールのタイルが通れないとき、何タイル先まで代わりを探すか)
+constexpr int kNearestSearchRings = 3;
 
 // 線分 a-b が、箱(boxMin, boxMax)の内側を通るか(接するだけは含まない)
 bool SegmentCrossesBox(const Vector2& a, const Vector2& b, const Vector2& boxMin, const Vector2& boxMax) {
@@ -273,11 +278,14 @@ bool PathFinder::FindPath(const Vector2& start, const Vector2& goal, float radiu
 	}
 
 	// 直進できる範囲で、できるだけ先の点へ飛ばして曲がり角だけ残す
+	// 最初の1本(いまの位置から)だけは余白を小さくする。角を曲がり終えた直後のように壁の近くにいると、
+	// 余白が足りず先の点へ飛ばせずに、いまいるタイルの中心(進行方向の後ろ側)へ戻る経路になってしまうため
 	size_t anchor = 0;
 	while (anchor + 1 < points.size()) {
+		const float margin = (anchor == 0) ? kStartMargin : kClearanceMargin;
 		size_t next = anchor + 1; // 隣の点へは必ず進める
 		for (size_t i = points.size() - 1; i > anchor + 1; --i) {
-			if (CanWalkStraight(points[anchor], points[i], radius, canFly)) {
+			if (IsClear(points[anchor], points[i], radius, canFly, margin)) {
 				next = i;
 				break;
 			}

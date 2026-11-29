@@ -64,6 +64,8 @@ void EnemyApproach::UpdateRoute(Enemy* enemy, Player* player, MapCheck* mapCheck
 	const Vector2 to = ToXZ(player->GetTransform().translate);
 	const EnemyStatus status = enemy->GetStatus();
 
+	// 前回の経路の残り
+	const std::vector<Vector2> previous(path_.begin() + (std::min)(pathIndex_, path_.size()), path_.end());
 	path_.clear();
 	pathIndex_ = 0;
 
@@ -71,7 +73,25 @@ void EnemyApproach::UpdateRoute(Enemy* enemy, Player* player, MapCheck* mapCheck
 	if (mapCheck->CanWalkStraight(from, to, status.radius, status.canFly)) { return; }
 
 	// 迂回路が見つからなければ path_ は空のまま(直進になる)
-	mapCheck->FindPath(from, to, status.radius, status.canFly, path_);
+	std::vector<Vector2> next;
+	if (!mapCheck->FindPath(from, to, status.radius, status.canFly, next) || next.empty()) { return; }
+	path_ = next;
+
+	// 壁の端など、上回り/下回りがほぼ同じ距離のとき、組み直しで急に引き返さないよう前回の経路を続ける
+	if (!previous.empty() && Dot(Normalize(previous.front() - from), Normalize(next.front() - from)) < 0.0f
+		&& RouteLength(from, previous) + Length(to - previous.back()) <= RouteLength(from, next) * kKeepRouteRatio
+		&& mapCheck->CanWalkStraight(from, previous.front(), status.radius, status.canFly)) {
+		path_ = previous;
+	}
+}
+
+float EnemyApproach::RouteLength(Vector2 from, const std::vector<Vector2>& route) {
+	float length = 0.0f;
+	for (const Vector2& point : route) {
+		length += Length(point - from);
+		from = point;
+	}
+	return length;
 }
 
 void EnemyApproach::FollowRoute(Enemy* enemy) {
