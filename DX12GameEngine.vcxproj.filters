@@ -216,6 +216,7 @@
     <ClCompile Include="Application\Objects\Item\ItemManager.cpp" />
     <ClCompile Include="Application\Map\MapCheck.cpp" />
     <ClCompile Include="Application\Map\MapTile.cpp" />
+    <ClCompile Include="Application\Map\PathFinder\PathFinder.cpp" />
     <ClCompile Include="Application\Objects\Weapon\Weapon.cpp" />
     <ClCompile Include="Application\Objects\Weapon\WeaponManager\WeaponManager.cpp" />
     <ClCompile Include="Application\CollisionSystem\CollisionChecker\CollisionChecker.cpp" />
@@ -557,6 +558,7 @@
     <ClInclude Include="Application\Objects\Item\ItemManager.h" />
     <ClInclude Include="Application\Map\MapCheck.h" />
     <ClInclude Include="Application\Map\MapTile.h" />
+    <ClInclude Include="Application\Map\PathFinder\PathFinder.h" />
     <ClInclude Include="Application\Objects\Weapon\Weapon.h" />
     <ClInclude Include="Application\Objects\Weapon\WeaponManager\WeaponManager.h" />
     <ClInclude Include="Application\Objects\Weapon\WeaponStatus.h" />

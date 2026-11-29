@@ -199,6 +199,7 @@ if exist "$(WindowsSdkDir)bin\$(WindowsSdkVersion)\x64\dxil.dll" copy "$(Windows
     <ClCompile Include="Application\Objects\Item\ItemManager.cpp" />
     <ClCompile Include="Application\Map\MapCheck.cpp" />
     <ClCompile Include="Application\Map\MapTile.cpp" />
+    <ClCompile Include="Application\Map\PathFinder\PathFinder.cpp" />
     <ClCompile Include="Application\Objects\Character\Player\Player.cpp" />
     <ClCompile Include="Application\Scene\TitleScene\TitleScene.cpp" />
     <ClCompile Include="Application\UI\UIDrawer\UIDrawer.cpp" />
@@ -542,6 +543,7 @@ if exist "$(WindowsSdkDir)bin\$(WindowsSdkVersion)\x64\dxil.dll" copy "$(Windows
     <ClInclude Include="Application\Objects\Item\ItemManager.h" />
     <ClInclude Include="Application\Map\MapCheck.h" />
     <ClInclude Include="Application\Map\MapTile.h" />
+    <ClInclude Include="Application\Map\PathFinder\PathFinder.h" />
     <ClInclude Include="Application\Objects\Character\Player\Player.h" />
     <ClInclude Include="Application\Rarity.h" />
     <ClInclude Include="Application\Scene\TitleScene\TitleScene.h" />

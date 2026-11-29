@@ -17,6 +17,12 @@ private:
 	Timer rotateTimer_;
 	const float minRotateTimer_ = 0.5f;
 	const float maxRotateTimer_ = 0.8f;
+
+	// 壁越しになったら、迂回して接近し直す
+	float sightCheckTimer_ = 0.0f;
+	int lostSightCount_ = 0;
+	const float kSightCheckInterval = 0.2f;
+	const int kLostSightLimit = 2; // 連続で見失った回数がこれに達したら接近へ戻る
 };
 
 

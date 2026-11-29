@@ -24,6 +24,8 @@ bool CheckCollision(const Vector3& point, const AABB3D& aabb);
 // AABBと半直線の衝突判定
 bool CheckCollision(const AABB3D& aabb, const Ray3D& ray);
 bool CheckCollision(const Ray3D& ray, const AABB3D& aabb);
+bool CheckCollision(const Segment2D& segment, const AABB2D& aabb);
+bool CheckCollision(const AABB2D& aabb, const Segment2D& segment);
 
 // Circle同士
 bool CheckCollision(const Circle& a, const Circle& b);
