@@ -1,5 +1,6 @@
 #include "MapCheck.h"
 #include "MapTile.h"
+#include "Map/PathFinder/PathFinder.h"
 #include "Objects/Character/Player/Player.h"
 #include <algorithm>
 
@@ -364,6 +365,14 @@ bool MapCheck::EnemyCanSeePlayer(const Vector3& enemyPos, const Vector3& playerP
 		}
 	}
 	return true;
+}
+
+bool MapCheck::FindPath(const Vector2& start, const Vector2& goal, float radius, bool canFly, std::vector<Vector2>& outPath) const {
+	return PathFinder(map_, tileSize_, roomState_ == RoomState::InCombat).FindPath(start, goal, radius, canFly, outPath);
+}
+
+bool MapCheck::CanWalkStraight(const Vector2& start, const Vector2& goal, float radius, bool canFly) const {
+	return PathFinder(map_, tileSize_, roomState_ == RoomState::InCombat).CanWalkStraight(start, goal, radius, canFly);
 }
 
 void MapCheck::SetRoomState(RoomState roomState) {

@@ -32,7 +32,6 @@
     },
     "Golem": {
         "modelName": "knight.obj",
-        "animationIndex": -1,
         "hp": 23.0,
         "radius": 0.9,
         "moveSpeed": 1.5,

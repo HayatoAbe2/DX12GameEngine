@@ -31,6 +31,12 @@ public:
 	// 敵からの視認
 	bool EnemyCanSeePlayer(const Vector3& enemyPos, const Vector3& playerPos);
 
+	// start から goal まで、壁(戦闘中はバリアも)と、飛行しないなら穴を避けた経路を探す(A*)
+	// outPath には start の次の点から goal までの点(ワールドXZ)が入る。見つからなければ false
+	bool FindPath(const Vector2& start, const Vector2& goal, float radius, bool canFly, std::vector<Vector2>& outPath) const;
+	// 半径 radius のキャラが、start から goal まで直進して壁や穴に当たらないか
+	bool CanWalkStraight(const Vector2& start, const Vector2& goal, float radius, bool canFly) const;
+
 	// 部屋状態セット
 	void SetRoomState(RoomState roomState);
 
