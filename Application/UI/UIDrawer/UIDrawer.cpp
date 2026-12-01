@@ -2,6 +2,7 @@
 #include "Objects/Character/Player/Player.h"
 #include "Objects/Item/ItemManager.h"
 #include <Objects/Item/World/WorldWeapon/WorldWeapon.h>
+#include "Controller.h"
 
 UIDrawer::UIDrawer(Player* player, FloorManager* floorManager, ItemManager* itemManager) : player_(player), itemManager_(itemManager) {
 	money_ = std::make_unique<MoneyUI>(player_->GetWallet());
@@ -93,10 +94,10 @@ void UIDrawer::Draw() {
 	// 操作
 	render.DrawSprite(dodge_.get());
 	if (input.gamepad.IsConnected()) {
-		if (input.gamepad.IsPress(XINPUT_GAMEPAD_X)) {
-			dodgeControlPad_->SetTextureRect(64 * 6, 64 * 8, 64, 64);
+		if (input.gamepad.GetLTrigger() >= kTriggerThreshold) {
+			dodgeControlPad_->SetTextureRect(64 * 1, 64 * 2, 64, 64);
 		} else {
-			dodgeControlPad_->SetTextureRect(64 * 7, 64 * 8, 64, 64);
+			dodgeControlPad_->SetTextureRect(64 * 2, 64 * 2, 64, 64);
 		}
 		render.DrawSprite(dodgeControlPad_.get());
 	} else {

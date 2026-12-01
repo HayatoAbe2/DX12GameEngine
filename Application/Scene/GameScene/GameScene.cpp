@@ -156,7 +156,7 @@ void GameScene::Update() {
 
 				if (!fade_->IsActive() && fade_->GetPhase() == FadePhase::None) {
 					// プレイヤー処理
- 					player_->Update(mapCheck_.get(), camera_.get(), bulletManager_.get());
+ 					player_->Update(mapCheck_.get(), camera_.get(), bulletManager_.get(), enemyManager_.get());
 
 					// ゲームオーバー
 					if (player_->IsDead()) {

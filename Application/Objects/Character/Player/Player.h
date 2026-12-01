@@ -22,7 +22,7 @@ public:
 	// 初期化
 	void Initialize(ItemManager* itemManager);
 	// 更新
-	void Update(MapCheck* mapCheck, Camera* camera, BulletManager* bulletManager);
+	void Update(MapCheck* mapCheck, Camera* camera, BulletManager* bulletManager, EnemyManager* enemyManager = nullptr);
 	// 描画
 	void Draw(Camera* camera);
 	// アウトライン用マスクの描画(OutlineMaskパス中)
@@ -67,6 +67,8 @@ public:
 	void Stop();
 
 private:
+	// 自動ターゲット
+	Vector2 ApplyAutoAim(const Vector2& aimDirection, MapCheck* mapCheck, EnemyManager* enemyManager) const;
 
 	// 照準
 	std::unique_ptr<Model> direction_ = nullptr;
@@ -79,10 +81,19 @@ private:
 
 	// 移動の速さ
 	float moveSpeed_ = 10.0f;
-	const float defaultMoveSpeed_ = 10.0f;
+	static constexpr float defaultMoveSpeed_ = 10.0f;
 
 	// 攻撃の向き
 	Vector2 attackDirection_ = {};
+	// 狙う向きの入力
+	Vector2 rawAimDirection_ = {};
+
+	// 自動ターゲット
+	bool autoAimEnabled_ = true;
+	// 補正する角度
+	static constexpr float kAutoAimAngle = 90.0f * std::numbers::pi_v<float> / 180.0f;
+	// ターゲット半径
+	static constexpr float kAutoAimRange = 30.0f;
 
 	// スタン時間
 	float stunTime_ = 0.6f;

@@ -1,6 +1,7 @@
 #include "EquipmentUI.h"
 #include "Objects/Character/Player/Player.h"
 #include "Objects/Weapon/Weapon.h"
+#include "Controller.h"
 
 void EquipmentUI::Initialize(Player* player) {
 	player_ = player;
@@ -136,7 +137,7 @@ void EquipmentUI::Draw() {
 	auto weapon = player_->GetWeapon();
 	if (weapon != nullptr) {
 		if (input.gamepad.IsConnected()) {
-			if (input.gamepad.GetRTrigger() >= 0.2f) {
+			if (input.gamepad.GetRTrigger() >= kTriggerThreshold) {
 				shootUIPad->SetTextureRect(64 * 7, 64 * 2, 64, 64);
 			} else {
 				shootUIPad->SetTextureRect(64 * 8, 64 * 2, 64, 64);
@@ -152,10 +153,10 @@ void EquipmentUI::Draw() {
 	auto subWeapon = player_->GetSubWeapon();
 	if (subWeapon != nullptr) {
 		if (input.gamepad.IsConnected()) {
-			if (input.gamepad.IsPress(XINPUT_GAMEPAD_B)) {
-				swapUIPad->SetTextureRect(64 * 4, 64 * 8, 64, 64);
+			if (input.gamepad.IsPress(XINPUT_GAMEPAD_LEFT_SHOULDER)) {
+				swapUIPad->SetTextureRect(64 * 7, 64 * 3, 64, 64);
 			} else {
-				swapUIPad->SetTextureRect(64 * 5, 64 * 8, 64, 64);
+				swapUIPad->SetTextureRect(64 * 8, 64 * 3, 64, 64);
 			}
 			render.DrawSprite(swapUIPad.get());
 		} else {

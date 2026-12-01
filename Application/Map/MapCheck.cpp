@@ -306,35 +306,64 @@ bool MapCheck::IsGoal(const Vector2& pos, float radius, bool canGoal) {
 }
 
 bool MapCheck::EnemyCanSeePlayer(const Vector3& enemyPos, const Vector3& playerPos) {
-	if (map_.empty() || map_[0].empty()) {
-		return false;
-	}
+	Ray3D ray = { enemyPos, playerPos - enemyPos };
+	ray.direction.y = 0.0001f;
 
-	const Segment2D segment{ { enemyPos.x, enemyPos.z },{ playerPos.x, playerPos.z } };
+	int mapH = static_cast<int>(map_.size());
+	int mapW = static_cast<int>(map_[0].size());
+	int startY = 0;
+	int endY = mapH - 1;
+	int startX = 0;
+	int endX = mapW - 1;
 
-	const int mapH = static_cast<int>(map_.size());
-	const int mapW = static_cast<int>(map_[0].size());
+	for (int y = startY; y <= endY; ++y) {
+		for (int x = startX; x <= endX; ++x) {
+			if (map_[y][x] == Tile::Floor) { continue; }
+			if (map_[y][x] == Tile::None) { continue; }
 
-	for (int y = 0; y < mapH; ++y) {
-		for (int x = 0; x < mapW; ++x) {
-			// 視線を遮るタイルだけ対象にする
-			if (map_[y][x] != Tile::Wall &&
-				map_[y][x] != Tile::CombatWall &&
-				map_[y][x] != Tile::Goal) {
-				continue;
-			}
+			float tileCenterX = (x - mapW / 2) * tileSize_;
+			float tileCenterZ = (y - mapH / 2) * tileSize_;
 
-			const float centerX = (x - mapW / 2) * tileSize_;
-			const float centerY = (y - mapH / 2) * tileSize_;
-			const float half = tileSize_ * 0.5f;
+			AABB3D aabb;
+			aabb.min = { tileCenterX - tileSize_ * 0.5f,0,tileCenterZ - tileSize_ * 0.5f };
+			aabb.max = { tileCenterX + tileSize_ * 0.5f,0,tileCenterZ + tileSize_ * 0.5f };
 
-			const AABB2D aabb{ { centerX - half, centerY - half }, { centerX + half, centerY + half } };
-			if (CheckCollision(segment, aabb)) {
-				return false; // 壁に遮られている
+			Vector3 tMin =
+			{
+				(aabb.min.x - ray.origin.x) / ray.direction.x,
+				(aabb.min.y - ray.origin.y) / ray.direction.y,
+				(aabb.min.z - ray.origin.z) / ray.direction.z
+			};
+
+			Vector3 tMax =
+			{
+				(aabb.max.x - ray.origin.x) / ray.direction.x,
+				(aabb.max.y - ray.origin.y) / ray.direction.y,
+				(aabb.max.z - ray.origin.z) / ray.direction.z
+			};
+
+			Vector3 tNear =
+			{
+				std::min(tMin.x , tMax.x),
+				std::min(tMin.y , tMax.y),
+				std::min(tMin.z , tMax.z)
+			};
+
+			Vector3 tFar =
+			{
+				std::max(tMin.x , tMax.x),
+				std::max(tMin.y , tMax.y),
+				std::max(tMin.z , tMax.z)
+			};
+
+			float tmin = std::max(std::max(tNear.x, tNear.y), tNear.z);
+			float tmax = std::min(std::min(tFar.x, tFar.y), tFar.z);
+
+			if (tmax >= 0.0f && tmin <= tmax && tmin <= Length(ray.direction)) {
+				return false;
 			}
 		}
 	}
-
 	return true;
 }
 

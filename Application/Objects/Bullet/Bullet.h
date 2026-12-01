@@ -21,7 +21,7 @@ public:
 	void Draw(Camera* camera);
 	void Hit();
 
-	Team GetTeam() { return user_->GetTeam(); }
+	const Team GetTeam() const { return user_->GetTeam(); }
 	const Circle& GetCollider() const { return collider_; }
 	BulletData& GetData() { return data_; }
 	float GetDamage() { return data_.damage; }

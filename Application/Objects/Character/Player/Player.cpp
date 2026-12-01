@@ -7,6 +7,7 @@
 #include "Objects/Weapon/WeaponStatus.h"
 
 #include "Objects/Character/Enemy/EnemyManager/EnemyManager.h"
+#include <algorithm>
 #include "Objects/Item/Passive/Counter/Counter.h"
 #include "Objects/Item/Passive/Reload/ReloadBoost.h"
 #include "Objects/Item/Passive/Lightning/Lightning.h"
@@ -81,13 +82,14 @@ void Player::Initialize(ItemManager* itemManager) {
 	shootCooldownSprite_->SetPosition({ (windowSize.x - scSize_.x) / 2.0f, windowSize.y / 2.0f - scSize_.y * 2.5f });
 
 	attackDirection_ = Normalize(Vector2(1, 0));
+	rawAimDirection_ = attackDirection_;
 	transform_.rotate.y = -std::atan2(attackDirection_.y, attackDirection_.x) + std::numbers::pi_v<float> / 2.0f;
 
 	// ヒット範囲表示
 	hitboxDisplay_ = std::make_unique<HitboxDisplay>(team_);
 }
 
-void Player::Update(MapCheck* mapCheck, Camera* camera, BulletManager* bulletManager) {
+void Player::Update(MapCheck* mapCheck, Camera* camera, BulletManager* bulletManager, EnemyManager* enemyManager) {
 	mapCheck_ = mapCheck;
 	auto& ctx = GameContext::GetInstance();
 	auto& audio = ctx.Audio();
@@ -161,12 +163,12 @@ void Player::Update(MapCheck* mapCheck, Camera* camera, BulletManager* bulletMan
 
 		// 攻撃の向き
 		if (input.gamepad.IsConnected()) {
-			if (Length(input.gamepad.GetRightStick()) > 0.3f) {
+			if (Length(input.gamepad.GetRightStick()) > kStickDeadzone) {
 				Vector2 dir;
 				dir.x = input.gamepad.GetRightStick().x;
 				dir.y = input.gamepad.GetRightStick().y;
 
-				attackDirection_ = Normalize(Vector2(dir.x, dir.y));
+				rawAimDirection_ = Normalize(Vector2(dir.x, dir.y));
 			}
 		} else {
 			Vector2 win = ctx.GetWindowSize();
@@ -174,8 +176,10 @@ void Player::Update(MapCheck* mapCheck, Camera* camera, BulletManager* bulletMan
 			mouse.y = win.y - mouse.y;
 
 			Vector2 dir = Normalize(mouse - win / 2.0f);
-			attackDirection_ = { dir.x,dir.y };
+			rawAimDirection_ = { dir.x,dir.y };
 		}
+		// 自動ターゲット
+		attackDirection_ = ApplyAutoAim(rawAimDirection_, mapCheck, enemyManager);
 		// プレイヤーの向き
 		transform_.rotate.y = -std::atan2(attackDirection_.y, attackDirection_.x) + std::numbers::pi_v<float> / 2.0f;
 
@@ -196,7 +200,7 @@ void Player::Update(MapCheck* mapCheck, Camera* camera, BulletManager* bulletMan
 				subWeapon_->Update(transform_.translate, attackDirection_, bulletManager, this);
 
 				// 入れ替え
-				if ((input.keyboard.IsTrigger(DIK_TAB) || input.gamepad.IsTrigger(XINPUT_GAMEPAD_B)) && weapon_->CanChange()) {
+				if ((input.keyboard.IsTrigger(DIK_TAB) || input.gamepad.IsTrigger(XINPUT_GAMEPAD_LEFT_SHOULDER)) && weapon_->CanChange()) {
 					weapon_.swap(subWeapon_);
 				}
 			}
@@ -408,19 +412,6 @@ void Player::Move(MapCheck* mapCheck) {
 		dir.y = 1;
 	}
 
-	if (input.mouse.IsPress(MouseButton::Right) || input.gamepad.GetLTrigger() > kTriggerThreshold) {
-		model_->ChangeAnimation(sneak_, 0.15f);
-		moveSpeed_ /= 2.0f;
-		for (int i = 0; i < 2; ++i) {
-			instancing_[i]->ChangeAnimation(sneak_, 0.15f);
-		}
-	} else {
-		model_->ChangeAnimation(walk_, 0.15f);
-		for (int i = 0; i < 2; ++i) {
-			instancing_[i]->ChangeAnimation(walk_, 0.15f);
-		}
-	}
-
 	// 入力を反映
 	Vector2 normalized = Normalize(dir);
 	velocity_.x = normalized.x * moveSpeed_ * ctx.GetDeltatime();
@@ -429,7 +420,7 @@ void Player::Move(MapCheck* mapCheck) {
 	boostCoolTime_--;
 
 	// ダッシュ入力
-	if ((input.keyboard.IsTrigger(DIK_SPACE) || input.gamepad.IsTrigger(XINPUT_GAMEPAD_X)) && Length(normalized) > 0.1f && boostCoolTime_ < 0) {
+	if ((input.keyboard.IsTrigger(DIK_SPACE) || input.gamepad.GetLTrigger() >= kTriggerThreshold) && Length(normalized) > 0.1f && boostCoolTime_ < 0) {
 		Vector3 dodgeDirection = { normalized.x,0,-normalized.y };
 		actionState_ = std::make_unique<PlayerDodge>();
 		// ダッシュ前の位置を記憶
@@ -486,10 +477,46 @@ void Player::Move(MapCheck* mapCheck) {
 	}
 }
 
-void Player::Trigger(BulletManager* bulletManager, Camera* camera) {
-	auto& ctx = GameContext::GetInstance();
-	auto& input = ctx.Input();
+Vector2 Player::ApplyAutoAim(const Vector2& aimDirection, MapCheck* mapCheck, EnemyManager* enemyManager) const {
+	if (!autoAimEnabled_ || !enemyManager || !mapCheck) { return aimDirection; }
 
+	const Vector2 origin = ToXZ(transform_.translate);
+	const float cosLimit = std::cos(kAutoAimAngle);
+
+	// 角度の近い順に並べるための候補(cos が大きいほど近い)
+	struct Candidate {
+		float cosAngle;
+		Vector2 direction;
+		Vector3 position;
+	};
+	std::vector<Candidate> candidates;
+
+	for (Enemy* enemy : enemyManager->GetEnemies()) {
+		if (!enemy || enemy->IsDead()) { continue; }
+
+		const Vector3 enemyPos = enemy->GetTransform().translate;
+		const Vector2 toEnemy = ToXZ(enemyPos) - origin;
+		const float distance = Length(toEnemy);
+		if (distance < 0.001f || distance > kAutoAimRange) { continue; }
+
+		const Vector2 direction = toEnemy / distance;
+		const float cosAngle = Dot(aimDirection, direction);
+		if (cosAngle < cosLimit) { continue; }
+
+		candidates.push_back({ cosAngle, direction, enemyPos });
+	}
+	std::sort(candidates.begin(), candidates.end(), [](const Candidate& a, const Candidate& b) { return a.cosAngle > b.cosAngle; });
+
+	// 角度の近い敵から、射線が通っている最初の敵に合わせる
+	for (const Candidate& candidate : candidates) {
+		if (mapCheck->EnemyCanSeePlayer(transform_.translate, candidate.position)) {
+			return candidate.direction;
+		}
+	}
+	return aimDirection;
+}
+
+void Player::Trigger(BulletManager* bulletManager, Camera* camera) {
 	if (weapon_) {
 		shootCooldownTimer_.Start(weapon_->Trigger(weaponTransform_.translate, attackDirection_, bulletManager, this));
 	}
