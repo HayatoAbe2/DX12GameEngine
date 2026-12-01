@@ -5,6 +5,9 @@
 #include <vector>
 #include "Engine/Graphics/GPUData/VertexData.h"
 #include "Skeleton.h"
+#include <memory>
+
+class DescriptorSlot;
 
 struct SkinningInformation {
 	uint32_t numVertices;
@@ -15,6 +18,8 @@ struct SubMeshRuntime {
 	Microsoft::WRL::ComPtr<ID3D12Resource> outputVertexBuffer_;
 	D3D12_VERTEX_BUFFER_VIEW outputVBV_;
 	uint32_t outputVertexUAVIndex;
+	// 出力VBのUAV(破棄時に解放される)
+	std::shared_ptr<DescriptorSlot> outputVertexUAVSlot;
 
 	// 現在ResourceState
 	D3D12_RESOURCE_STATES outputVertexBufferState = D3D12_RESOURCE_STATE_COMMON;

@@ -35,11 +35,20 @@ uint32_t SRVManager::Allocate() {
 	return index;
 }
 
+std::shared_ptr<DescriptorSlot> SRVManager::AllocateSlot() {
+	return std::make_shared<DescriptorSlot>(pendingFree_, Allocate());
+}
+
 void SRVManager::Free(uint32_t index) {
 	// 範囲チェック
 	if (index >= kMaxSRVCount_) return;
-	// ここで重複解放検出などが必要なら追加
-	freeList_.push_back(index);
+	// このフレームの描画で使われている可能性があるので、すぐには再利用しない
+	pendingFree_->push_back(index);
+}
+
+void SRVManager::FlushPendingFree() {
+	freeList_.insert(freeList_.end(), pendingFree_->begin(), pendingFree_->end());
+	pendingFree_->clear();
 }
 
 void SRVManager::CreateTextureSRV(uint32_t srvIndex, ID3D12Resource* pResource, DXGI_FORMAT format, UINT mipLevels, bool isCubemap) {

@@ -9,6 +9,9 @@
 #include <d3d12.h>
 #include <utility>
 #include <wrl/client.h>
+#include <memory>
+
+class DescriptorSlot;
 
 struct Joint {
 	QuaternionTransform transform;
@@ -59,6 +62,8 @@ struct SkinClusterRuntime {
 	std::span<WellForGPU> mappedPalette;
 	uint32_t paletteSRVIndex;
 	std::pair<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE> paletteSrvHandle;
+	// paletteのSRV(破棄時に解放される)
+	std::shared_ptr<DescriptorSlot> paletteSRVSlot;
 };
 
 struct SkinClusterData {

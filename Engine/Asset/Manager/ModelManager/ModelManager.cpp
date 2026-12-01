@@ -35,11 +35,41 @@ ModelManager::ModelManager(DirectXContext* dxContext, Logger* logger, TextureMan
 
 std::unique_ptr<Model> ModelManager::Load(uint32_t id, uint32_t textureId, uint32_t envTextureId, uint32_t materialId, const std::string& directoryPath, const std::string& filename) {
 	std::unique_ptr<Model> model = std::make_unique<Model>(id); // 構築するModel
-	std::shared_ptr<ModelData> modelData = std::make_shared<ModelData>(); // データ
 
 	// ファイルパス
 	std::string filePath = directoryPath + "/" + filename;
 	model->SetDirectoryPath(directoryPath);
+
+	// キャッシュにあるか確認(ある場合はファイルを読み込まない)
+	auto it = modelDataCache_.find(filePath);
+	if (it != modelDataCache_.end() && it->second->rootNode_) {
+		auto cacheData = it->second;
+
+		// ノード階層はキャッシュの原本を複製
+		std::unique_ptr<ModelNode> rootNode = CloneNode(*cacheData->rootNode_);
+		auto skeleton = CreateSkeleton(*rootNode.get());
+		model->SetRootNode(std::move(rootNode));
+		model->SetSkeleton(skeleton);
+
+		// マテリアルを作成しなおす
+		model->CopyModelData(cacheData, bufferManager_);
+
+		// メッシュ(Skinning出力先はModelごとに必要なので作る)
+		std::vector<MeshRuntime> meshes;
+		meshes.resize(cacheData->meshes.size());
+		for (size_t meshIndex = 0; meshIndex < cacheData->meshes.size(); ++meshIndex) {
+			for (const auto& subMeshData : cacheData->meshes[meshIndex].subMeshes) {
+				meshes[meshIndex].subMeshes.push_back(CreateSubMesh(uint32_t(subMeshData.vertices_.size())));
+			}
+		}
+		model->SetSkinCluster(CreateSkinCluster(skeleton, cacheData.get()));
+		model->SetMeshes(meshes);
+
+		model->InitializePose();
+		return model;
+	}
+
+	std::shared_ptr<ModelData> modelData = std::make_shared<ModelData>(); // データ
 
 	// assimpでモデル作成
 	Assimp::Importer importer;
@@ -56,159 +86,116 @@ std::unique_ptr<Model> ModelManager::Load(uint32_t id, uint32_t textureId, uint3
 
 	// rootNode
 	std::unique_ptr<ModelNode> rootNode = std::move(ReadNode(scene->mRootNode));
+	// キャッシュ用に原本を保存
+	modelData->rootNode_ = CloneNode(*rootNode.get());
 	// スケルトン作成
 	auto skeleton = CreateSkeleton(*rootNode.get());
 	model->SetRootNode(std::move(rootNode));
 	model->SetSkeleton(skeleton);
 
-	// キャッシュにあるか確認
-	std::string fullPath = directoryPath + "/" + filename;
-	auto it = modelDataCache_.find(fullPath);
-	if (it != modelDataCache_.end()) {
-		// あった場合、マテリアルを作成しなおす
-		auto cacheData = it->second;
-		model->CopyModelData(cacheData, bufferManager_);
+	// メッシュ数設定
+	std::vector<MeshRuntime> meshes;
+	meshes.resize(scene->mNumMeshes);
+	modelData->meshes.resize(scene->mNumMeshes);
 
-		// メッシュ数設定
-		std::vector<MeshRuntime> meshes;
-		meshes.resize(scene->mNumMeshes);
+	// メッシュ
+	for (uint32_t aiMeshIndex = 0; aiMeshIndex < scene->mNumMeshes; ++aiMeshIndex) {
+		aiMesh* aiMesh = scene->mMeshes[aiMeshIndex];
 
-		// メッシュ
-		for (uint32_t aiMeshIndex = 0; aiMeshIndex < scene->mNumMeshes; ++aiMeshIndex) {
-			aiMesh* aiMesh = scene->mMeshes[aiMeshIndex];
+		// skinCluster用jointWeight
+		for (uint32_t boneIndex = 0; boneIndex < aiMesh->mNumBones; ++boneIndex) {
+			aiBone* bone = aiMesh->mBones[boneIndex];
+			std::string jointName = bone->mName.C_Str();
+			JointWeightData& jointWeightData = modelData->JointWeights[jointName];
 
-			// skinCluster用jointWeight
-			for (uint32_t boneIndex = 0; boneIndex < aiMesh->mNumBones; ++boneIndex) {
-				aiBone* bone = aiMesh->mBones[boneIndex];
-				std::string jointName = bone->mName.C_Str();
-				JointWeightData& jointWeightData = modelData->JointWeights[jointName];
-
-				aiMatrix4x4 bindPoseMatrixAssimp = bone->mOffsetMatrix.Inverse();
-				aiVector3D scale, translate;
-				aiQuaternion rotate;
-				bindPoseMatrixAssimp.Decompose(scale, rotate, translate);
-				// 左手系へ変換
-				Matrix4x4 binePoseMatrix = MakeAffineMatrix(
-					{ scale.x, scale.y, scale.z },
-					{ rotate.x, -rotate.y, -rotate.z, rotate.w },
-					{ -translate.x, translate.y, translate.z });
-
-				jointWeightData.InverseBindPoseMatrix = Inverse(binePoseMatrix);
-			}
-
-			// subMesh生成
-			SubMeshRuntime subMeshRuntime = CreateSubMesh(aiMesh);
-
-			// メッシュにsubMeshを追加
-			meshes[aiMeshIndex].subMeshes.push_back(subMeshRuntime);
+			aiMatrix4x4 bindPoseMatrixAssimp = bone->mOffsetMatrix.Inverse();
+			aiVector3D scale, translate;
+			aiQuaternion rotate;
+			bindPoseMatrixAssimp.Decompose(scale, rotate, translate);
+			// 左手系へ変換
+			Matrix4x4 binePoseMatrix = MakeAffineMatrix({ scale.x, scale.y, scale.z },
+				{ rotate.x, -rotate.y, -rotate.z, rotate.w }, { -translate.x, translate.y, translate.z });
+			jointWeightData.InverseBindPoseMatrix = Inverse(binePoseMatrix);
 		}
-		model->SetSkinCluster(CreateSkinCluster(skeleton, cacheData.get()));
-		model->SetMeshes(meshes);
-	} else {
-		// メッシュ数設定
-		std::vector<MeshRuntime> meshes;
-		meshes.resize(scene->mNumMeshes);
-		modelData->meshes.resize(scene->mNumMeshes);
 
-		// メッシュ
-		for (uint32_t aiMeshIndex = 0; aiMeshIndex < scene->mNumMeshes; ++aiMeshIndex) {
-			aiMesh* aiMesh = scene->mMeshes[aiMeshIndex];
+		// subMesh生成
+		SubMeshRuntime subMeshRuntime = CreateSubMesh(aiMesh->mNumVertices);
+		SubMeshData subMeshData = CreateSubMeshData(aiMesh, skeleton);
 
-			// skinCluster用jointWeight
-			for (uint32_t boneIndex = 0; boneIndex < aiMesh->mNumBones; ++boneIndex) {
-				aiBone* bone = aiMesh->mBones[boneIndex];
-				std::string jointName = bone->mName.C_Str();
-				JointWeightData& jointWeightData = modelData->JointWeights[jointName];
+		// メッシュにsubMeshを追加
+		meshes[aiMeshIndex].subMeshes.push_back(subMeshRuntime);
+		modelData->meshes[aiMeshIndex].subMeshes.push_back(subMeshData);
+	}
+	model->SetSkinCluster(CreateSkinCluster(skeleton, modelData.get()));
 
-				aiMatrix4x4 bindPoseMatrixAssimp = bone->mOffsetMatrix.Inverse();
-				aiVector3D scale, translate;
-				aiQuaternion rotate;
-				bindPoseMatrixAssimp.Decompose(scale, rotate, translate);
-				// 左手系へ変換
-				Matrix4x4 binePoseMatrix = MakeAffineMatrix({ scale.x, scale.y, scale.z },
-					{ rotate.x, -rotate.y, -rotate.z, rotate.w }, { -translate.x, translate.y, translate.z });
-				jointWeightData.InverseBindPoseMatrix = Inverse(binePoseMatrix);
-			}
+	model->SetMeshes(meshes);
 
-			// subMesh生成
-			SubMeshRuntime subMeshRuntime = CreateSubMesh(aiMesh);
-			SubMeshData subMeshData = CreateSubMeshData(aiMesh, skeleton);
+	///
+	/// マテリアルの設定
+	/// 
 
-			// メッシュにsubMeshを追加
-			meshes[aiMeshIndex].subMeshes.push_back(subMeshRuntime);
-			modelData->meshes[aiMeshIndex].subMeshes.push_back(subMeshData);
+	for (uint32_t materialIndex = 0; materialIndex < scene->mNumMaterials; ++materialIndex) {
+		auto texture = std::make_shared<Texture>(textureId);
+
+		aiMaterial* aiMaterial = scene->mMaterials[materialIndex];
+		const aiTexture* tex = nullptr;
+		aiTextureType textureType = aiTextureType_NONE;
+		if (aiMaterial->GetTextureCount(aiTextureType_DIFFUSE) != 0) {
+			textureType = aiTextureType_DIFFUSE;
+		} else if (aiMaterial->GetTextureCount(aiTextureType_BASE_COLOR) > 0) {
+			textureType = aiTextureType_BASE_COLOR;
 		}
-		model->SetSkinCluster(CreateSkinCluster(skeleton, modelData.get()));
 
-		model->SetMeshes(meshes);
+		if (textureType != aiTextureType_NONE) {
+			aiString textureFilePath;
+			aiMaterial->GetTexture(aiTextureType_DIFFUSE, 0, &textureFilePath);
 
-		///
-		/// マテリアルの設定
-		/// 
-
-		for (uint32_t materialIndex = 0; materialIndex < scene->mNumMaterials; ++materialIndex) {
-			auto texture = std::make_shared<Texture>(textureId);
-
-			aiMaterial* aiMaterial = scene->mMaterials[materialIndex];
-			const aiTexture* tex = nullptr;
-			aiTextureType textureType = aiTextureType_NONE;
-			if (aiMaterial->GetTextureCount(aiTextureType_DIFFUSE) != 0) {
-				textureType = aiTextureType_DIFFUSE;
-			} else if (aiMaterial->GetTextureCount(aiTextureType_BASE_COLOR) > 0) {
-				textureType = aiTextureType_BASE_COLOR;
-			}
-
-			if (textureType != aiTextureType_NONE) {
-				aiString textureFilePath;
-				aiMaterial->GetTexture(aiTextureType_DIFFUSE, 0, &textureFilePath);
-
-				texture->SetMtlFilePath(directoryPath + "/" + textureFilePath.C_Str());
-				if (textureFilePath.C_Str()[0] == '*') {
-					const aiTexture* tex = scene->GetEmbeddedTexture(textureFilePath.C_Str());
-					textureManager_->CreateTextureSRV(texture, tex);
-				} else {
-					textureManager_->CreateTextureSRV(texture);
-				}
-
+			texture->SetMtlFilePath(directoryPath + "/" + textureFilePath.C_Str());
+			if (textureFilePath.C_Str()[0] == '*') {
+				const aiTexture* tex = scene->GetEmbeddedTexture(textureFilePath.C_Str());
+				textureManager_->CreateTextureSRV(texture, tex);
 			} else {
-				texture->SetMtlFilePath("Resources/Debug/white1x1.png");
 				textureManager_->CreateTextureSRV(texture);
 			}
 
-			// デフォルト環境テクスチャ
-			auto environmentTexture = std::make_shared<Texture>(envTextureId);
-			environmentTexture->SetMtlFilePath("Resources/Debug/black.dds");
-			textureManager_->CreateTextureSRV(environmentTexture);
-
-			// マテリアル初期化
-			std::unique_ptr<Material> material = std::make_unique<Material>(materialId);
-			bool useTexture = !texture->GetMtlPath().empty();
-			material->Initialize(bufferManager_, useTexture, true); // テクスチャ座標情報がなければテクスチャ不使用
-			material->SetTexture(texture);	// テクスチャ
-			material->SetEnvironmentTexture(environmentTexture);
-
-			aiColor4D baseColor(1, 1, 1, 1);
-			aiGetMaterialColor(aiMaterial, AI_MATKEY_BASE_COLOR, &baseColor);
-
-			auto data = material->GetData();
-			data.color = {
-				baseColor.r,
-				baseColor.g,
-				baseColor.b,
-				baseColor.a
-			};
-			material->SetData(data);
-
-			// モデルデータ作成
-			modelData->defaultMaterials_.push_back(std::move(material));
+		} else {
+			texture->SetMtlFilePath("Resources/Debug/white1x1.png");
+			textureManager_->CreateTextureSRV(texture);
 		}
 
-		// モデルにデータの参照
-		model->CopyModelData(modelData, bufferManager_);
+		// デフォルト環境テクスチャ
+		auto environmentTexture = std::make_shared<Texture>(envTextureId);
+		environmentTexture->SetMtlFilePath("Resources/Debug/black.dds");
+		textureManager_->CreateTextureSRV(environmentTexture);
 
-		// キャッシュに登録
-		modelDataCache_.insert({ fullPath, modelData });
+		// マテリアル初期化
+		std::unique_ptr<Material> material = std::make_unique<Material>(materialId);
+		bool useTexture = !texture->GetMtlPath().empty();
+		material->Initialize(bufferManager_, useTexture, true); // テクスチャ座標情報がなければテクスチャ不使用
+		material->SetTexture(texture);	// テクスチャ
+		material->SetEnvironmentTexture(environmentTexture);
+
+		aiColor4D baseColor(1, 1, 1, 1);
+		aiGetMaterialColor(aiMaterial, AI_MATKEY_BASE_COLOR, &baseColor);
+
+		auto data = material->GetData();
+		data.color = {
+			baseColor.r,
+			baseColor.g,
+			baseColor.b,
+			baseColor.a
+		};
+		material->SetData(data);
+
+		// モデルデータ作成
+		modelData->defaultMaterials_.push_back(std::move(material));
 	}
+
+	// モデルにデータの参照
+	model->CopyModelData(modelData, bufferManager_);
+
+	// キャッシュに登録
+	modelDataCache_.insert({ filePath, modelData });
 
 	model->InitializePose();
 	return model;
@@ -218,25 +205,16 @@ std::unique_ptr<InstancedModel> ModelManager::Load(uint32_t id, uint32_t texture
 	if (numInstance == 0) { assert(false); } // インスタンス数0の場合止める
 
 	std::unique_ptr<InstancedModel> model = std::make_unique<InstancedModel>(id); // 構築するModel
-	std::shared_ptr<ModelData> modelData = std::make_shared<ModelData>(); // データ
 
-	// assimpでモデル作成
-	Assimp::Importer importer;
 	// ファイルパス
 	std::string filePath = directoryPath + "/" + filename;
 	model->SetDirectoryPath(directoryPath);
-	// obj->DirectX12変換
-	const aiScene* scene = importer.ReadFile(filePath.c_str(), aiProcess_FlipWindingOrder | aiProcess_FlipUVs | aiProcess_Triangulate);
 
-	// rootNode
-	std::unique_ptr<ModelNode> rootNode = std::move(ReadNode(scene->mRootNode));
-	Skeleton skeleton = CreateSkeleton(*rootNode.get());
-	model->SetRootNode(std::move(rootNode));
-
-	// キャッシュにあるか確認
-	std::string fullPath = directoryPath + "/" + filename;
-	auto it = modelDataCache_.find(fullPath);
-	if (it != modelDataCache_.end()) {
+	// キャッシュにあるか確認(ある場合はファイルを読み込まない)
+	auto it = modelDataCache_.find(filePath);
+	if (it != modelDataCache_.end() && it->second->rootNode_) {
+		// ノード階層はキャッシュの原本を複製
+		model->SetRootNode(CloneNode(*it->second->rootNode_));
 
 		// あった場合、マテリアルを作成しなおす
 		auto cacheData = it->second;
@@ -258,8 +236,29 @@ std::unique_ptr<InstancedModel> ModelManager::Load(uint32_t id, uint32_t texture
 		model->SetInstanceResource(instanceTransformResource);
 		model->SetInstanceTransformData(transformData);
 		CreateInstancingSRV(model.get(), numInstance);
-		return model; // キャッシュにあったのでそれを返す 
+		return model; // キャッシュにあったのでそれを返す
 	}
+
+	std::shared_ptr<ModelData> modelData = std::make_shared<ModelData>(); // データ
+
+	// assimpでモデル作成
+	Assimp::Importer importer;
+	// obj->DirectX12変換
+	const aiScene* scene = importer.ReadFile(filePath.c_str(), aiProcess_FlipWindingOrder | aiProcess_FlipUVs | aiProcess_Triangulate);
+
+	if (!scene) {
+		std::string error = importer.GetErrorString();
+		logger_->Log(logger_->GetStream(), error);
+		assert(false && "Assimp failed to load model");
+		return nullptr;
+	}
+
+	// rootNode
+	std::unique_ptr<ModelNode> rootNode = std::move(ReadNode(scene->mRootNode));
+	// キャッシュ用に原本を保存
+	modelData->rootNode_ = CloneNode(*rootNode.get());
+	Skeleton skeleton = CreateSkeleton(*rootNode.get());
+	model->SetRootNode(std::move(rootNode));
 
 	// メッシュ数設定
 	std::vector<MeshRuntime> meshes;
@@ -275,7 +274,7 @@ std::unique_ptr<InstancedModel> ModelManager::Load(uint32_t id, uint32_t texture
 		assert(aiMesh->HasTextureCoords(0));
 
 		// subMesh
-		SubMeshRuntime subMesh = CreateSubMesh(aiMesh);
+		SubMeshRuntime subMesh = CreateSubMesh(aiMesh->mNumVertices);
 		SubMeshData subMeshData = CreateSubMeshData(aiMesh, skeleton);
 
 		// メッシュにsubMeshを追加
@@ -336,7 +335,7 @@ std::unique_ptr<InstancedModel> ModelManager::Load(uint32_t id, uint32_t texture
 	model->CopyModelData(modelData, bufferManager_, cbManager_);
 
 	// キャッシュに登録
-	modelDataCache_.insert({ fullPath, std::move(modelData) });
+	modelDataCache_.insert({ filePath, std::move(modelData) });
 
 	///
 	/// インスタンシング用の設定
@@ -362,15 +361,16 @@ std::unique_ptr<InstancedModel> ModelManager::Load(uint32_t id, uint32_t texture
 	return model;
 }
 
-SubMeshRuntime ModelManager::CreateSubMesh(aiMesh* aiMesh) {
+SubMeshRuntime ModelManager::CreateSubMesh(uint32_t numVertices) {
 	SubMeshRuntime subMesh{};
 
-	size_t size = sizeof(VertexData) * aiMesh->mNumVertices;
+	size_t size = sizeof(VertexData) * numVertices;
 
 	// ComputeShader出力用VB
 	subMesh.outputVertexBuffer_ = bufferManager_->CreateDefaultBuffer(size, D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS);
-	subMesh.outputVertexUAVIndex = descriptorManager_->Allocate();
-	descriptorManager_->CreateStructuredBufferUAV(subMesh.outputVertexUAVIndex, subMesh.outputVertexBuffer_.Get(), UINT(aiMesh->mNumVertices), sizeof(VertexData));
+	subMesh.outputVertexUAVSlot = descriptorManager_->AllocateSlot();
+	subMesh.outputVertexUAVIndex = subMesh.outputVertexUAVSlot->GetIndex();
+	descriptorManager_->CreateStructuredBufferUAV(subMesh.outputVertexUAVIndex, subMesh.outputVertexBuffer_.Get(), UINT(numVertices), sizeof(VertexData));
 	subMesh.outputVBV_.BufferLocation = subMesh.outputVertexBuffer_->GetGPUVirtualAddress();
 	subMesh.outputVBV_.SizeInBytes = UINT(size);
 	subMesh.outputVBV_.StrideInBytes = sizeof(VertexData);
@@ -501,11 +501,13 @@ SubMeshData ModelManager::CreateSubMeshData(aiMesh* aiMesh, const Skeleton& skel
 }
 
 void ModelManager::CreateInstancingSRV(InstancedModel* model, const int numInstance_) {
-	auto index = descriptorManager_->Allocate();
+	auto slot = descriptorManager_->AllocateSlot();
+	auto index = slot->GetIndex();
 	descriptorManager_->CreateStructuredBufferSRV(index, model->GetInstanceResource().Get(), numInstance_, sizeof(InstanceGPUData));
 
 	// SRVハンドル
 	model->SetSRVHandle(descriptorManager_->GetGPUHandle(index));
+	model->SetInstanceSRVSlot(std::move(slot));
 }
 
 std::unique_ptr<ModelNode> ModelManager::ReadNode(aiNode* aiNode) {
@@ -540,6 +542,22 @@ std::unique_ptr<ModelNode> ModelManager::ReadNode(aiNode* aiNode) {
 	return node;
 }
 
+std::unique_ptr<ModelNode> ModelManager::CloneNode(const ModelNode& src) {
+	std::unique_ptr<ModelNode> node = std::make_unique<ModelNode>();
+	node->transform = src.transform;
+	node->localMatrix = src.localMatrix;
+	node->name = src.name;
+	node->meshIndices = src.meshIndices;
+
+	// 子ノード
+	node->children.reserve(src.children.size());
+	for (const auto& child : src.children) {
+		node->children.push_back(CloneNode(*child));
+	}
+
+	return node;
+}
+
 Matrix4x4 ModelManager::ConvertAssimpMatrixToLHRow(const aiMatrix4x4& m) {
 	Matrix4x4 out{};
 
@@ -569,10 +587,12 @@ std::unique_ptr<ParticleSystem> ModelManager::CreateParticleInstanceResource(int
 	particleSystem->SetInstanceResource(instanceTransformResource);
 	particleSystem->SetInstanceTransformData(transformData);
 
-	auto index = descriptorManager_->Allocate();
+	auto slot = descriptorManager_->AllocateSlot();
+	auto index = slot->GetIndex();
 	descriptorManager_->CreateStructuredBufferSRV(index, particleSystem->GetInstanceResource().Get(), numInstance, sizeof(InstanceGPUData));
 	// SRVハンドル
 	particleSystem->SetSRVHandle(descriptorManager_->GetGPUHandle(index));
+	particleSystem->AddDescriptorSlot(std::move(slot));
 
 	return std::move(particleSystem);
 }
@@ -634,8 +654,11 @@ int32_t ModelManager::CreateJoint(const ModelNode& node,
 }
 
 SkinClusterRuntime ModelManager::CreateSkinCluster(const Skeleton& skeleton, ModelData* data) {
-	auto index = descriptorManager_->Allocate();
 	SkinClusterRuntime skinCluster;
+	// paletteのSRV(1つだけ確保して、Index/ハンドルの両方で使う)
+	skinCluster.paletteSRVSlot = descriptorManager_->AllocateSlot();
+	skinCluster.paletteSRVIndex = skinCluster.paletteSRVSlot->GetIndex();
+	auto index = skinCluster.paletteSRVIndex;
 	skinCluster.paletteResource = bufferManager_->CreateUploadBuffer(sizeof(WellForGPU) * skeleton.joints.size());
 	WellForGPU* mappedPalette = nullptr;
 	skinCluster.paletteResource->Map(0, nullptr, reinterpret_cast<void**>(&mappedPalette));
@@ -659,11 +682,11 @@ SkinClusterRuntime ModelManager::CreateSkinCluster(const Skeleton& skeleton, Mod
 
 		data->skinClusterData_.inverseBindPoseMatrices[(*it).second] = jointWeight.second.InverseBindPoseMatrix;
 	}
-	skinCluster.paletteSRVIndex = descriptorManager_->Allocate();
-	descriptorManager_->CreateStructuredBufferSRV(skinCluster.paletteSRVIndex, skinCluster.paletteResource.Get(), UINT(skeleton.joints.size()), sizeof(WellForGPU));
-
 	for (auto& mesh : data->meshes) {
 		for (auto& subMesh : mesh.subMeshes) {
+			// influenceはModelData(キャッシュ)で共有するので、作成済みなら作らない
+			if (subMesh.influenceResource_) { continue; }
+
 			size_t influenceSize = sizeof(VertexInfluence) * subMesh.influences_.size();
 
 			subMesh.influenceResource_ = bufferManager_->CreateUploadBuffer(influenceSize);

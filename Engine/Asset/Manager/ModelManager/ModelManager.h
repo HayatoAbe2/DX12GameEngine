@@ -36,7 +36,8 @@ public:
 private:
 	// 関数内で使う関数
 	std::unique_ptr<ModelNode> ReadNode(aiNode* node);
-	SubMeshRuntime CreateSubMesh(aiMesh* aiMesh);
+	std::unique_ptr<ModelNode> CloneNode(const ModelNode& node);
+	SubMeshRuntime CreateSubMesh(uint32_t numVertices);
 	SubMeshData CreateSubMeshData(aiMesh* aiMesh, const Skeleton& skeleton);
 	void CreateInstancingSRV(InstancedModel* model, const int numInstance_);
 	Matrix4x4 ConvertAssimpMatrixToLHRow(const aiMatrix4x4& m);

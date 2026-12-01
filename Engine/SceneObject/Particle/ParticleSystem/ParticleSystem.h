@@ -9,6 +9,7 @@
 
 class InstancedModel;
 class Camera;
+class DescriptorSlot;
 
 /// <summary>
 /// パーティクルシステム(兼エミッター)
@@ -65,6 +66,9 @@ public:
     const D3D12_GPU_DESCRIPTOR_HANDLE& GetParticleSRVHandle() const { return instanceSRVHandleGPU_; }
     void SetSRVHandle(D3D12_GPU_DESCRIPTOR_HANDLE srvHandleGPU) { instanceSRVHandleGPU_ = srvHandleGPU; }
 
+    // 確保したディスクリプタを保持する(破棄時に解放される)
+    void AddDescriptorSlot(std::shared_ptr<DescriptorSlot> slot) { descriptorSlots_.push_back(std::move(slot)); }
+
     const D3D12_GPU_VIRTUAL_ADDRESS GetInstanceCBV()const { return instanceTransformationResource_->GetGPUVirtualAddress(); }
 
     int GetNumInstance() { return int(particles_.size()); }
@@ -79,6 +83,9 @@ public:
 private:
     std::vector<Particle> particles_;
 	std::vector<std::unique_ptr<ParticleField>> fields_;
+
+    // 使用中のディスクリプタ(SRV/UAV)
+    std::vector<std::shared_ptr<DescriptorSlot>> descriptorSlots_;
     std::unique_ptr<Material> material_;
     int maxLifeTime_ = 1;
 

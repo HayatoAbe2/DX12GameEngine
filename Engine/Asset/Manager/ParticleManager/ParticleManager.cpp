@@ -17,7 +17,9 @@ std::unique_ptr<ParticleSystem> ParticleManager::CreateParticle(uint32_t size, u
 	Microsoft::WRL::ComPtr<ID3D12Resource> freeListResource = bufferManager->CreateDefaultBuffer(sizeof(uint32_t) * size, D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS);
 
 	// SRV
-	uint32_t index = descriptorManager->Allocate();
+	auto slot = descriptorManager->AllocateSlot();
+	uint32_t index = slot->GetIndex();
+	particleSystem->AddDescriptorSlot(std::move(slot));
 	descriptorManager->CreateStructuredBufferSRV(index, instanceTransformResource.Get(), UINT(size), sizeof(GPUParticle));
 	particleSystem->SetInstanceResource(instanceTransformResource);
 	particleSystem->SetSRVHandle(descriptorManager->GetGPUHandle(index));
@@ -30,16 +32,22 @@ std::unique_ptr<ParticleSystem> ParticleManager::CreateParticle(uint32_t size, u
 	particleSystem->SetEmitterData(emitterData);
 
 	// UAV
-	uint32_t uavIndex = descriptorManager->Allocate();
+	slot = descriptorManager->AllocateSlot();
+	uint32_t uavIndex = slot->GetIndex();
+	particleSystem->AddDescriptorSlot(std::move(slot));
 	descriptorManager->CreateStructuredBufferUAV(uavIndex, instanceTransformResource.Get(), UINT(size), sizeof(GPUParticle));
 	particleSystem->SetParticleUAVIndex(uavIndex);
 
-	uavIndex = descriptorManager->Allocate();
+	slot = descriptorManager->AllocateSlot();
+	uavIndex = slot->GetIndex();
+	particleSystem->AddDescriptorSlot(std::move(slot));
 	descriptorManager->CreateStructuredBufferUAV(uavIndex, freeListIResource.Get(), 1, sizeof(int32_t));
 	particleSystem->SetFreeCounterUAVIndex(uavIndex);
 	particleSystem->SetFreeCounterResource(freeListIResource);
 
-	uavIndex = descriptorManager->Allocate();
+	slot = descriptorManager->AllocateSlot();
+	uavIndex = slot->GetIndex();
+	particleSystem->AddDescriptorSlot(std::move(slot));
 	descriptorManager->CreateStructuredBufferUAV(uavIndex, freeListResource.Get(), UINT(size), sizeof(uint32_t));
 	particleSystem->SetFreeListUAVIndex(uavIndex);
 	particleSystem->SetFreeListResource(freeListResource);

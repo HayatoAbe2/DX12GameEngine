@@ -661,6 +661,8 @@
     <ClInclude Include="Application\Data\FloorConfigSerializer.h" />
     <ClInclude Include="Application\Objects\Character\CharacterAnimation.h" />
     <ClInclude Include="Editor\ModelAnimationNames.h" />
+    <ClInclude Include="Application\Objects\Character\Player\PlayerActionState\PlayerActionState.h" />
+    <ClInclude Include="Application\Objects\Character\Enemy\EnemyAnimator.h" />
   </ItemGroup>
   <ItemGroup>
     <Text Include="Externals\imgui\LICENSE.txt">

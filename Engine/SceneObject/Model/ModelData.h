@@ -1,6 +1,7 @@
 #pragma once
 #include "Engine/SceneObject/Model/Mesh.h"
 #include "Engine/Asset/Resource/Material/Material.h"
+#include "Engine/SceneObject/Model/Node.h"
 #include <vector>
 #include <memory>
 
@@ -18,4 +19,7 @@ public:
 
 	// SkinCluster
 	SkinClusterData skinClusterData_;
+
+	// ノード階層の原本(キャッシュから生成する際に複製して使う)
+	std::unique_ptr<ModelNode> rootNode_;
 };

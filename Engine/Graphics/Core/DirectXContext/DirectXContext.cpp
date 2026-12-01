@@ -435,6 +435,9 @@ void DirectXContext::EndFrame() {
 	commandListManager_->Wait();
 	commandListManager_->Reset();
 
+	// GPUの処理が終わったので、解放予約したディスクリプタを再利用可能にする
+	descriptorManager_->FlushPendingFree();
+
 	fixFPS_->Update();
 }
 

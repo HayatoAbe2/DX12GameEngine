@@ -18,6 +18,7 @@
 class Renderer;
 class Camera;
 class BufferManager;
+class DescriptorSlot;
 class ConstantBufferManager;
 
 /// <summary>
@@ -37,6 +38,8 @@ public:
 
 	const D3D12_GPU_DESCRIPTOR_HANDLE& GetParticleSRVHandle() const { return instanceSRVHandleGPU_; }
 	void SetSRVHandle(D3D12_GPU_DESCRIPTOR_HANDLE srvHandleGPU) { instanceSRVHandleGPU_ = srvHandleGPU; }
+	// インスタンス用SRVのディスクリプタを保持する(破棄時に解放される)
+	void SetInstanceSRVSlot(std::shared_ptr<DescriptorSlot> slot) { instanceSRVSlot_ = std::move(slot); }
 
 	const Microsoft::WRL::ComPtr<ID3D12Resource>& GetInstanceResource() const { return instanceTransformationResource_; }
 	void SetInstanceResource(Microsoft::WRL::ComPtr<ID3D12Resource> resource) {
@@ -117,6 +120,7 @@ private:
 	// 複数体描画用（必要なときだけ使う）
 	int numInstance_ = 1;
 	D3D12_GPU_DESCRIPTOR_HANDLE instanceSRVHandleGPU_;
+	std::shared_ptr<DescriptorSlot> instanceSRVSlot_;
 	std::vector<Transform> transforms_;
 	Microsoft::WRL::ComPtr<ID3D12Resource> instanceTransformationResource_ = nullptr;
 	InstanceGPUData* instanceTransformationData_ = nullptr;
