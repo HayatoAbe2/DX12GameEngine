@@ -63,6 +63,9 @@ private:
 	// モデルごとのアニメーション名(モデルファイルから読む。再読込でクリア)
 	std::map<std::string, std::vector<std::string>> animationNames_;
 	const std::vector<std::string>& AnimationNames(const std::string& modelName);
+	// モデルごとのアニメーションの元の長さ(秒。分からないものは-1)
+	std::map<std::string, std::vector<float>> animationDurations_;
+	const std::vector<float>& AnimationDurations(const std::string& modelName);
 
 	std::string newName_;
 	bool openNewPopup_ = false;

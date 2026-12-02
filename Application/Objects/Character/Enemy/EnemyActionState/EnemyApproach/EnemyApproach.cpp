@@ -48,6 +48,7 @@ void EnemyApproach::Update(Enemy* enemy, Player* player, MapCheck* mapCheck, Bul
 
 void EnemyApproach::StartAttack(Enemy* enemy, Player* player) {
 	enemy->SetState(std::make_unique<EnemyAttack>());
+	enemy->ResetAttackAnimation();
 
 	Weapon* weapon = enemy->GetCurrentWeapon();
 	if (weapon) {

@@ -60,9 +60,9 @@ void Model::InitializePose() {
 	UpdateSkinCluster();
 }
 
-void Model::ChangeAnimation(std::shared_ptr<Animation> animation, float time) {
+void Model::ChangeAnimation(std::shared_ptr<Animation> animation, float time, float startTime, bool restart) {
 	if (animationPlayer_) {
-		animationPlayer_->ChangeAnimation(animation, time);
+		animationPlayer_->ChangeAnimation(animation, time, startTime, restart);
 	}
 }
 

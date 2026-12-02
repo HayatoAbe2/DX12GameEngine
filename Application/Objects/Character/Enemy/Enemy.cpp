@@ -11,7 +11,7 @@
 #include <numbers>
 #include <cmath>
 
-Enemy::Enemy(std::unique_ptr<Model> model, std::unique_ptr<Model> shadowModel, Vector3 pos, EnemyStatus status, std::vector<std::unique_ptr<Weapon>> rWeapons, WeaponSwitch weaponSwitch, EnemyAnimator::Animations animations) {
+Enemy::Enemy(std::unique_ptr<Model> model, std::unique_ptr<Model> shadowModel, Vector3 pos, EnemyStatus status, std::vector<std::unique_ptr<Weapon>> rWeapons, WeaponSwitch weaponSwitch, EnemyAnimator::Animations animations, float attackFireTime) {
 	status_ = status;
 	maxHp_ = status_.hp;
 	hp_ = status_.hp;
@@ -40,15 +40,16 @@ Enemy::Enemy(std::unique_ptr<Model> model, std::unique_ptr<Model> shadowModel, V
 	remainingAttacks_ = RollAttackCount();
 
 	// アニメーション(モデルと影の両方に設定する)
-	animator_.Initialize(animations, [this](const std::shared_ptr<Animation>& animation, bool blend) {
+	animator_.Initialize(animations, [this](const std::shared_ptr<Animation>& animation, bool blend, float startTime) {
 		for (Model* model : { model_.get(), shadowModel_.get() }) {
 			if (blend && model->IsUseAnimation()) {
-				model->ChangeAnimation(animation, kAnimationBlendTime);
+				// 同じアニメーション(連続攻撃など)でも最初から再生し直す
+				model->ChangeAnimation(animation, kAnimationBlendTime, startTime, true);
 			} else {
-				model->SetAnimation(animation);
+				model->SetAnimation(animation, startTime);
 			}
 		}
-	});
+	}, attackFireTime);
 
 	// 初期State
 	currentState_ = std::make_unique<EnemyIdle>();
@@ -158,7 +159,30 @@ void Enemy::Attack(BulletManager* bulletManager) {
 	// 攻撃してクールタイム設定
 	float time = currentWeapon_->Trigger(model_->GetTransform().translate, attackDir_, bulletManager, this);
 	attackCoolTimer_.Start(time);
-	animator_.Play(EnemyAnimations::Attack);
+
+	// 攻撃アニメーション
+	if (!attackAnimationStarted_ || animator_.GetCurrent() != EnemyAnimations::Attack) {
+		// 先に再生できていない(タイミング未設定・被弾で中断など)ときは、弾が出るタイミングから再生
+		animator_.PlayAttack(0.0f);
+	}
+	// 次の弾に向けて、また先に再生できるようにする
+	attackAnimationStarted_ = false;
+}
+
+void Enemy::UpdateAttackAnimation() {
+	if (attackAnimationStarted_ || !currentWeapon_ || !animator_.HasAttackFireTime()) { return; }
+
+	// 次の弾が出るまでの時間
+	float timeUntilFire = 0.0f;
+	if (attackCoolTimer_.GetState() == TimerState::Running) {
+		timeUntilFire = attackCoolTimer_.GetRemaining();
+	}
+
+	// 弾が出る瞬間に、アニメーションの指定のタイミングが来るように再生し始める
+	if (timeUntilFire <= animator_.GetAttackLeadTime()) {
+		animator_.PlayAttack(timeUntilFire);
+		attackAnimationStarted_ = true;
+	}
 }
 
 void Enemy::OnStunEnd() {
@@ -202,10 +226,8 @@ void Enemy::Draw() {
 	render.DrawModel(model_.get());
 
 	// 当たり判定表示
-	if (!isDead_) {
-		hitboxDisplay_->Update(radius_, ToXZ(transform_.translate));
-		hitboxDisplay_->Draw();
-	}
+	hitboxDisplay_->Update(radius_, ToXZ(transform_.translate));
+	hitboxDisplay_->Draw();
 }
 
 void Enemy::StartDeath() {

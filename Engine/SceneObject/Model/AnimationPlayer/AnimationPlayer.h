@@ -7,7 +7,8 @@
 
 class AnimationPlayer {
 public:
-	AnimationPlayer(std::shared_ptr<Animation> animation, const std::string& rootNodeName);
+	// startTime: 再生を始めるアニメーション内の時間(秒)
+	AnimationPlayer(std::shared_ptr<Animation> animation, const std::string& rootNodeName, float startTime = 0.0f);
 	
 	// ノードアニメーション
 	void Update(ModelNode& rootNode);
@@ -16,12 +17,17 @@ public:
 	void Update(Skeleton& skeleton);
 
 	// アニメーション変更
-	void ChangeAnimation(std::shared_ptr<Animation> animation, float duration);
+	// startTime: 再生を始めるアニメーション内の時間(秒)
+	// restart: 再生中(切替中)と同じアニメーションなら、startTimeから再生し直す(falseなら何もしない)
+	void ChangeAnimation(std::shared_ptr<Animation> animation, float duration, float startTime = 0.0f, bool restart = false);
 	
 	// アニメーション終了済み
 	bool IsAnimationEnded();
 
 private:
+	// ループ設定に合わせて時間を進める
+	static float AdvanceTime(const Animation& animation, float time, float deltaTime);
+
 	Vector3 CalculateValue(const std::vector<KeyframeVector3>& keyframes, float time);
 	Quaternion CalculateValue(const std::vector<KeyframeQuaternion>& keyframes, float time);
 

@@ -36,7 +36,10 @@ namespace {
 
 	// アニメーション1つ分の設定(名前の選択と、再生時間を指定するか)
 	// names: モデルの中のアニメーション名(読めないときは空 → 番号で入力)
-	void DrawAnimationSlot(const char* label, CharacterAnimation& anim, const std::vector<std::string>& names) {
+	// durations: アニメーションの元の長さ(秒。読めないときは空)
+	// isAttack: 攻撃アニメーションなら、弾に合わせるタイミングも設定する
+	void DrawAnimationSlot(const char* label, CharacterAnimation& anim, const std::vector<std::string>& names,
+		const std::vector<float>& durations = {}, bool isAttack = false) {
 		ImGui::PushID(label);
 		ImGui::TextUnformatted(label);
 		ImGui::Indent();
@@ -63,6 +66,35 @@ namespace {
 		bool fit = anim.duration > 0.0f;
 		if (ImGui::Checkbox("再生時間を指定(速度を合わせる)", &fit)) { anim.duration = fit ? 1.0f : -1.0f; }
 		if (fit) { EditorUtil::DragFloat("再生時間(秒)", &anim.duration, 0.01f, 0.05f, 60.0f); }
+
+		// 元の長さ(分かるときだけ)
+		const float original = (anim.index >= 0 && anim.index < int(durations.size())) ? durations[anim.index] : -1.0f;
+		if (original > 0.0f) {
+			ImGui::TextDisabled("元の長さ: %.2f秒", original);
+		}
+
+		// 攻撃: 弾が出るタイミングに合わせる
+		if (isAttack) {
+			bool sync = anim.fireTime >= 0.0f;
+			if (ImGui::Checkbox("弾が出るタイミングに合わせる", &sync)) {
+				anim.fireTime = sync ? (original > 0.0f ? original * 0.5f : 0.0f) : -1.0f;
+			}
+			if (ImGui::IsItemHovered()) {
+				ImGui::SetTooltip("弾が出る瞬間に、アニメーションの指定の時間が来るように先に再生し始めます\n(オフなら弾が出た瞬間に最初から再生)");
+			}
+			if (sync) {
+				const float maxTime = original > 0.0f ? original : 60.0f;
+				EditorUtil::DragFloat("弾が出るタイミング(アニメーション内の秒)", &anim.fireTime, 0.01f, 0.0f, maxTime, "%.2f");
+
+				// 実際に何秒前から再生するか(再生時間の指定込み)
+				float speed = 1.0f;
+				if (anim.duration > 0.0f && original > 0.0f) { speed = original / anim.duration; }
+				ImGui::TextDisabled("弾が出る %.2f 秒前から再生(クールタイムより長いと途中から再生)", anim.fireTime / speed);
+				if (original > 0.0f && anim.fireTime > original) {
+					ImGui::TextColored(ImVec4(1.0f, 0.4f, 0.4f, 1.0f), "アニメーションの長さ(%.2f秒)を超えています", original);
+				}
+			}
+		}
 		ImGui::EndDisabled();
 
 		ImGui::Unindent();
@@ -73,6 +105,14 @@ namespace {
 
 EnemyEditor::EnemyEditor() {
 	Scan();
+}
+
+const std::vector<float>& EnemyEditor::AnimationDurations(const std::string& modelName) {
+	auto it = animationDurations_.find(modelName);
+	if (it == animationDurations_.end()) {
+		it = animationDurations_.emplace(modelName, ModelAnimationNames::ReadDurations(std::string(kModelDir) + "/" + modelName)).first;
+	}
+	return it->second;
 }
 
 const std::vector<std::string>& EnemyEditor::AnimationNames(const std::string& modelName) {
@@ -98,6 +138,7 @@ void EnemyEditor::Scan() {
 	selected_ = -1;
 	models_ = EditorFile::ListFiles(kModelDir, { ".obj", ".glb", ".gltf" });
 	animationNames_.clear();
+	animationDurations_.clear();
 
 	nlohmann::ordered_json root;
 	if (!EditorFile::ReadJson(kEnemyFile, root) || !root.is_object()) {
@@ -458,6 +499,14 @@ void EnemyEditor::DrawEditor(Entry& entry, const std::vector<std::string>& weapo
 				}
 			}
 		}
+
+		// 弾に合わせるタイミングがアニメーションの長さを超えていないか
+		const CharacterAnimation& attack = d.animations[static_cast<int>(EnemyAnimations::Attack)];
+		const std::vector<float>& durations = AnimationDurations(d.modelName);
+		if (attack.index >= 0 && attack.fireTime >= 0.0f && attack.index < int(durations.size()) &&
+			durations[attack.index] > 0.0f && attack.fireTime > durations[attack.index]) {
+			issues.push_back({ false, std::format("攻撃アニメーションの弾のタイミング({:.2f}秒)が長さ({:.2f}秒)を超えています(最後のポーズで合わせます)", attack.fireTime, durations[attack.index]) });
+		}
 	}
 	const bool hasError = std::any_of(issues.begin(), issues.end(), [](const DataIssue& i) { return i.isError; });
 
@@ -519,10 +568,10 @@ void EnemyEditor::DrawEditor(Entry& entry, const std::vector<std::string>& weapo
 		if (!d.modelName.empty() && animationNames.empty()) {
 			ImGui::TextDisabled("このモデルのアニメーション名は読めません(アニメーションが無い、または glb / gltf 以外)");
 		}
-		DrawAnimationSlot("待機", d.animations[static_cast<int>(EnemyAnimations::Idle)], animationNames);
-		DrawAnimationSlot("攻撃", d.animations[static_cast<int>(EnemyAnimations::Attack)], animationNames);
-		DrawAnimationSlot("死亡", d.animations[static_cast<int>(EnemyAnimations::Dead)], animationNames);
-		DrawAnimationSlot("被弾", d.animations[static_cast<int>(EnemyAnimations::Hit)], animationNames);
+		DrawAnimationSlot("待機", d.animations[static_cast<int>(EnemyAnimations::Idle)], animationNames, AnimationDurations(d.modelName));
+		DrawAnimationSlot("攻撃", d.animations[static_cast<int>(EnemyAnimations::Attack)], animationNames, AnimationDurations(d.modelName), true);
+		DrawAnimationSlot("死亡", d.animations[static_cast<int>(EnemyAnimations::Dead)], animationNames, AnimationDurations(d.modelName));
+		DrawAnimationSlot("被弾", d.animations[static_cast<int>(EnemyAnimations::Hit)], animationNames, AnimationDurations(d.modelName));
 	}
 
 	// ===== パラメータ =====

@@ -6,7 +6,8 @@
                 "index": 2
             },
             "attack": {
-                "index": 3
+                "index": 3,
+                "fireTime": 0.35
             },
             "dead": {
                 "index": 0

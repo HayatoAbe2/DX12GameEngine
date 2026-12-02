@@ -62,6 +62,9 @@ void EnemyAttack::Update(Enemy* enemy, Player* player, MapCheck* mapCheck, Bulle
 		rotateTimer_.Update();
 	}
 
+	// 弾が出るタイミングに合わせて、攻撃アニメーションを先に再生し始める
+	enemy->UpdateAttackAnimation();
+
 	// 攻撃タイマー
 	if (attackTimer.GetState() == TimerState::Finished || enemy->IsAttacking()) {
 		enemy->Attack(bulletManager);

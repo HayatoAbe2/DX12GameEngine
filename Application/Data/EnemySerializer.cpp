@@ -36,6 +36,8 @@ CharacterAnimation ReadAnimation(const json& parent, const char* key) {
 	a.index = Get(*it, "index", -1);
 	a.duration = Get(*it, "duration", -1.0f);
 	if (a.duration <= 0.0f) { a.duration = -1.0f; } // 0以下は「元の長さ」に揃える
+	a.fireTime = Get(*it, "fireTime", -1.0f);
+	if (a.fireTime < 0.0f) { a.fireTime = -1.0f; } // 負は「合わせない」に揃える
 	return a;
 }
 
@@ -48,6 +50,8 @@ void WriteAnimation(ojson& parent, const char* key, const CharacterAnimation& a)
 
 	// durationがなければ書かない
 	if (a.duration > 0.0f) { j["duration"] = F(a.duration); }
+	// 弾に合わせるタイミングがなければ書かない
+	if (a.fireTime >= 0.0f) { j["fireTime"] = F(a.fireTime); }
 	parent[key] = std::move(j);
 }
 
@@ -64,7 +68,7 @@ EnemyData FromJson(const json& j) {
 	// アニメーション
 	const auto animations = j.find("animations");
 	if (animations != j.end() && animations->is_object()) {
-		e.animations[static_cast<int>(EnemyAnimations::Idle)] = ReadAnimation(*animations, "attack");
+		e.animations[static_cast<int>(EnemyAnimations::Idle)] = ReadAnimation(*animations, "idle");
 		e.animations[static_cast<int>(EnemyAnimations::Attack)] = ReadAnimation(*animations, "attack");
 		e.animations[static_cast<int>(EnemyAnimations::Dead)] = ReadAnimation(*animations, "dead");
 		e.animations[static_cast<int>(EnemyAnimations::Hit)] = ReadAnimation(*animations, "hit");

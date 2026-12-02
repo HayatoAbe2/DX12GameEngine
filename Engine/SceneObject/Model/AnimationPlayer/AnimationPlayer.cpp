@@ -1,15 +1,30 @@
 #include "AnimationPlayer.h"
 #include <cmath>
+#include <algorithm>
 #include "Engine/Contexts/GameContext/GameContext.h"
 
-AnimationPlayer::AnimationPlayer(std::shared_ptr<Animation> animation, const std::string& rootNodeName) {
+AnimationPlayer::AnimationPlayer(std::shared_ptr<Animation> animation, const std::string& rootNodeName, float startTime) {
 	animation_ = animation;
 	nodeAnim_ = animation_->nodeAnimations[rootNodeName];
+	animationTime_ = AdvanceTime(*animation_, startTime, 0.0f);
+}
+
+float AnimationPlayer::AdvanceTime(const Animation& animation, float time, float deltaTime) {
+	time += deltaTime * animation.speed;
+	if (animation.duration <= 0.0f) { return 0.0f; }
+	if (animation.isLoop) {
+		// ループ
+		time = std::fmod(time, animation.duration);
+		if (time < 0.0f) { time += animation.duration; }
+		return time;
+	}
+	// 非ループは最後で止める
+	return std::clamp(time, 0.0f, animation.duration);
 }
 
 void AnimationPlayer::Update(ModelNode& rootNode) {
-	animationTime_ += GameContext::GetInstance().GetDeltatime() * animation_->speed;
-	animationTime_ = std::fmod(animationTime_, animation_->duration);
+	// (以前はループ設定に関係なくループしていた)
+	animationTime_ = AdvanceTime(*animation_, animationTime_, GameContext::GetInstance().GetDeltatime());
 
 	Vector3 translate = CalculateValue(nodeAnim_.translate, animationTime_);
 	Quaternion rotate = Normalize(CalculateValue(nodeAnim_.rotate, animationTime_));
@@ -20,19 +35,12 @@ void AnimationPlayer::Update(ModelNode& rootNode) {
 
 void AnimationPlayer::Update(Skeleton& skeleton) {
 	float deltaTime = GameContext::GetInstance().GetDeltatime();
-	animationTime_ += deltaTime * animation_->speed;
-
-	if (animation_->isLoop) {
-		// ループ
-		animationTime_ = std::fmod(animationTime_, animation_->duration);
-	} else {
-		animationTime_ = min(animationTime_, animation_->duration);
-	}
+	animationTime_ = AdvanceTime(*animation_, animationTime_, deltaTime);
 
 	// 次のアニメーションへの補間
 	if (nextAnimation_) {
-		nextAnimationTime_ += deltaTime * nextAnimation_->speed;
-		nextAnimationTime_ = std::fmod(nextAnimationTime_, nextAnimation_->duration);
+		// (以前は補間中だけループしていた)
+		nextAnimationTime_ = AdvanceTime(*nextAnimation_, nextAnimationTime_, deltaTime);
 		blendTime_ += deltaTime;
 	}
 
@@ -116,14 +124,20 @@ void AnimationPlayer::Update(Skeleton& skeleton) {
 	}
 }
 
-void AnimationPlayer::ChangeAnimation(std::shared_ptr<Animation> animation, float duration) {
-	// 再生中、切替中のものと同じだったら無視
-	if (animation_ == animation || nextAnimation_ == animation) {
+void AnimationPlayer::ChangeAnimation(std::shared_ptr<Animation> animation, float duration, float startTime, bool restart) {
+	// 切替中のものと同じ
+	if (nextAnimation_ == animation) {
+		if (restart) { nextAnimationTime_ = AdvanceTime(*animation, startTime, 0.0f); }
+		return;
+	}
+	// 再生中のものと同じ(切替中ではない)
+	if (animation_ == animation && !nextAnimation_) {
+		if (restart) { animationTime_ = AdvanceTime(*animation, startTime, 0.0f); }
 		return;
 	}
 
 	nextAnimation_ = animation;
-	nextAnimationTime_ = 0;
+	nextAnimationTime_ = AdvanceTime(*animation, startTime, 0.0f);
 	blendTime_ = 0;
 	blendDuration_ = duration;
 }

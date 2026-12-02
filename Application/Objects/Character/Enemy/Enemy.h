@@ -20,7 +20,8 @@ public:
 	Enemy(std::unique_ptr<Model> model, std::unique_ptr<Model> shadow,
 		Vector3 pos, EnemyStatus status,
 		std::vector<std::unique_ptr<Weapon>> rWeapons, WeaponSwitch weaponSwitch = {},
-		EnemyAnimator::Animations animations = {});
+		EnemyAnimator::Animations animations = {},
+		float attackFireTime = -1.0f); // 攻撃アニメーションの、弾に合わせる時間(アニメーション内の秒。負なら合わせない)
 
 	/// <summary>
 	/// 更新
@@ -42,6 +43,11 @@ public:
 
 	// 敵ごとの関数
 	void Attack(BulletManager* bulletManager);
+
+	// 攻撃状態の間、毎フレーム呼ぶ。弾が出るタイミングに合わせて攻撃アニメーションを先に再生し始める
+	void UpdateAttackAnimation();
+	// 攻撃をやり直すとき(攻撃状態に入るとき)に呼ぶ
+	void ResetAttackAnimation() { attackAnimationStarted_ = false; }
 
 	// 死亡した(HPが0以下 / 落下)。死亡アニメーション中も true
 	bool IsDead() { return isDead_; }
@@ -104,6 +110,8 @@ private:
 
 	// 攻撃中
 	bool isAttacking_ = false;
+	// 次の弾に合わせた攻撃アニメーションを再生し始めたか
+	bool attackAnimationStarted_ = false;
 
 	Timer slowTimer_;
 

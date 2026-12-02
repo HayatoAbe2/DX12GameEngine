@@ -30,8 +30,10 @@ public:
 	void SetScale(const Vector3& scale) { transform_.scale = scale; }
 	void SetRotate(const Vector3& rotate) { transform_.rotate = rotate; }
 	void SetTranslate(const Vector3& translate) { transform_.translate = translate; }
-	void SetAnimation(std::shared_ptr<Animation> animation) { animationPlayer_ = std::make_unique<AnimationPlayer>(animation, rootNode_->name); }
-	void ChangeAnimation(std::shared_ptr<Animation> animation, float time);
+	// startTime: 再生を始めるアニメーション内の時間(秒)
+	void SetAnimation(std::shared_ptr<Animation> animation, float startTime = 0.0f) { animationPlayer_ = std::make_unique<AnimationPlayer>(animation, rootNode_->name, startTime); }
+	// time: 切り替えにかける時間(秒)。restart: 再生中と同じアニメーションならstartTimeから再生し直す
+	void ChangeAnimation(std::shared_ptr<Animation> animation, float time, float startTime = 0.0f, bool restart = false);
 	
 	void CopyModelData(std::shared_ptr<ModelData> data, BufferManager* bufferManager);
 	void InitializePose();
