@@ -3,6 +3,7 @@
 #include "Objects/Bullet/BulletManager.h"
 #include "Map/MapCheck.h"
 #include "Objects/Item/ItemManager.h"
+#include "UI/DamagePopup/DamagePopupUI.h"
 #include "Objects/Weapon/Weapon.h"
 #include "Objects/Weapon/WeaponStatus.h"
 
@@ -338,6 +339,9 @@ void Player::Hit(float damage, const Vector2& from) {
 		if (damage > 0) {
 			hp_ -= damage;
 			invincibleTimer_.Start(invincibleTimeOnHit_);
+
+			// 受けたダメージを表示
+			DamagePopupUI::Spawn(transform_.translate, damage, DamagePopupUI::Kind::Taken);
 
 			// ノックバック
 			Vector2 knockbackVel = Normalize(ToXZ(model_->GetTransform().translate) - from) * 20.0f;

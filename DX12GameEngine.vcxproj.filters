@@ -292,6 +292,7 @@
     <ClCompile Include="Application\Map\FloorConfig.cpp" />
     <ClCompile Include="Engine\Graphics\Text\GlyphCache.cpp" />
     <ClCompile Include="Engine\Graphics\Text\TextRenderer.cpp" />
+    <ClCompile Include="Application\UI\DamagePopup\DamagePopupUI.cpp" />
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="Resources\shaders\Object3d.PS.hlsl">
@@ -669,6 +670,7 @@
     <ClInclude Include="Application\Objects\Character\Enemy\EnemyAnimator.h" />
     <ClInclude Include="Engine\Graphics\Text\GlyphCache.h" />
     <ClInclude Include="Engine\Graphics\Text\TextRenderer.h" />
+    <ClInclude Include="Application\UI\DamagePopup\DamagePopupUI.h" />
   </ItemGroup>
   <ItemGroup>
     <Text Include="Externals\imgui\LICENSE.txt">

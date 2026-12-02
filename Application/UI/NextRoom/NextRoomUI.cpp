@@ -149,16 +149,14 @@ void NextRoomUI::Update() {
 		// ---- 距離で表示を切り替え ----
 		float distance = Length(worldPos - playerPos);
 		if (offScreen) {
-			// 遠距離(画面外): 小さくアイコンだけ
+			// 遠距離(画面外): 小さくアイコンと星だけ
 			m.scale = kMinScale;
-			m.starAlpha = 0.0f;
 			m.labelAlpha = 0.0f;
 		} else {
 			// 近づくほど通常の大きさに近づく
 			float farRate = SmoothStep(kFullSizeDistance, kSmallDistance, distance);
 			m.scale = 1.0f + (kMinScale - 1.0f) * farRate;
-			// 中距離で星、近距離で名前
-			m.starAlpha = 1.0f - SmoothStep(kStarDistance - kFadeRange, kStarDistance, distance);
+			// 近距離で名前
 			m.labelAlpha = 1.0f - SmoothStep(kLabelDistance - kFadeRange, kLabelDistance, distance);
 		}
 
@@ -223,13 +221,13 @@ void NextRoomUI::Draw() {
 	const Vector4 starColor = { 1.0f, 0.85f, 0.2f, 1.0f };
 
 	for (auto& m : markers_) {
-		// 難易度の星(中距離～): アイコンの上
-		if (m.difficulty > kNoDifficulty && m.starAlpha > 0.01f) {
+		// 難易度の星(常に表示): アイコンの上。アイコンと一緒に縮む
+		if (m.difficulty > kNoDifficulty) {
 			std::string stars;
 			for (int s = kMinDifficulty; s <= kMaxDifficulty; ++s) {
 				stars += (s <= m.difficulty) ? "★" : "☆";
 			}
-			TextStyle starStyle = makeStyle(kStarFontSize, starColor, m.starAlpha);
+			TextStyle starStyle = makeStyle(kStarFontSize * m.scale, starColor, 1.0f);
 			Vector2 starSize = render.MeasureString(stars, starStyle);
 
 			// 近距離では「難易度」を前に付ける

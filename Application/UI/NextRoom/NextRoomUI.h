@@ -10,9 +10,8 @@ class Player;
 /// <summary>
 /// 次の部屋説明(出入口ごとのアイコン)
 /// プレイヤーとの距離で表示する情報を増やす
-///  遠距離(画面外): 小さく、部屋と報酬のアイコンだけ
-///  中距離: 通常の大きさのアイコン + 難易度の星
-///  近距離: さらに部屋と報酬の名前、星に「難易度」
+///  遠距離(画面外): 小さく、部屋と報酬のアイコン + 難易度の星
+///  近距離: 通常の大きさ。さらに部屋と報酬の名前、星に「難易度」
 /// </summary>
 class NextRoomUI {
 public:
@@ -31,7 +30,6 @@ private:
 
 		Vector2 pos{};				// 部屋アイコンの中心(画面座標)
 		float scale = 1.0f;			// アイコンの大きさの倍率
-		float starAlpha = 0.0f;		// 星の濃さ(中距離で表示)
 		float labelAlpha = 0.0f;	// 名前の濃さ(近距離で表示)
 		bool textOnLeft = false;	// 画面の右寄りなら文字をアイコンの左に出す
 
@@ -67,8 +65,7 @@ private:
 	// ---- 距離(ワールド座標でのプレイヤーとの距離) ----
 	const float kFullSizeDistance = 12.0f;	// これより近いと通常の大きさ
 	const float kSmallDistance = 24.0f;		// これより遠いと最小の大きさ
-	const float kStarDistance = 14.0f;		// これより近いと星を表示(中距離)
-	const float kLabelDistance = 7.0f;		// これより近いと名前を表示(近距離)
+	const float kLabelDistance = 14.0f;		// これより近いと名前を表示(近距離)
 	const float kFadeRange = 2.0f;			// 表示の切り替えにかける距離
 
 	FloorManager* floorManager_ = nullptr;

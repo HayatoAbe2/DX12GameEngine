@@ -3,12 +3,16 @@
 #include "Objects/Item/ItemManager.h"
 #include <Objects/Item/World/WorldWeapon/WorldWeapon.h>
 #include "Controller.h"
+#include <algorithm>
+#include <cmath>
+#include <format>
 
 UIDrawer::UIDrawer(Player* player, FloorManager* floorManager, ItemManager* itemManager) : player_(player), itemManager_(itemManager) {
 	money_ = std::make_unique<MoneyUI>(player_->GetWallet());
 	nextRoom_ = std::make_unique<NextRoomUI>(floorManager, player_);
 	passive_ = std::make_unique<PassiveUI>(player);
 	weaponSummary_ = std::make_unique<WeaponSummaryUI>();
+	DamagePopupUI::Clear();
 
 	equipment_ = std::make_unique<EquipmentUI>();
 	equipment_->Initialize(player);
@@ -18,15 +22,19 @@ UIDrawer::UIDrawer(Player* player, FloorManager* floorManager, ItemManager* item
 
 #pragma region PlayerUI
 	life_ = asset.LoadSprite("Resources/Images/UI/gauge.png");
-	life_->SetSize({ 290,68 });
-	life_->SetPosition({ 10,10 });
+	life_->SetSize(kLifeBarSize);
+	life_->SetPosition(kLifeBarPos);
 	damage_ = asset.LoadSprite("Resources/Debug/white1x1.png");
-	damage_->SetSize({ 290,68 });
-	damage_->SetPosition({ 10,10 });
+	damage_->SetSize(kLifeBarSize);
+	damage_->SetPosition(kLifeBarPos);
 	lifeBack_ = asset.LoadSprite("Resources/Images/UI/gauge.png");
-	lifeBack_->SetSize({ 290,68 });
-	lifeBack_->SetPosition({ 10,10 });
+	lifeBack_->SetSize(kLifeBarSize);
+	lifeBack_->SetPosition(kLifeBarPos);
 	lifeBack_->SetColor({ 0.2f,0.2f,0.2f,1 });
+	// 枠(バーの外側に枠の太さぶん広げる)
+	lifeFrame_ = asset.LoadSprite("Resources/Images/UI/HpFrame.png");
+	lifeFrame_->SetSize(kLifeBarSize + Vector2{ kLifeFrameWidth * 2, kLifeFrameWidth * 2 });
+	lifeFrame_->SetPosition(kLifeBarPos - Vector2{ kLifeFrameWidth, kLifeFrameWidth });
 
 #pragma endregion
 
@@ -56,8 +64,9 @@ void UIDrawer::Update() {
 
 	// hp
 	float hpRate = player_->GetHP() / player_->GetMaxHP();
+	hpRate = std::clamp(hpRate, 0.0f, 1.0f);
 	life_->SetTextureRect(0, 0, hpRate * 290, 68);
-	life_->SetSize({ hpRate * 290,68 });
+	life_->SetSize({ hpRate * kLifeBarSize.x, kLifeBarSize.y });
 
 	float hp = player_->GetHP();
 	if (hp != whiteLife_) {
@@ -67,13 +76,14 @@ void UIDrawer::Update() {
 			whiteLife_ -= whiteGaugeSpeed_;
 		}
 
-		float preHPRate = whiteLife_ / player_->GetMaxHP();
+		float preHPRate = std::clamp(whiteLife_ / player_->GetMaxHP(), 0.0f, 1.0f);
 		damage_->SetTextureRect(0, 0, preHPRate * 290, 68);
-		damage_->SetSize({ preHPRate * 290,68 });
+		damage_->SetSize({ preHPRate * kLifeBarSize.x, kLifeBarSize.y });
 	}
 
 	equipment_->Update();
 	nextRoom_->Update();
+	DamagePopupUI::Update();
 
 	if (WorldWeapon* weapon = dynamic_cast<WorldWeapon*>(itemManager_->GetInteractive())) {
 		weaponSummary_->Update(weapon->GetWeaponData());
@@ -88,6 +98,9 @@ void UIDrawer::Draw() {
 	auto& render = ctx.Render();
 
 	nextRoom_->Draw();
+
+	// ダメージ数値(ほかのUIより奥)
+	DamagePopupUI::Draw();
 
 	// プレイヤーUI
 #pragma region PlayerUI
@@ -108,6 +121,28 @@ void UIDrawer::Draw() {
 	render.DrawSprite(lifeBack_.get());
 	render.DrawSprite(damage_.get());
 	render.DrawSprite(life_.get());
+	render.DrawSprite(lifeFrame_.get());
+
+	// 現在HP / 最大HP(バーの上)
+	{
+		TextStyle labelStyle;
+		labelStyle.size = kLifeLabelSize;
+		labelStyle.color = { 0.85f,0.85f,0.85f,1 };
+		labelStyle.outlineWidth = 3.0f;
+		TextStyle valueStyle = labelStyle;
+		valueStyle.size = kLifeValueSize;
+		valueStyle.color = { 1,1,1,1 };
+
+		std::string label = "HP";
+		std::string value = std::format("{} / {}",
+			int(std::ceil((std::max)(player_->GetHP(), 0.0f))), int(std::ceil(player_->GetMaxHP())));
+		Vector2 labelSize = render.MeasureString(label, labelStyle);
+		Vector2 valueSize = render.MeasureString(value, valueStyle);
+		// 下をそろえる
+		float bottom = kLifeTextPos.y + valueSize.y;
+		render.DrawString(label, { kLifeTextPos.x, bottom - labelSize.y }, labelStyle);
+		render.DrawString(value, { kLifeTextPos.x + labelSize.x + 8.0f, kLifeTextPos.y }, valueStyle);
+	}
 
 #pragma endregion
 

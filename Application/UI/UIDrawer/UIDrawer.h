@@ -4,6 +4,7 @@
 #include "UI/NextRoom/NextRoomUI.h"
 #include "UI/Passive/PassiveUI.h"
 #include "UI/WeaponSummary/WeaponSummary.h"
+#include "UI/DamagePopup/DamagePopupUI.h"
 #include "Map/Room/RoomData.h"
 
 class Player;
@@ -39,6 +40,13 @@ private:
 	std::unique_ptr<Sprite> life_ = nullptr;
 	std::unique_ptr<Sprite> damage_ = nullptr; // 減った分
 	std::unique_ptr<Sprite> lifeBack_ = nullptr;
+	std::unique_ptr<Sprite> lifeFrame_ = nullptr; // 枠
+	const Vector2 kLifeBarPos = { 14, 44 };		// バーの左上
+	const Vector2 kLifeBarSize = { 290, 36 };	// バーの大きさ
+	const float kLifeFrameWidth = 4;			// 枠の太さ(HpFrame.pngに合わせる)
+	const Vector2 kLifeTextPos = { 16, 6 };		// 「HP 現在/最大」の左上
+	const float kLifeLabelSize = 22;
+	const float kLifeValueSize = 30;
 	float whiteLife_ = 0;
 	float whiteGaugeSpeed_ = 0.5f;
 	// 数値
