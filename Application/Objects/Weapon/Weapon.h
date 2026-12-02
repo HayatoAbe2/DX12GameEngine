@@ -30,6 +30,9 @@ public:
 
 	// データ(基礎数値)
 	const WeaponData& GetData() const { return data_; }
+
+	// 与えるダメージ(弾・溜め・爆発・炎上)に倍率をかける(敵の難易度用)
+	void ScaleDamage(float rate);
 	
 	float GetCharge() { return charge_; }
 	bool CanChange() { return canChange_; }

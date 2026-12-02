@@ -1,4 +1,6 @@
 #pragma once
+#include <algorithm>
+#include <array>
 #include <optional>
 #include <string>
 #include <utility>
@@ -42,6 +44,14 @@ struct RewardRate {
 	int moneyAmount = 30;
 };
 
+// 難易度1つ分の設定(通常の戦闘部屋だけに使う)
+struct DifficultyLevel {
+	float weight = 1.0f;		// 選ばれる重み
+	float enemyCountRate = 1.0f;// 敵の出現数の倍率(出現する敵の種類数に掛けて四捨五入。最低1)
+	float damageRate = 1.0f;	// 敵の攻撃力の倍率
+	float hpRate = 1.0f;		// 敵のHPの倍率
+};
+
 /// <summary>
 /// フロアの構成と確率の設定。生成・抽選のロジックもここに置く(乱数は呼び出し側から渡す)
 /// </summary>
@@ -68,6 +78,22 @@ struct FloorConfig {
 	RewardRate combatReward = { 40, 40, 20,  70, 25, 5, 0,  30 };
 	RewardRate eliteReward  = { 20, 40, 40,  10, 50, 30, 10,  70 };
 	RewardRate bossReward   = { 0, 0, 1,  0, 0, 0, 0,  30 }; // ボスはパッシブ固定
+
+	// 通常の戦闘部屋の難易度(1〜5)。3が敵データそのまま。
+	// 1段階ごとに 攻撃力±10%、HP±25%、出現数±20%
+	std::array<DifficultyLevel, kMaxDifficulty> difficulties = { {
+		{ 10.0f, 0.6f, 0.8f, 0.50f },
+		{ 20.0f, 0.8f, 0.9f, 0.75f },
+		{ 40.0f, 1.0f, 1.0f, 1.00f },
+		{ 20.0f, 1.2f, 1.1f, 1.25f },
+		{ 10.0f, 1.4f, 1.2f, 1.50f },
+	} };
+
+	// 難易度を決める(1〜5)。roll は 0以上1未満。重みが全て0なら基準の難易度
+	int ChooseDifficulty(float roll) const;
+
+	// 難易度の設定(範囲外・難易度なしなら、全て等倍の設定)
+	const DifficultyLevel& DifficultyOf(int difficulty) const;
 
 	// その階層で固定されている種類(固定がなければ空)
 	std::optional<RoomType> FixedTypeAt(int depth) const;

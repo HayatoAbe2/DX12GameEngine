@@ -6,7 +6,7 @@
 
 UIDrawer::UIDrawer(Player* player, FloorManager* floorManager, ItemManager* itemManager) : player_(player), itemManager_(itemManager) {
 	money_ = std::make_unique<MoneyUI>(player_->GetWallet());
-	nextRoom_ = std::make_unique<NextRoomUI>(floorManager);
+	nextRoom_ = std::make_unique<NextRoomUI>(floorManager, player_);
 	passive_ = std::make_unique<PassiveUI>(player);
 	weaponSummary_ = std::make_unique<WeaponSummaryUI>();
 

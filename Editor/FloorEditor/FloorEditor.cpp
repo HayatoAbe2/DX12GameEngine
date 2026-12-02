@@ -319,6 +319,63 @@ void FloorEditor::DrawRateTab() {
 		ImGui::TreePop();
 	}
 
+	// 難易度
+	ImGui::SeparatorText("戦闘部屋の難易度");
+	Note("通常の戦闘部屋だけに、部屋の予定を決めるときに難易度(1〜5)が割り当てられます。倍率は敵データの値に掛けます。");
+	{
+		float difficultyTotal = 0.0f;
+		for (const auto& d : config_.difficulties) { difficultyTotal += (std::max)(d.weight, 0.0f); }
+
+		if (ImGui::BeginTable("difficulties", 6, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) {
+			ImGui::TableSetupColumn("難易度");
+			ImGui::TableSetupColumn("重み");
+			ImGui::TableSetupColumn("確率");
+			ImGui::TableSetupColumn("出現数(倍)");
+			ImGui::TableSetupColumn("攻撃力(倍)");
+			ImGui::TableSetupColumn("HP(倍)");
+			ImGui::TableHeadersRow();
+
+			for (int i = 0; i < int(config_.difficulties.size()); ++i) {
+				DifficultyLevel& d = config_.difficulties[i];
+				ImGui::PushID(i);
+				ImGui::TableNextRow();
+
+				ImGui::TableSetColumnIndex(0);
+				const int level = i + kMinDifficulty;
+				if (level == kBaseDifficulty) { ImGui::Text("%d(基準)", level); }
+				else { ImGui::Text("%d", level); }
+
+				ImGui::TableSetColumnIndex(1);
+				ImGui::SetNextItemWidth(-FLT_MIN);
+				ImGui::InputFloat("##weight", &d.weight, 0.0f, 0.0f, "%.1f");
+				d.weight = (std::max)(d.weight, 0.0f);
+
+				ImGui::TableSetColumnIndex(2);
+				if (difficultyTotal > 0.0f) { ImGui::Text("%.1f%%", d.weight / difficultyTotal * 100.0f); }
+				else { ImGui::TextDisabled("-"); }
+
+				ImGui::TableSetColumnIndex(3);
+				ImGui::SetNextItemWidth(-FLT_MIN);
+				ImGui::InputFloat("##count", &d.enemyCountRate, 0.0f, 0.0f, "%.2f");
+				d.enemyCountRate = (std::max)(d.enemyCountRate, 0.01f);
+
+				ImGui::TableSetColumnIndex(4);
+				ImGui::SetNextItemWidth(-FLT_MIN);
+				ImGui::InputFloat("##damage", &d.damageRate, 0.0f, 0.0f, "%.2f");
+				d.damageRate = (std::max)(d.damageRate, 0.0f);
+
+				ImGui::TableSetColumnIndex(5);
+				ImGui::SetNextItemWidth(-FLT_MIN);
+				ImGui::InputFloat("##hp", &d.hpRate, 0.0f, 0.0f, "%.2f");
+				d.hpRate = (std::max)(d.hpRate, 0.01f);
+
+				ImGui::PopID();
+			}
+			ImGui::EndTable();
+		}
+		Note("出現数: 部屋で出る敵の種類の数に掛けて四捨五入します(最低1)。群れで出る敵は、それぞれの出現数のままです。");
+	}
+
 	// 報酬の確率
 	ImGui::SeparatorText("報酬の確率");
 	Note("部屋タイプごとの、クリア後チェストの中身です。数値は重みで、右の%は合計に対する割合です。");

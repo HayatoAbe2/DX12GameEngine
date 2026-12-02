@@ -1,6 +1,8 @@
 #include "RandomSettings.h"
 #include "Map/FloorSetting.h"
 #include "GameCommon.h"
+#include <algorithm>
+#include <cmath>
 
 namespace {
 	// 部屋タイプごとの敵の数
@@ -69,14 +71,22 @@ RoomPlan RandomSettings::PlanRoom(RoomType type, int depth, const FloorConfig& c
 		return plan;
 	}
 
-	const int count = EnemyCount(type, depth);
+	auto& ctx = GameContext::GetInstance();
+
+	// 通常の戦闘部屋だけ難易度を決め、敵の数に倍率をかける
+	int count = EnemyCount(type, depth);
+	if (type == RoomType::Combat) {
+		plan.difficulty = config.ChooseDifficulty(ctx.RandomFloat(0.0f, 1.0f));
+		const float rate = config.DifficultyOf(plan.difficulty).enemyCountRate;
+		count = (std::max)(1, int(std::lround(float(count) * rate)));
+	}
+
 	for (int i = 0; i < count; ++i) {
 		std::string name = SelectEnemy(depth, type);
 		if (!name.empty()) { plan.enemies.push_back(name); }
 	}
 
 	// 報酬(種類・レアリティ・額は FloorConfig の確率から。ボスも同じ)
-	auto& ctx = GameContext::GetInstance();
 	plan.reward = config.ChooseReward(type, ctx.RandomFloat(0.0f, 1.0f), ctx.RandomFloat(0.0f, 1.0f));
 	return plan;
 }

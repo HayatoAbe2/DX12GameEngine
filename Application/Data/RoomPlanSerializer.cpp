@@ -169,6 +169,13 @@ RoomPlan FromJson(const json& j, std::vector<DataIssue>* issues, const std::stri
 
 		plan.reward.amount = Get(*reward, "amount", 0);
 	}
+
+	// 難易度(書かれていなければなし = 基準の強さ)
+	plan.difficulty = Get(j, "difficulty", kNoDifficulty);
+	if (plan.difficulty != kNoDifficulty && (plan.difficulty < kMinDifficulty || plan.difficulty > kMaxDifficulty)) {
+		if (issues) { issues->push_back({ false, where + ": 難易度は" + std::to_string(kMinDifficulty) + "〜" + std::to_string(kMaxDifficulty) + "にしてください(範囲内に収めます)" }); }
+		plan.difficulty = std::clamp(plan.difficulty, kMinDifficulty, kMaxDifficulty);
+	}
 	return plan;
 }
 
@@ -179,6 +186,7 @@ ojson ToJson(const RoomPlan& plan) {
 		{ "type", NameOf(kRewardTypes, plan.reward.type) },
 		{ "rarity", NameOf(kRarities, plan.reward.rarity) },
 		{ "amount", plan.reward.amount } };
+	if (plan.difficulty != kNoDifficulty) { j["difficulty"] = plan.difficulty; }
 	return j;
 }
 
@@ -206,6 +214,7 @@ std::vector<DataIssue> Validate(const RoomPlan& plan, RoomType type, const std::
 	if (r.type == RewardType::Money && r.amount == 0) { warn("お金の報酬なのに額が0です"); }
 	if (r.type == RewardType::Weapon && r.rarity == Rarity::None) { warn("武器の報酬のレアリティが未指定です"); }
 	if (!fights && r.type != RewardType::None) { warn("戦闘のない部屋の報酬は使われません"); }
+	if (type != RoomType::Combat && plan.difficulty != kNoDifficulty) { warn("難易度は通常の戦闘部屋にだけ使われます"); }
 
 	return issues;
 }

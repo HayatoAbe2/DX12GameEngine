@@ -106,6 +106,21 @@ FloorConfig FromJson(const json& j) {
 		}
 	}
 
+	// 難易度(1〜5の順の配列。書かれた分だけ上書きする)
+	const auto difficulties = j.find("difficulties");
+	if (difficulties != j.end() && difficulties->is_array()) {
+		const size_t n = (std::min)(difficulties->size(), c.difficulties.size());
+		for (size_t i = 0; i < n; ++i) {
+			const json& item = (*difficulties)[i];
+			if (!item.is_object()) { continue; }
+			DifficultyLevel& d = c.difficulties[i];
+			d.weight = Get(item, "weight", d.weight);
+			d.enemyCountRate = Get(item, "enemyCountRate", d.enemyCountRate);
+			d.damageRate = Get(item, "damageRate", d.damageRate);
+			d.hpRate = Get(item, "hpRate", d.hpRate);
+		}
+	}
+
 	return c;
 }
 
@@ -131,6 +146,17 @@ ojson ToJson(const FloorConfig& c) {
 	j["rewards"] = ojson::object();
 	for (RoomType type : { RoomType::Combat, RoomType::Elite, RoomType::Boss }) {
 		j["rewards"][RoomTypeKey(type)] = WriteReward(c.RewardOf(type));
+	}
+
+	j["difficulties"] = ojson::array();
+	for (size_t i = 0; i < c.difficulties.size(); ++i) {
+		const DifficultyLevel& d = c.difficulties[i];
+		j["difficulties"].push_back({
+			{ "level", int(i) + kMinDifficulty }, // 読み込みでは使わない(見やすさのため)
+			{ "weight", F(d.weight) },
+			{ "enemyCountRate", F(d.enemyCountRate) },
+			{ "damageRate", F(d.damageRate) },
+			{ "hpRate", F(d.hpRate) } });
 	}
 	return j;
 }
@@ -196,6 +222,21 @@ std::vector<DataIssue> Validate(const FloorConfig& c) {
 		}
 		if (r.moneyAmount < 0) { error(name + ": お金の額は0以上にしてください"); }
 		if (r.money > 0.0f && r.moneyAmount == 0) { warn(name + ": お金が出る設定ですが、額が0です"); }
+	}
+
+	// 難易度
+	bool anyDifficulty = false;
+	for (size_t i = 0; i < c.difficulties.size(); ++i) {
+		const DifficultyLevel& d = c.difficulties[i];
+		const std::string name = "難易度" + std::to_string(int(i) + kMinDifficulty);
+		if (d.weight < 0.0f) { error(name + ": 重みは0以上にしてください"); }
+		if (d.enemyCountRate <= 0.0f) { error(name + ": 出現数の倍率は0より大きくしてください"); }
+		if (d.damageRate < 0.0f) { error(name + ": 攻撃力の倍率は0以上にしてください"); }
+		if (d.hpRate <= 0.0f) { error(name + ": HPの倍率は0より大きくしてください"); }
+		if (d.weight > 0.0f) { anyDifficulty = true; }
+	}
+	if (!anyDifficulty) {
+		warn("難易度の重みが全て0です(全て難易度" + std::to_string(kBaseDifficulty) + "になります)");
 	}
 
 	return issues;

@@ -11,11 +11,18 @@ struct RewardPlan {
 	int amount = 0; // Money用
 };
 
+// 難易度(通常の戦闘部屋だけ)
+constexpr int kNoDifficulty = 0;	// 難易度なし(戦闘部屋以外。基準の強さ)
+constexpr int kMinDifficulty = 1;
+constexpr int kMaxDifficulty = 5;
+constexpr int kBaseDifficulty = 3;	// 敵データそのままの強さ
+
 // 部屋の予定(入室前に確定)
 struct RoomPlan {
 	bool planned = false;
 	std::vector<std::string> enemies; // 出現する敵の名前
 	RewardPlan reward;
+	int difficulty = kNoDifficulty; // 1〜5(通常の戦闘部屋だけ。それ以外は0)
 };
 
 // 部屋の状態

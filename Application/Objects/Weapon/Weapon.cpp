@@ -173,3 +173,13 @@ void Weapon::SpawnChargeEffect() {
 	if (chargeEffect_) { return; }
 	chargeEffect_ = std::make_unique<ChargeEffect>(data_.bullet.color);
 }
+
+void Weapon::ScaleDamage(float rate) {
+	data_.bullet.damage *= rate;
+	if (data_.traits.charge) { data_.traits.charge->damage *= rate; }
+
+	auto& traits = data_.bullet.traits;
+	if (traits.onHitAnything.explode) { traits.onHitAnything.explode->damage *= rate; }
+	if (traits.onHitEnemy.flame) { traits.onHitEnemy.flame->damage *= rate; }
+	// 電撃(volt)のダメージは元のダメージに対する割合なので、そのまま
+}

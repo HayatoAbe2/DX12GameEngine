@@ -61,6 +61,19 @@ RoomType FloorConfig::RoomTypeAt(int depth, RoomType parent, float roll) const {
 	return index >= 0 ? roomRates[index].type : RoomType::Combat; // 抽選できる物がなければ戦闘
 }
 
+int FloorConfig::ChooseDifficulty(float roll) const {
+	float weights[kMaxDifficulty] = {};
+	for (int i = 0; i < kMaxDifficulty; ++i) { weights[i] = difficulties[i].weight; }
+	const int index = PickIndex(weights, kMaxDifficulty, roll);
+	return index >= 0 ? index + kMinDifficulty : kBaseDifficulty;
+}
+
+const DifficultyLevel& FloorConfig::DifficultyOf(int difficulty) const {
+	static const DifficultyLevel kNormal{};
+	if (difficulty < kMinDifficulty || difficulty > kMaxDifficulty) { return kNormal; }
+	return difficulties[difficulty - kMinDifficulty];
+}
+
 const RewardRate& FloorConfig::RewardOf(RoomType type) const {
 	switch (type) {
 	case RoomType::Elite: return eliteReward;

@@ -31,8 +31,8 @@ public:
 	// 敵スポーン
 	void Spawn(std::vector<std::unique_ptr<Enemy>> enemy);
 
-	// 敵を抽選して出現予約
-	void CreateEnemy(Vector3 pos, WeaponManager* weaponManager, const std::string& name);
+	// 敵を抽選して出現予約(difficulty: 部屋の難易度。HP・攻撃力に倍率がかかる)
+	void CreateEnemy(Vector3 pos, WeaponManager* weaponManager, const std::string& name, const DifficultyLevel& difficulty = {});
 
 	// 次の更新で出現させる(デバッグ・エディタ用。名前は GetEnemyNames() のもの)
 	void RequestSpawn(Vector3 pos, WeaponManager* weaponManager, const std::string& name);
@@ -46,7 +46,7 @@ private:
 	void LoadEnemyData();
 
 	// 名前から敵を生成する(見つからなければ空)
-	std::vector<std::unique_ptr<Enemy>> MakeEnemies(Vector3 pos, WeaponManager* weaponManager, const std::string& name);
+	std::vector<std::unique_ptr<Enemy>> MakeEnemies(Vector3 pos, WeaponManager* weaponManager, const std::string& name, const DifficultyLevel& difficulty = {});
 
 	FloorManager* floorManager_ = nullptr;
 
