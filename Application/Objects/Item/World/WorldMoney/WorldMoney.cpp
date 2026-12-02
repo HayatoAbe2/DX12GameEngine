@@ -17,6 +17,7 @@ WorldMoney::WorldMoney(Vector3 pos, int amount) :
 		data.color = { 0.8f,0.8f,0,1 };
 		mat->SetData(data);
 	}
+	model_->SetLightingGroup(LightingGroup::Character); // 暗い中でも見えるように
 }
 
 void WorldMoney::Update() {

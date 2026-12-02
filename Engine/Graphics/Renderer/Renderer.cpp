@@ -30,6 +30,7 @@ void Renderer::Initialize(DirectXContext* dxContext) {
 	// ライト非使用時のダミー
 	dummyLightBuffer_ = dxContext_->GetBufferManager()->CreateUploadBuffer(sizeof(LightsForGPU));
 	dummyLightBuffer_->Map(0, nullptr, reinterpret_cast<void**>(&dummyLight_));
+	*dummyLight_ = LightsForGPU{}; // 霧などは無効の状態にしておく
 
 	skinningSystem_ = std::make_unique<SkinningSystem>();
 	particleCompute_ = std::make_unique<ParticleCompute>();
@@ -958,7 +959,7 @@ void Renderer::InitializeSkybox() {
 	skybox.transformData->WorldInverseTranspose = MakeIdentity4x4();
 }
 
-void Renderer::DrawSkybox(Texture* texture) {
+void Renderer::DrawSkybox(Texture* texture, LightManager* lightManager) {
 	// Scene以外のパスではモデル以外は描画しない
 	if (!IsScenePass()) { return; }
 
@@ -976,6 +977,13 @@ void Renderer::DrawSkybox(Texture* texture) {
 	cmdList->SetGraphicsRootConstantBufferView(0, skybox.materialResource->GetGPUVirtualAddress());
 	cmdList->SetGraphicsRootConstantBufferView(1, skybox.transformResource->GetGPUVirtualAddress());
 	cmdList->SetGraphicsRootDescriptorTable(2, texture->GetSRVHandle());
+	// ライト(霧の設定)
+	if (lightManager) {
+		lightManager->Update();
+		cmdList->SetGraphicsRootConstantBufferView(3, lightManager->GetLightResource()->GetGPUVirtualAddress());
+	} else {
+		cmdList->SetGraphicsRootConstantBufferView(3, dummyLightBuffer_->GetGPUVirtualAddress());
+	}
 	cmdList->DrawIndexedInstanced(36, 1, 0, 0, 0);
 }
 

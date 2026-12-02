@@ -47,6 +47,8 @@ public:
 
 	// トランスフォーム
 	const Transform& GetTransform() { return transform_; }
+	// 全マテリアルのライティングの種類を設定
+	void SetLightingGroup(LightingGroup group);
 	// マテリアル取得
 	Material* GetMaterial(int index) { return materials_[index].get(); }
 	std::vector<Material*> GetMaterials() {

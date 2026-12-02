@@ -1,9 +1,11 @@
 #include "object3d.hlsli"
+#include "Environment.hlsli"
 
 struct Material
 {
     float32_t4 color;
     int32_t enableLighting;
+    int32_t lightingGroup; // 0:環境 1:キャラクター
     float32_t4x4 uvTransform;
     int32_t useTexture;
     float32_t shininess;
@@ -49,6 +51,7 @@ struct Light
     DirectionalLight directionalLight;
     PointLight pointLights[32];
     SpotLight spotLights[16];
+    Environment environment;
 };
 
 Texture2D<float32_t4> gTexture : register(t0);
@@ -174,7 +177,14 @@ PixelShaderOutput main(VertexShaderOutput input)
             lighting += diffuseSpotLight + specularSpotLight;
         }
         
-            output.color.rgb *= lighting;
+        // キャラクターは環境より明るく照らす
+        if (gMaterial.lightingGroup == kLightingGroupCharacter)
+        {
+            float32_t3 eye = normalize(gCamera.worldPosition - input.worldPosition);
+            lighting = EnvCharacterLighting(gLight.environment, lighting, normalize(input.normal), eye);
+        }
+
+        output.color.rgb *= lighting;
     }
     
     // 環境マップ
@@ -185,6 +195,12 @@ PixelShaderOutput main(VertexShaderOutput input)
         float32_t3 reflectedVector = reflect(cameraToPosition, normalize(input.normal));
         float32_t4 environmentColor = gEnvironmentTexture.Sample(gSampler, reflectedVector);
         output.color.rgb += environmentColor.rgb * gMaterial.environmentIntensity;
+    }
+    
+    // 霧(ライティングしないエフェクトなどにはかけない)
+    if (gMaterial.enableLighting != 0)
+    {
+        output.color.rgb = EnvApplyFog(gLight.environment, output.color.rgb, input.worldPosition, gMaterial.lightingGroup == kLightingGroupCharacter);
     }
     
     return output;

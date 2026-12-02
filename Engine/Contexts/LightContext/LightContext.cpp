@@ -35,3 +35,7 @@ SpotLight& LightContext::GetSpotLight(int index) {
 void LightContext::DrawLightImGui() {
 	lightManager_->DrawImGui();
 }
+
+EnvironmentSettings& LightContext::GetEnvironment() {
+	return lightManager_->GetEnvironment();
+}

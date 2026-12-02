@@ -116,6 +116,7 @@ std::vector<std::unique_ptr<Enemy>> EnemyManager::MakeEnemies(Vector3 pos, Weapo
 	for (int i = 0; i < n; ++i) {
 		auto model = asset.LoadModel("Resources/Models/Enemy", data.modelName);
 		auto shadow = asset.LoadModel("Resources/Models/Enemy", data.modelName);
+		model->SetLightingGroup(LightingGroup::Character); // 暗い中でも見えるように
 
 		// 通常アニメーション
 		if (const auto& idle = enemyAnimations[static_cast<int>(EnemyAnimations::Idle)]) {

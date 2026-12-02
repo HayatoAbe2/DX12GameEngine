@@ -349,7 +349,7 @@ void RootSignatureManager::CreateGPUParticleRootSignature() {
 
 void RootSignatureManager::CreateSkyboxRootSignature() {
 
-	D3D12_ROOT_PARAMETER rootParameters[3] = {};
+	D3D12_ROOT_PARAMETER rootParameters[4] = {};
 
 	// 0 (PS:マテリアルCBV)
 	rootParameters[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
@@ -377,6 +377,11 @@ void RootSignatureManager::CreateSkyboxRootSignature() {
 		textureRange;
 	rootParameters[2].DescriptorTable.NumDescriptorRanges =
 		_countof(textureRange);
+
+	// 3 (PS:ライトCBV。霧の設定を使う)
+	rootParameters[3].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
+	rootParameters[3].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+	rootParameters[3].Descriptor.ShaderRegister = 1;
 
 	// RootSignatureDesc
 	D3D12_ROOT_SIGNATURE_DESC desc{};

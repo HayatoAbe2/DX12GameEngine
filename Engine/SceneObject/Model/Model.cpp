@@ -65,3 +65,11 @@ void Model::ChangeAnimation(std::shared_ptr<Animation> animation, float time) {
 		animationPlayer_->ChangeAnimation(animation, time);
 	}
 }
+
+void Model::SetLightingGroup(LightingGroup group) {
+	for (auto& material : materials_) {
+		MaterialData data = material->GetData();
+		data.lightingGroup = int32_t(group);
+		material->SetData(data);
+	}
+}

@@ -42,6 +42,9 @@ void LightManager::Update() {
 			lightData_->spotLights[i] = spotLightsData_[i];
 		}
 	}
+
+	// 霧などの環境設定
+	lightData_->environment = environmentData_;
 }
 
 void LightManager::DrawImGui() {
@@ -98,6 +101,32 @@ void LightManager::DrawImGui() {
 
 			ImGui::PopID();
 		}
+	}
+
+	if (ImGui::CollapsingHeader("Environment(霧)")) {
+		auto& env = environmentData_;
+		bool enabled = env.enabled != 0;
+		if (ImGui::Checkbox("有効", &enabled)) { env.enabled = enabled ? 1 : 0; }
+
+		ImGui::SeparatorText("霧");
+		ImGui::ColorEdit3("薄い霧の色", &env.fogNearColor.x);
+		ImGui::ColorEdit3("濃い霧の色", &env.fogFarColor.x);
+		ImGui::DragFloat("かかり始める距離", &env.fogStart, 0.1f, 0.0f, 100.0f);
+		ImGui::DragFloat("最も濃くなる距離", &env.fogEnd, 0.1f, 0.0f, 100.0f);
+		ImGui::SliderFloat("最大濃度", &env.fogMaxDensity, 0.0f, 1.0f);
+		ImGui::DragFloat("高さ霧(上端)", &env.heightFogTop, 0.05f);
+		ImGui::DragFloat("高さ霧(下端)", &env.heightFogBottom, 0.05f);
+		ImGui::SliderFloat("ムラの強さ", &env.noiseStrength, 0.0f, 1.0f);
+		ImGui::DragFloat("ムラの細かさ", &env.noiseScale, 0.005f, 0.0f, 2.0f);
+		ImGui::DragFloat("流れる速さ", &env.noiseSpeed, 0.01f, 0.0f, 5.0f);
+
+		ImGui::SeparatorText("キャラクター");
+		ImGui::DragFloat("ライト倍率", &env.characterLightScale, 0.05f, 0.0f, 10.0f);
+		ImGui::ColorEdit3("環境光", &env.characterAmbient.x);
+		ImGui::SliderFloat("距離霧のかかり具合", &env.characterFogScale, 0.0f, 1.0f);
+		ImGui::ColorEdit3("輪郭光の色", &env.rimColor.x);
+		ImGui::DragFloat("輪郭光の強さ", &env.rimColor.w, 0.01f, 0.0f, 5.0f);
+		ImGui::DragFloat("輪郭光の鋭さ", &env.rimPower, 0.05f, 0.1f, 16.0f);
 	}
 #endif
 }

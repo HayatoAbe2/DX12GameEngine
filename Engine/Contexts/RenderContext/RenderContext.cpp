@@ -39,5 +39,5 @@ void RenderContext::DrawPrimitive(Primitive* primitive, BlendMode blendMode) {
 }
 
 void RenderContext::DrawSkybox(Texture* skybox) {
-	renderer_->DrawSkybox(skybox);
+	renderer_->DrawSkybox(skybox, lightManager_);
 }

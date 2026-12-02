@@ -73,6 +73,9 @@ public:
 
 #pragma endregion
 
+	// 霧などの環境設定(編集用)
+	EnvironmentSettings& GetEnvironment() { return environmentData_; }
+
 	Microsoft::WRL::ComPtr<ID3D12Resource> GetLightResource() { return lightResource_; }
 
 private:
@@ -86,6 +89,7 @@ private:
 	DirectionalLight directionalLightData_;
 	std::array<PointLight, maxPointLights> pointLightsData_;
 	std::array<SpotLight, maxSpotLights> spotLightsData_;
+	EnvironmentSettings environmentData_;
 
 	// 空き
 	bool isPointFree[maxPointLights]{};

@@ -43,6 +43,7 @@ void Player::Initialize(ItemManager* itemManager, MapCheck* mapCheck) {
 	matData.useEnvironmentMap = true;
 	matData.environmentIntensity = 1.0f;
 	model_->GetMaterial(0)->SetData(matData);
+	model_->SetLightingGroup(LightingGroup::Character); // 暗い中でも見えるように
 
 	shadowModel_ = asset.LoadModel("Resources/Debug/human", "walk.gltf");
 	matData = shadowModel_->GetMaterial(0)->GetData();

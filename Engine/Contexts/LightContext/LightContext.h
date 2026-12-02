@@ -17,6 +17,9 @@ public:
 	SpotLight& GetSpotLight(int index);
 	void DrawLightImGui();
 
+	// 霧などの環境設定(値を書き換えて使う)
+	EnvironmentSettings& GetEnvironment();
+
 private:
 	LightManager* lightManager_ = nullptr;
 };

@@ -30,6 +30,8 @@ void TitleScene::Initialize() {
 
 	// Skybox
 	skybox_ = asset.LoadTexture("Resources/Debug/Sky/skybox.dds");
+	// ゲームシーンの霧を切る(通常のSkyboxで描画)
+	ctx.Light().GetEnvironment().enabled = 0;
 	
 	// フェード
 	fade_ = std::make_unique<Fade>();

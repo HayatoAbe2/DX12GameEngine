@@ -17,6 +17,11 @@ void GameScene::Initialize() {
 	directionalLight.intensity = 0.2f;
 	light.SetDirectionalLight(directionalLight);
 
+	// ダンジョンの霧(背景もSkyboxの代わりに霧になる)。値はImGuiのEnvironmentで調整できる
+	EnvironmentSettings& environment = light.GetEnvironment();
+	environment = EnvironmentSettings{};
+	environment.enabled = 1;
+
 	debugCamera_ = std::make_unique<DebugCamera>();
 	debugCamera_->Initialize();
 	camera_ = std::make_unique<Camera>();
@@ -259,7 +264,12 @@ void GameScene::Draw() {
 	if (fade_->GetPhase() != FadePhase::None) {
 		render.AddPostEffect(PostEffectType::RadialBlur);
 	}
-	render.DrawSkybox(skybox_.get()); // パーティクルを後に描画したい
+	// 霧の基準点をプレイヤーに合わせ、霧を流す
+	EnvironmentSettings& environment = light.GetEnvironment();
+	environment.fogCenter = player_->GetTransform().translate;
+	environment.time += ctx.GetDeltatime();
+
+	render.DrawSkybox(skybox_.get()); // パーティクルを後に描画したい(霧が有効なので霧の背景になる)
 
 	player_->Draw(camera_.get());
 	enemyManager_->Draw();

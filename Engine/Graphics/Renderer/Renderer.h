@@ -81,7 +81,8 @@ public:
 	void DrawMeshInstance(InstancedModel* model, const MeshData& mesh);
 
 	// Skybox描画
-	void DrawSkybox(Texture* texture);
+	// lightManagerの霧設定が有効なら、テクスチャの代わりに霧の背景を描く
+	void DrawSkybox(Texture* texture, LightManager* lightManager = nullptr);
 
 	// シェーダー登録(コンパイルとPSO作成を行うため、初期化時に1回だけ行う)
 	ShaderHandle RegisterShader(const std::string& name, const ShaderDesc& desc) { return dxContext_->GetShaderLibrary()->Register(name, desc); }
