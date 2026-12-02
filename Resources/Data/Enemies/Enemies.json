@@ -32,7 +32,21 @@
         }
     },
     "Golem": {
-        "modelName": "knight.obj",
+        "modelName": "Yeti.glb",
+        "animations": {
+            "idle": {
+                "index": 10
+            },
+            "attack": {
+                "index": 6
+            },
+            "dead": {
+                "index": 0
+            },
+            "hit": {
+                "index": 2
+            }
+        },
         "hp": 23.0,
         "radius": 0.9,
         "moveSpeed": 1.5,
@@ -79,27 +93,45 @@
             "max": 1
         }
     },
-    "Elite1": {
-        "modelName": "knight2.obj",
-        "animationIndex": -1,
+    "DragonBoss": {
+        "modelName": "DragonBoss.glb",
+        "animations": {
+            "idle": {
+                "index": 3
+            },
+            "attack": {
+                "index": 0,
+                "fireTime": 0.0
+            },
+            "dead": {
+                "index": 2
+            },
+            "hit": {
+                "index": 4
+            }
+        },
         "hp": 200.0,
         "radius": 1.5,
         "moveSpeed": 3.5,
         "defaultSearchRadius": 100.0,
         "stunResist": 30.0,
-        "canFly": false,
+        "canFly": true,
         "attackRadius": 9.0,
         "weapons": [
             "ThreeWay",
             "FourWay",
             "LargeFireball"
         ],
+        "weaponSwitch": {
+            "min": 1,
+            "max": 1
+        },
         "spawnCount": {
             "min": 1,
             "max": 1
         }
     },
-    "Elite2": {
+    "EliteBat": {
         "modelName": "Bat.glb",
         "animations": {
             "idle": {

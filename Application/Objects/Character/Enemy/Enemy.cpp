@@ -84,11 +84,13 @@ void Enemy::Update(MapCheck* mapCheck, Player* player, BulletManager* bulletMana
 		hitColorTimer_.Update();
 		if (hitColorTimer_.GetState() == TimerState::Finished) {
 
-			// 色を元に戻す
+			// 色を元に戻す(ライティンググループは今の設定のまま。初期値に戻すと暗くなる)
 			auto mat = model_->GetMaterials();
 			auto& defaultMat = model_->GetData()->defaultMaterials_;
-			for (int i = 0; i < mat.size(); ++i) {
-				mat[i]->SetData(defaultMat[i]->GetData());
+			for (int i = 0; i < int(mat.size()) && i < int(defaultMat.size()); ++i) {
+				MaterialData data = defaultMat[i]->GetData();
+				data.lightingGroup = mat[i]->GetData().lightingGroup;
+				mat[i]->SetData(data);
 			}
 			hitColorTimer_.Reset();
 		}
@@ -270,10 +272,11 @@ void Enemy::Hit(float damage, const Vector2& from, const float knockback) {
 		animator_.Play(EnemyAnimations::Hit);
 	}
 
-	// ダメージを受けたら赤くする
-	auto data = model_->GetMaterial(0)->GetData();
-	data.color = { 1.0f,0.2f,0.2f,1.0f };
-	model_->GetMaterial(0)->SetData(data);
-	model_->GetMaterial(1)->SetData(data);
+	// ダメージを受けたら赤くする(マテリアルごとに色だけ変える)
+	for (auto& mat : model_->GetMaterials()) {
+		MaterialData data = mat->GetData();
+		data.color = { 1.0f,0.2f,0.2f,1.0f };
+		mat->SetData(data);
+	}
 	hitColorTimer_.Start(0.2f);
 }

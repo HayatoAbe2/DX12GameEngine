@@ -49,7 +49,8 @@ private:
 	float hitFlash_ = 0.0f;		// 被弾したときの赤(1から0へ)
 	float prevHp_ = -1.0f;
 	const float kLowHpRate = 0.3f;		// HPがこの割合以下で脈打つ
-	const float kHitFlashTime = 0.4f;	// 被弾したときの赤が消えるまで(秒)
+	const float kHitFlashTime = 0.3f;	// 被弾したときの赤が消えるまで(秒)
+	const float kHitFlashAlpha = 0.25f;	// 被弾したときの赤の濃さ
 	const Vector2 kLifeBarPos = { 14, 44 };		// バーの左上
 	const Vector2 kLifeBarSize = { 290, 36 };	// バーの大きさ
 	const float kLifeFrameWidth = 4;			// 枠の太さ(HpFrame.pngに合わせる)

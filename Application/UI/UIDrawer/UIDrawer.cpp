@@ -104,7 +104,7 @@ void UIDrawer::Update() {
 			float pulse = 0.5f + 0.5f * std::sin(vignetteTime_);
 			lowHp = (0.35f + 0.35f * danger) * (0.6f + 0.4f * pulse);
 		}
-		vignetteAlpha_ = (std::max)(lowHp, hitFlash_ * 0.7f);
+		vignetteAlpha_ = (std::max)(lowHp, hitFlash_ * kHitFlashAlpha);
 	}
 
 	equipment_->Update();

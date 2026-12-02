@@ -191,6 +191,9 @@ void NextRoomUI::Update() {
 }
 
 void NextRoomUI::Draw() {
+	// 戦闘中(バリアが張られている間)は出さない
+	if (IsBarrierActive(floorManager_->GetCurrentRoomState())) { return; }
+
 	auto& render = GameContext::GetInstance().Render();
 
 	// ---- アイコン ----
