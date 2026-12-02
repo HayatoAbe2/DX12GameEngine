@@ -24,8 +24,6 @@ data_(data), user_(from){
 	velocity_ = direction * data_.speed;
 	lifeTime_ = data_.lifeTime;
 
-	// ヒット範囲表示
-	hitboxDisplay_ = std::make_unique<HitboxDisplay>(user_->GetTeam());
 
 	prePos_ = pos;
 
@@ -38,6 +36,8 @@ data_(data), user_(from){
 	hitParticle_ = asset.CreateParticleSystem(asset.CreateMaterial(texture), kHitParticleNum);
 	hitParticle_->SetLifeTime(kSplashMaxLifeTime);
 	hitParticle_->SetColor({ 1,1,1,1 });
+
+	EmitMuzzleFlash();
 }
 
 namespace {
@@ -144,6 +144,19 @@ void Bullet::EmitSplash(int count, float power) {
 	hitParticle_->Emit(flash);
 }
 
+void Bullet::EmitMuzzleFlash() {
+	// 撃った位置で一瞬光る(弾の色を白に寄せる)
+	Vector3 pos = { collider_.center.x, DrawHeight(), collider_.center.y };
+	float size = (std::max)(data_.radius * 6.0f, 1.2f);
+	ParticleEmitParam p;
+	p.transform = { Vector3{ size, size, size }, {}, pos };
+	Vector4 c = data_.color;
+	p.color = { c.x + (1.0f - c.x) * 0.6f, c.y + (1.0f - c.y) * 0.6f, c.z + (1.0f - c.z) * 0.6f, 0.6f };
+	p.lifeTime = 4;
+	p.endScale = 0.4f;
+	hitParticle_->Emit(p);
+}
+
 void Bullet::EmitVanish() {
 	Vector3 pos = { collider_.center.x, DrawHeight(), collider_.center.y };
 	float size = data_.radius * 3.0f;
@@ -190,11 +203,7 @@ void Bullet::Draw(Camera* camera) {
 	render.DrawParticle(particle_.get(), BlendMode::Add);
 	render.DrawParticle(hitParticle_.get(), BlendMode::Add);
 
-	// 当たり判定表示
-	if (!isDead_) {
-		hitboxDisplay_->Update(data_.radius, collider_.center);
-		hitboxDisplay_->Draw();
-	}
+	// 当たり判定は弾の光(中心の明るい玉)で分かるので、足元の円は出さない
 }
 
 void Bullet::Hit() {

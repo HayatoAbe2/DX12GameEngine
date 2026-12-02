@@ -16,6 +16,7 @@ struct Particle {
     Vector3 acceleration = {};      // 毎フレーム速度に足す(重力など)
     float drag = 1.0f;              // 毎フレーム速度にかける(1で減速なし)
     float endScale = 1.0f;          // 消える直前の大きさの倍率(1で変化なし)
+    int fadeIn = 0;                 // 出てから濃くなりきるまでのフレーム数(0ですぐ)
 };
 
 /// <summary>
@@ -29,6 +30,7 @@ struct ParticleEmitParam {
     Vector3 acceleration = {};
     float drag = 1.0f;
     float endScale = 1.0f;
+    int fadeIn = 0;
 };
 
 /// <summary>

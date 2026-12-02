@@ -100,19 +100,37 @@
         }
     },
     "Elite2": {
-        "modelName": "bat2.obj",
-        "animationIndex": -1,
+        "modelName": "Bat.glb",
+        "animations": {
+            "idle": {
+                "index": 3
+            },
+            "attack": {
+                "index": 1,
+                "fireTime": 0.3
+            },
+            "dead": {
+                "index": 2
+            },
+            "hit": {
+                "index": 4
+            }
+        },
         "hp": 110.0,
-        "radius": 0.75,
+        "radius": 1.0,
         "moveSpeed": 7.0,
         "defaultSearchRadius": 100.0,
         "stunResist": 30.0,
         "canFly": true,
         "attackRadius": 9.0,
         "weapons": [
-            "Fireball",
+            "FourWay",
             "AssaultRifle"
         ],
+        "weaponSwitch": {
+            "min": 1,
+            "max": 1
+        },
         "spawnCount": {
             "min": 1,
             "max": 1

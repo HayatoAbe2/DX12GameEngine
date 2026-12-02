@@ -51,6 +51,7 @@ private:
 	void LoadSound();
 	void SpawnForDebug(); // デバッグ用の武器・敵の出現(読み込まれているデータの一覧から作る)
 	Vector3 GetDebugEnemySpawnPos() const; // 敵を出す位置(プレイヤーの近く)
+	std::vector<Vector3> GetBarrierPositions(); // 戦闘バリアの各タイルの位置
 
 	enum class Phase {
 		GAME,
@@ -105,6 +106,9 @@ private:
 
 	// ポーズ
 	bool isPause_ = false;
+
+	// 前フレームの部屋の状態(バリアの出現・消滅エフェクト用)
+	RoomState prevRoomState_ = RoomState::Entered;
 
 	bool isLoaded_ = false;
 

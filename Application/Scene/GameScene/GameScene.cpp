@@ -1,4 +1,6 @@
 #include "GameScene.h"
+#include "Engine/SceneObject/Model/InstancedModel.h"
+#include "Effect/HitStop/HitStop.h"
 #include "Map/FloorSetting.h"
 #include "Data/RoomPlanSerializer.h"
 #include <numbers>
@@ -72,6 +74,7 @@ void GameScene::Initialize() {
 	effectManager_ = std::make_unique<EffectManager>();
 	effectManager_->Initialize();
 	enemyManager_->SetEffectManager(effectManager_.get());
+	itemManager_->SetEffectManager(effectManager_.get());
 
 	// 当たり判定
 	collisionSystem_ = std::make_unique<CollisionSystem>(effectManager_.get(), bulletManager_.get(), damageAreaManager_.get(), enemyManager_.get(), camera_.get());
@@ -159,6 +162,8 @@ void GameScene::Update() {
 					isPause_ = false;
 				}
 
+			} else if (HitStop::Update(ctx.GetDeltatime())) {
+				// ヒットストップ中はゲームを止める(描画は続く)
 			} else {
 
 				if (!fade_->IsActive() && fade_->GetPhase() == FadePhase::None) {
@@ -217,6 +222,15 @@ void GameScene::Update() {
 
 				floorManager_->Update(enemyManager_.get(), itemManager_->IsRewardFinished());
 
+				// バリアの出現・消滅エフェクト
+				RoomState roomState = floorManager_->GetCurrentRoomState();
+				if (IsBarrierActive(roomState) != IsBarrierActive(prevRoomState_)) {
+					effectManager_->SpawnBarrierEffect(GetBarrierPositions(), IsBarrierActive(roomState));
+				}
+				prevRoomState_ = roomState;
+
+				// 漂う光の粒はプレイヤーの周りに出す
+				effectManager_->SetAmbientCenter(player_->GetTransform().translate);
 				effectManager_->Update();
 
 				uiDrawer_->Update();
@@ -420,4 +434,16 @@ void GameScene::SpawnForDebug() {
 Vector3 GameScene::GetDebugEnemySpawnPos() const {
 	// デバッグ出現する位置
 	return player_->GetTransform().translate + Vector3{ 0.0f, 0.0f, 3.0f };
+}
+
+std::vector<Vector3> GameScene::GetBarrierPositions() {
+	std::vector<Vector3> positions;
+	for (SceneObject* obj : GetObjects()) {
+		auto* model = dynamic_cast<InstancedModel*>(obj);
+		if (!model || model->tag != "barrier") { continue; }
+		for (const Transform& t : model->GetTransforms()) {
+			positions.push_back(t.translate);
+		}
+	}
+	return positions;
 }

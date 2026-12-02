@@ -130,6 +130,16 @@ private:
 
 	float dirDisplayAlpha_ = 0.3f;
 
+	// 当たり判定表示の濃さ(敵の弾が近いほど濃くする)
+	float hitboxAlpha_ = 0.0f;
+	static constexpr float kHitboxMinAlpha = 0.15f;		// 敵の弾が遠いとき
+	static constexpr float kHitboxNearDistance = 2.5f;	// これより近いと最も濃い
+	static constexpr float kHitboxFarDistance = 7.0f;	// これより遠いと最も薄い
+
+	// 回避中の光の粒
+	std::unique_ptr<ParticleSystem> dodgeParticle_;
+	static constexpr int kDodgeParticleNum = 48;
+
 	// クールダウン表示
 	std::unique_ptr<Sprite> shootCooldownSprite_;
 	Vector2 scSize_ = { 70,20 };

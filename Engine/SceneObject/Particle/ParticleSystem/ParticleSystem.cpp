@@ -66,6 +66,11 @@ void ParticleSystem::PreDraw(Camera* camera) {
 			int maxLife = particle.maxLifeTime > 0 ? particle.maxLifeTime : maxLifeTime_;
 			float rate = std::clamp(float(particle.lifeTime) / float((std::max)(maxLife, 1)), 0.0f, 1.0f);
 			color.w *= rate;
+			// 出てすぐは薄くしてふわっと出す
+			if (particle.fadeIn > 0) {
+				float age = float((std::max)(maxLife, 1) - particle.lifeTime);
+				color.w *= std::clamp(age / float(particle.fadeIn), 0.0f, 1.0f);
+			}
 			// 0にすると逆行列が作れないので少しだけ残す
 			transform.scale = transform.scale * (std::max)(particle.endScale + (1.0f - particle.endScale) * rate, 0.001f);
 		} else {
@@ -141,6 +146,7 @@ void ParticleSystem::Emit(const Transform& baseTransform, const Vector3& velocit
 			particle.acceleration = {};
 			particle.drag = 1.0f;
 			particle.endScale = 1.0f;
+			particle.fadeIn = 0;
 			break;
 		}
 	}
@@ -158,6 +164,7 @@ void ParticleSystem::Emit(const ParticleEmitParam& param) {
 			particle.acceleration = param.acceleration;
 			particle.drag = param.drag;
 			particle.endScale = param.endScale;
+			particle.fadeIn = param.fadeIn;
 			break;
 		}
 	}

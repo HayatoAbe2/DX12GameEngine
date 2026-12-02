@@ -36,6 +36,10 @@ UIDrawer::UIDrawer(Player* player, FloorManager* floorManager, ItemManager* item
 	lifeFrame_->SetSize(kLifeBarSize + Vector2{ kLifeFrameWidth * 2, kLifeFrameWidth * 2 });
 	lifeFrame_->SetPosition(kLifeBarPos - Vector2{ kLifeFrameWidth, kLifeFrameWidth });
 
+	lowHpVignette_ = asset.LoadSprite("Resources/Images/UI/LowHpVignette.png");
+	lowHpVignette_->SetPivot({ 0.0f, 0.0f });
+	lowHpVignette_->SetPosition({ 0.0f, 0.0f });
+
 #pragma endregion
 
 	dodgeControlKey_ = asset.LoadSprite("Resources/Images/Control/KeyboardAndMouse.dds");
@@ -81,6 +85,28 @@ void UIDrawer::Update() {
 		damage_->SetSize({ preHPRate * kLifeBarSize.x, kLifeBarSize.y });
 	}
 
+	// 画面の縁の赤
+	{
+		float dt = ctx.GetDeltatime();
+		float hpNow = player_->GetHP();
+		if (prevHp_ >= 0.0f && hpNow < prevHp_) {
+			hitFlash_ = 1.0f;
+		}
+		prevHp_ = hpNow;
+		hitFlash_ = (std::max)(hitFlash_ - dt / kHitFlashTime, 0.0f);
+
+		float rate = std::clamp(hpNow / player_->GetMaxHP(), 0.0f, 1.0f);
+		float lowHp = 0.0f;
+		if (rate <= kLowHpRate && hpNow > 0.0f) {
+			// 少ないほど濃く速く脈打つ
+			float danger = 1.0f - rate / kLowHpRate;
+			vignetteTime_ += dt * (4.0f + 4.0f * danger);
+			float pulse = 0.5f + 0.5f * std::sin(vignetteTime_);
+			lowHp = (0.35f + 0.35f * danger) * (0.6f + 0.4f * pulse);
+		}
+		vignetteAlpha_ = (std::max)(lowHp, hitFlash_ * 0.7f);
+	}
+
 	equipment_->Update();
 	nextRoom_->Update();
 	DamagePopupUI::Update();
@@ -101,6 +127,13 @@ void UIDrawer::Draw() {
 
 	// ダメージ数値(ほかのUIより奥)
 	DamagePopupUI::Draw();
+
+	// 画面の縁の赤
+	if (vignetteAlpha_ > 0.001f) {
+		lowHpVignette_->SetSize(ctx.GetRenderWindowSize());
+		lowHpVignette_->SetColor({ 1.0f, 1.0f, 1.0f, vignetteAlpha_ });
+		render.DrawSprite(lowHpVignette_.get());
+	}
 
 	// プレイヤーUI
 #pragma region PlayerUI

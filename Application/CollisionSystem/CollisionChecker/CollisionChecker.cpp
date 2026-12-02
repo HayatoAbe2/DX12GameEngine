@@ -5,6 +5,7 @@
 #include "Objects/Bullet/Bullet.h"
 #include "Objects/DamageArea/DamageAreaManager.h"
 #include "Effect/EffectManager.h"
+#include "Effect/HitStop/HitStop.h"
 #include "Map/MapCheck.h"
 
 void CollisionChecker::CheckPlayer(Player* player, Bullet* bullet) {
@@ -28,6 +29,7 @@ void CollisionChecker::CheckPlayer(Player* player, Bullet* bullet) {
 		} else {
 			// プレイヤーにヒット
 			player->Hit(bullet->GetDamage(), bullet->GetPrePos());
+			HitStop::Request(HitStop::kPlayerHit);
 			bullet->Hit();
 			bullet->OnHitAnything(effectManager_, damageAreaManager_);
 
@@ -65,6 +67,7 @@ void CollisionChecker::CheckPlayer(Player* player, DamageArea* area) {
 		} else {
 			// プレイヤーにヒット
 			player->Hit(area->GetDamage(), circle.center);
+			HitStop::Request(HitStop::kPlayerHit);
 
 			camera_->StartShake(1.0f, 3);
 			effectManager_->SpawnHitEffect({ area->GetCollider().center.x, 0.5f, area->GetCollider().center.y });
@@ -110,6 +113,7 @@ void CollisionChecker::CheckEnemy(Enemy* enemy, Bullet* bullet, Player* player) 
 		if (enemy->IsDead()) {
 			// 撃破時効果
 			player->OnEliminate(circle.center);
+			HitStop::Request(HitStop::kEnemyKill);
 		}
 	}
 }
@@ -137,6 +141,7 @@ void CollisionChecker::CheckEnemy(Enemy* enemy, DamageArea* area, Player* player
 		if (enemy->IsDead()) {
 			// 撃破時効果
 			player->OnEliminate(circle.center);
+			HitStop::Request(HitStop::kEnemyKill);
 		}
 	}
 }
@@ -162,6 +167,7 @@ void CollisionChecker::CheckContactDamage(Player* player, Enemy* enemy) {
 
 	if (CheckCollision(segment, circle)) {
 		player->Hit(enemy->GetStatus().traits.contactDamage->damage, ToXZ(enemy->GetPrePos()));
+		HitStop::Request(HitStop::kPlayerHit);
 
 		camera_->StartShake(0.5f, 2);
 		effectManager_->SpawnHitEffect(player->GetTransform().translate);

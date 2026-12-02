@@ -10,12 +10,19 @@ HitboxDisplay::HitboxDisplay(Team team) {
 	data.enableLighting = false;
 	switch(team) {
 	case Team::Player:
-		data.color = {0,0,1,1};
+		data.color = { 0.4f, 0.8f, 1.0f, 1.0f };	// 水色
 		break;
 
 	case Team::Enemy:
-		data.color = { 1,0,0,1 };
+		data.color = { 1.0f, 0.35f, 0.35f, 0.6f };	// 薄い赤
 	}
+	baseColor_ = data.color;
+	primitive_->GetMaterial()->SetData(data);
+}
+
+void HitboxDisplay::SetAlpha(float alpha) {
+	MaterialData data = primitive_->GetMaterial()->GetData();
+	data.color = { baseColor_.x, baseColor_.y, baseColor_.z, baseColor_.w * alpha };
 	primitive_->GetMaterial()->SetData(data);
 }
 

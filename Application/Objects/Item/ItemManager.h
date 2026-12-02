@@ -10,6 +10,7 @@ class Player;
 class WeaponManager;
 class EnemyManager;
 class BulletManager;
+class EffectManager;
 class Camera;
 
 /// <summary>
@@ -18,6 +19,8 @@ class Camera;
 class ItemManager {
 public:
 	void Initialize(WeaponManager* weaponManager, EnemyManager* enemyManager, BulletManager* bulletManager);
+	// 拾ったときのエフェクトを出す先
+	void SetEffectManager(EffectManager* effectManager) { effectManager_ = effectManager; }
 	void Update(Player* player, RoomState roomState);
 	void Draw();
 	void DrawOutline();
@@ -68,6 +71,7 @@ private:
 	WeaponManager* weaponManager_ = nullptr;
 	EnemyManager* enemyManager_ = nullptr;
 	BulletManager* bulletManager_ = nullptr;
+	EffectManager* effectManager_ = nullptr;
 
 	// 落ちているアイテム
 	std::vector<std::unique_ptr<WorldItem>> items_;

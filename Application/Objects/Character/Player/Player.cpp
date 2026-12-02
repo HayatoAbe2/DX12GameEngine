@@ -1,4 +1,5 @@
 #include "Player.h"
+#include <limits>
 #include "Objects/Character/Player/PlayerActionState/Dodge/PlayerDodge.h"
 #include "Objects/Bullet/BulletManager.h"
 #include "Map/MapCheck.h"
@@ -77,6 +78,10 @@ void Player::Initialize(ItemManager* itemManager, MapCheck* mapCheck) {
 	moveParticle_ = asset.CreateParticleSystem(asset.CreateMaterial(asset.LoadTexture("Resources/Particle/Fire/circle.png")), moveParticleNum_);
 	moveParticle_->SetLifeTime(10);
 	moveParticle_->SetColor({ 0.6f, 0.6f, 0.6f, 1.0f });
+
+	dodgeParticle_ = asset.CreateParticleSystem(asset.CreateMaterial(asset.LoadTexture("Resources/Particle/Fire/circle.png")), kDodgeParticleNum);
+	dodgeParticle_->SetLifeTime(16);
+	dodgeParticle_->SetColor({ 1,1,1,1 });
 
 	shootCooldownSprite_ = asset.LoadSprite("Resources/Debug/White1x1.png");
 	shootCooldownSprite_->SetPivot({ 0.0f,0.5f });
@@ -240,6 +245,37 @@ void Player::Update(Camera* camera, BulletManager* bulletManager, EnemyManager* 
 
 	moveParticle_->Update();
 
+	// 回避中は光の粒を残す
+	dodgeParticle_->Update();
+	if (IsDodging()) {
+		for (int i = 0; i < 2; ++i) {
+			ParticleEmitParam p;
+			float s = ctx.RandomFloat(0.25f, 0.45f);
+			p.transform = { Vector3{ s, s, s }, {}, transform_.translate + Vector3{
+				ctx.RandomFloat(-0.3f, 0.3f), ctx.RandomFloat(0.3f, 1.4f), ctx.RandomFloat(-0.3f, 0.3f) } };
+			p.velocity = { 0.0f, 0.02f, 0.0f };
+			p.color = { 0.5f, 0.85f, 1.0f, 0.8f };
+			p.lifeTime = 16;
+			p.endScale = 0.0f;
+			dodgeParticle_->Emit(p);
+		}
+	}
+
+	// 当たり判定表示の濃さ(近くの敵の弾との距離で決める)
+	{
+		float nearest = FLT_MAX;
+		if (bulletManager) {
+			for (Bullet* bullet : bulletManager->GetBullets()) {
+				if (bullet->IsDead() || bullet->GetTeam() != Team::Enemy) { continue; }
+				float distance = Length(bullet->GetCollider().center - ToXZ(transform_.translate)) - bullet->GetCollider().radius;
+				nearest = (std::min)(nearest, distance);
+			}
+		}
+		float danger = std::clamp((kHitboxFarDistance - nearest) / (kHitboxFarDistance - kHitboxNearDistance), 0.0f, 1.0f);
+		float target = kHitboxMinAlpha + (1.0f - kHitboxMinAlpha) * danger;
+		hitboxAlpha_ += (target - hitboxAlpha_) * (std::min)(1.0f, ctx.GetDeltatime() * 10.0f);
+	}
+
 	// 残像
 	instancingTransforms[3] = instancingTransforms[2];
 	instancingTransforms[2] = instancingTransforms[1];
@@ -317,8 +353,10 @@ void Player::Draw(Camera* camera) {
 
 	// パーティクル
 	render.DrawParticle(moveParticle_.get(), BlendMode::Add);
+	render.DrawParticle(dodgeParticle_.get(), BlendMode::Add);
 
-	// 当たり判定表示
+	// 当たり判定表示(敵の弾が近いときだけ濃く)
+	hitboxDisplay_->SetAlpha(hitboxAlpha_);
 	hitboxDisplay_->Update(radius_, ToXZ(transform_.translate));
 	hitboxDisplay_->Draw();
 

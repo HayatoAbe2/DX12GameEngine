@@ -44,6 +44,8 @@ private:
 	void EmitSplash(int count, float power);
 	// 寿命で消えたときのふわっと消える光
 	void EmitVanish();
+	// 発射したときの光
+	void EmitMuzzleFlash();
 	// 描画する高さ
 	float DrawHeight() const;
 	// 動いている向き(XZ)。動いていなければ発射方向
@@ -81,10 +83,11 @@ private:
 	// 弾本体と尾
 	std::unique_ptr<ParticleSystem> particle_;
 	static constexpr int kBodyParticleNum = 64;
-	static constexpr float kGlowScale = 4.0f;		// 外側のぼんやりした光(半径に対する大きさ)
-	static constexpr float kCoreScale = 2.0f;		// 中心の明るい玉
+	// 粒の画像は端の半分がぼやけているので、半径の4倍で明るい部分がちょうど当たり判定の大きさになる
+	static constexpr float kGlowScale = 6.5f;		// 外側のぼんやりした光(半径に対する大きさ)
+	static constexpr float kCoreScale = 4.0f;		// 中心の明るい玉(=当たり判定の大きさ)
 	static constexpr float kCoreWhiteness = 0.65f;	// 中心をどれだけ白に寄せるか
-	static constexpr float kTrailScale = 2.4f;		// 尾の大きさ
+	static constexpr float kTrailScale = 3.2f;		// 尾の大きさ
 	static constexpr int kTrailLifeTime = 10;		// 尾が残るフレーム数
 	static constexpr int kMaxTrailPerFrame = 4;		// 1フレームに出す尾の最大数
 	Vector3 trailPrev_{};		// 前回尾を出した位置

@@ -77,6 +77,10 @@ void EnemyManager::DrawOutline() {
 void EnemyManager::Spawn(std::vector<std::unique_ptr<Enemy>> enemy) {
 	// 控えの敵を出現させる
 	for (auto& e : enemy) {
+		// 出現エフェクト
+		if (effectManager_) {
+			effectManager_->SpawnAppearEffect(e->GetTransform().translate, e->GetRadius(), e->GetAppearTime());
+		}
 		activeEnemies_.push_back(std::move(e));
 	}
 }

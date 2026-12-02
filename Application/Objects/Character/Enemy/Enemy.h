@@ -55,6 +55,8 @@ public:
 	bool IsRemovable() { return isDead_ && !animator_.IsDying(); }
 	// 穴に落ちて消えた
 	bool HasFallen() const { return hasFallen_; }
+	// 出現にかかる時間(秒)
+	float GetAppearTime() const { return kAppierTime; }
 
 	EnemyStatus GetStatus() const { return status_; }
 

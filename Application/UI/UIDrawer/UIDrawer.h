@@ -41,6 +41,15 @@ private:
 	std::unique_ptr<Sprite> damage_ = nullptr; // 減った分
 	std::unique_ptr<Sprite> lifeBack_ = nullptr;
 	std::unique_ptr<Sprite> lifeFrame_ = nullptr; // 枠
+
+	// 画面の縁を赤くする(HPが少ないときに脈打つ・被弾したときに一瞬)
+	std::unique_ptr<Sprite> lowHpVignette_ = nullptr;
+	float vignetteAlpha_ = 0.0f;
+	float vignetteTime_ = 0.0f;
+	float hitFlash_ = 0.0f;		// 被弾したときの赤(1から0へ)
+	float prevHp_ = -1.0f;
+	const float kLowHpRate = 0.3f;		// HPがこの割合以下で脈打つ
+	const float kHitFlashTime = 0.4f;	// 被弾したときの赤が消えるまで(秒)
 	const Vector2 kLifeBarPos = { 14, 44 };		// バーの左上
 	const Vector2 kLifeBarSize = { 290, 36 };	// バーの大きさ
 	const float kLifeFrameWidth = 4;			// 枠の太さ(HpFrame.pngに合わせる)

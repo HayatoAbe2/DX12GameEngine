@@ -8,6 +8,7 @@
 #include "Objects/Item/World/WorldPassive/WorldPassive.h"
 #include "Objects/Item/World/WorldMoney/WorldMoney.h"
 #include "Objects/Item/Passive/PassiveItems.h"
+#include "Effect/EffectManager.h"
 
 void ItemManager::Initialize(WeaponManager* weaponManager, EnemyManager* enemyManager, BulletManager* bulletManager) {
 	weaponManager_ = weaponManager;
@@ -35,11 +36,17 @@ void ItemManager::Update(Player* player, RoomState roomState) {
 	}
 	weaponSpawnRequests_.clear();
 
-	// 削除
+	// 削除(拾われたアイテムはきらめかせる)
 	items_.erase(
 		std::remove_if(items_.begin(), items_.end(),
-			[](const std::unique_ptr<WorldItem>& item) {
-				return item->IsDead();
+			[this](const std::unique_ptr<WorldItem>& item) {
+				if (!item->IsDead()) { return false; }
+				if (effectManager_) {
+					Vector4 color = dynamic_cast<WorldMoney*>(item.get()) ? EffectManager::kMoneyColor : Vector4{ 1.0f, 1.0f, 1.0f, 1.0f };
+					Vector2 pos = item->GetPosition();
+					effectManager_->SpawnPickupEffect({ pos.x, 0.0f, pos.y }, color);
+				}
+				return true;
 			}
 		),
 		items_.end()
