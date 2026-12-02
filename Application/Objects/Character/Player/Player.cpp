@@ -69,10 +69,8 @@ void Player::Initialize(ItemManager* itemManager, MapCheck* mapCheck) {
 	}
 
 	// 方向線
-	direction_ = asset.LoadModel("Resources/Models/Direction", "Direction.obj");
-	auto dData = direction_->GetMaterial(0)->GetData();
-	dData.color = { 1,0,0,dirDisplayAlpha_ };
-	direction_->GetMaterial(0)->SetData(dData);
+	// ターゲットの印
+	targetMarker_ = std::make_unique<TargetMarker>();
 
 	// 移動時パーティクル
 	moveParticle_ = asset.CreateParticleSystem(asset.CreateMaterial(asset.LoadTexture("Resources/Particle/Fire/circle.png")), moveParticleNum_);
@@ -139,7 +137,14 @@ void Player::Update(Camera* camera, BulletManager* bulletManager, EnemyManager* 
 		}
 	}
 
+	// ターゲットの印(前のフレームに狙った敵)
+	targetMarker_->Update(hasTarget_, targetPos_, targetRadius_, targetChanged_);
+	targetChanged_ = false;
+
 	if (reaction_) {
+		// 反応中は狙いを更新しないので、印は消しておく
+		hasTarget_ = false;
+		targetId_ = nullptr;
 		// 現在の反応状態の処理(終わったら解除)
 		auto* activeReaction = reaction_.get();
 		if (activeReaction->Update(this) && reaction_.get() == activeReaction) reaction_.reset();
@@ -341,10 +346,6 @@ void Player::Draw(Camera* camera) {
 		weapon_->GetModel()->SetTransform(weaponTransform_);
 		render.DrawModel(weapon_->GetModel());
 
-		// 照準方向
-		direction_->SetTransform(weaponTransform_);
-		render.DrawModel(direction_.get());
-
 		// クールダウン表示
 		if (shootCooldownTimer_.IsActive()) {
 			render.DrawSprite(shootCooldownSprite_.get());
@@ -359,6 +360,11 @@ void Player::Draw(Camera* camera) {
 	hitboxDisplay_->SetAlpha(hitboxAlpha_);
 	hitboxDisplay_->Update(radius_, ToXZ(transform_.translate));
 	hitboxDisplay_->Draw();
+
+	// ターゲット中の敵の足元
+	if (!IsDead()) {
+		targetMarker_->Draw();
+	}
 
 #ifdef USE_IMGUI
 	ImGui::Begin("Player Info");
@@ -514,8 +520,9 @@ void Player::Move() {
 	}
 }
 
-Vector2 Player::ApplyAutoAim(const Vector2& aimDirection, MapCheck* mapCheck, EnemyManager* enemyManager) const {
-	if (!autoAimEnabled_ || !enemyManager || !mapCheck) { return aimDirection; }
+Vector2 Player::ApplyAutoAim(const Vector2& aimDirection, MapCheck* mapCheck, EnemyManager* enemyManager) {
+	hasTarget_ = false;
+	if (!autoAimEnabled_ || !enemyManager || !mapCheck) { targetId_ = nullptr; return aimDirection; }
 
 	const Vector2 origin = ToXZ(transform_.translate);
 	const float cosLimit = std::cos(kAutoAimAngle);
@@ -525,6 +532,8 @@ Vector2 Player::ApplyAutoAim(const Vector2& aimDirection, MapCheck* mapCheck, En
 		float cosAngle;
 		Vector2 direction;
 		Vector3 position;
+		float radius;
+		const void* id;
 	};
 	std::vector<Candidate> candidates;
 
@@ -540,16 +549,22 @@ Vector2 Player::ApplyAutoAim(const Vector2& aimDirection, MapCheck* mapCheck, En
 		const float cosAngle = Dot(aimDirection, direction);
 		if (cosAngle < cosLimit) { continue; }
 
-		candidates.push_back({ cosAngle, direction, enemyPos });
+		candidates.push_back({ cosAngle, direction, enemyPos, enemy->GetRadius(), enemy });
 	}
 	std::sort(candidates.begin(), candidates.end(), [](const Candidate& a, const Candidate& b) { return a.cosAngle > b.cosAngle; });
 
 	// 角度の近い敵から、射線が通っている最初の敵に合わせる
 	for (const Candidate& candidate : candidates) {
 		if (mapCheck->EnemyCanSeePlayer(transform_.translate, candidate.position)) {
+			hasTarget_ = true;
+			targetChanged_ = targetChanged_ || candidate.id != targetId_;
+			targetId_ = candidate.id;
+			targetPos_ = candidate.position;
+			targetRadius_ = candidate.radius;
 			return candidate.direction;
 		}
 	}
+	targetId_ = nullptr;
 	return aimDirection;
 }
 

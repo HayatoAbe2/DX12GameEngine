@@ -283,6 +283,7 @@
     <ClCompile Include="Application\Effect\HitStop\HitStop.cpp" />
     <ClCompile Include="Application\Effect\ParticleBurst\ParticleBurst.cpp" />
     <ClCompile Include="Application\Effect\Appear\AppearEffect.cpp" />
+    <ClCompile Include="Application\Effect\TargetMarker\TargetMarker.cpp" />
     <ClCompile Include="Application\Effect\Ambient\AmbientParticles.cpp" />
     <ClCompile Include="Editor\WeaponEditor\WeaponEditor.cpp" />
     <ClCompile Include="Editor\EnemyEditor\EnemyEditor.cpp" />
@@ -658,6 +659,7 @@
     <ClInclude Include="Application\Effect\HitStop\HitStop.h" />
     <ClInclude Include="Application\Effect\ParticleBurst\ParticleBurst.h" />
     <ClInclude Include="Application\Effect\Appear\AppearEffect.h" />
+    <ClInclude Include="Application\Effect\TargetMarker\TargetMarker.h" />
     <ClInclude Include="Application\Effect\Ambient\AmbientParticles.h" />
     <ClInclude Include="Editor\EditHistory.h" />
     <ClInclude Include="Editor\EditorFile.h" />

@@ -1,5 +1,6 @@
 {
     "Burstgun": {
+        "displayName": "バーストガン",
         "modelName": "Wavegun.obj",
         "description": "バースト:1回の射撃で3連射する",
         "weight": 0.3,

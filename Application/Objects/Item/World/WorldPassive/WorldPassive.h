@@ -25,7 +25,7 @@ public:
 	void OnPickup(Player* player) override;
 private:
 	// 説明文位置
-	const Vector2 kDescriptionOffset = { 0,80 };
+	const Vector2 kDescriptionOffset = { 0,96 }; // 名前+説明のかたまりの中心
 
 	std::unique_ptr<Passive> passive_ = nullptr;
 };

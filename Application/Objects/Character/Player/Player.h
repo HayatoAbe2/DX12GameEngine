@@ -1,6 +1,7 @@
 #pragma once
 #include "Objects/Weapon/Weapon.h"
 #include "Objects/Character/Character.h"
+#include "Effect/TargetMarker/TargetMarker.h"
 #include "Objects/Item/Passive/Passive.h"
 #include "Wallet/Wallet.h"
 #include "Objects/Character/Player/PlayerActionState/PlayerActionState.h"
@@ -66,10 +67,16 @@ public:
 
 private:
 	// 自動ターゲット
-	Vector2 ApplyAutoAim(const Vector2& aimDirection, MapCheck* mapCheck, EnemyManager* enemyManager) const;
+	// (狙った敵がいれば hasTarget_ などに記録する)
+	Vector2 ApplyAutoAim(const Vector2& aimDirection, MapCheck* mapCheck, EnemyManager* enemyManager);
 
-	// 照準
-	std::unique_ptr<Model> direction_ = nullptr;
+	// ターゲット中の敵の足元の印
+	std::unique_ptr<TargetMarker> targetMarker_;
+	bool hasTarget_ = false;
+	bool targetChanged_ = false;
+	Vector3 targetPos_{};
+	float targetRadius_ = 1.0f;
+	const void* targetId_ = nullptr;	// 変わったかどうかの比較にだけ使う(参照はしない)
 
 	// 武器トランスフォーム
 	Transform weaponTransform_;
@@ -89,7 +96,7 @@ private:
 	// 自動ターゲット
 	bool autoAimEnabled_ = true;
 	// 補正する角度
-	static constexpr float kAutoAimAngle = 30.0f * std::numbers::pi_v<float> / 180.0f;
+	static constexpr float kAutoAimAngle = 90.0f * std::numbers::pi_v<float> / 180.0f;
 	// ターゲット半径
 	static constexpr float kAutoAimRange = 30.0f;
 
@@ -128,7 +135,6 @@ private:
 	int moveParticleEmitTimer_ = 0;
 	int moveParticleEmitInterval_ = 20;
 
-	float dirDisplayAlpha_ = 0.3f;
 
 	// 当たり判定表示の濃さ(敵の弾が近いほど濃くする)
 	float hitboxAlpha_ = 0.0f;

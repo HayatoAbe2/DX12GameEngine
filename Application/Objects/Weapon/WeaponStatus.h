@@ -98,12 +98,17 @@ struct ModifierValue {
 
 struct WeaponData {
 	std::string name;
+	// 画面に出す名前(日本語)。空なら name を使う
+	std::string displayName;
 	std::string modelName;
 	// 説明文(拾う前の概要に表示。改行は\n)
 	std::string description;
 
 	// 共通の基本ステータス
 	WeaponStats stats;
+
+	// 画面に出す名前
+	const std::string& GetDisplayName() const { return displayName.empty() ? name : displayName; }
 
 	// 種類ごとの特殊パラメータ
 	WeaponTrait traits;

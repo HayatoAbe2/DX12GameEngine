@@ -1,5 +1,6 @@
 {
     "Pistol": {
+        "displayName": "ハンドガン",
         "modelName": "Pistol.obj",
         "description": "クセがなく扱いやすい標準的な武器",
         "weight": 0.1,

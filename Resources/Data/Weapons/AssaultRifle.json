@@ -1,5 +1,6 @@
 {
     "AssaultRifle": {
+        "displayName": "アサルトライフル",
         "modelName": "AssaultRifle.obj",
         "description": "貫通:弾が敵を2体まで貫通する",
         "weight": 0.4,

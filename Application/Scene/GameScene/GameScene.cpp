@@ -156,9 +156,11 @@ void GameScene::Update() {
 				return;
 			}
 
-			if (player_->IsDead() || floorManager_->GetCurrentDepth() == floorManager_->GetMaxDepth()) {
-				// リザルト移行
-				RunStats::Get().isCleared = !player_->IsDead();
+			if (isBossExited_ || player_->IsDead() || floorManager_->GetCurrentDepth() == floorManager_->GetMaxDepth()) {
+				// リザルト移行(ボス部屋を出たらクリア)
+				RunStats::Get().isCleared = isBossExited_ || !player_->IsDead();
+				isBossExited_ = false;
+				isRoomMoving_ = false;
 				phase_ = Phase::RESULT;
 				fade_->StartFadeIn();
 			} else if (isRoomMoving_) {
@@ -220,21 +222,22 @@ void GameScene::Update() {
 						fade_->StartFadeOut(1.5f);
 					}
 
-					// ゴール判定
-					Vector2 pos = { player_->GetTransform().translate.x,player_->GetTransform().translate.z };
-					// 報酬が出て部屋がクリアになってから
-					bool canGoal = enemyManager_->GetEnemies().size() == 0 && floorManager_->GetCurrentRoomState() != RoomState::Rewarding;
-					if (mapCheck_->IsGoal(pos, player_->GetRadius(), canGoal)) {
-						fade_->StartFadeOut();
-						audio.SoundPlay(L"Resources/Sounds/SE/warp.mp3", false);
-					}
-
 					// 次の部屋移動判定
 					for (auto& connector : floorManager_->GetConnector()) {
 						if (CheckCollision(ToXZ(player_->GetTransform().translate), connector.collider)) {
+							// ボス部屋を出る(=ゴールの部屋へ進む)ならクリア
+							bool toGoal = floorManager_->GetCurrentType() == RoomType::Boss ||
+								(connector.connectedRoom && connector.connectedRoom->type == RoomType::Goal);
+							if (toGoal) {
+								if (!isBossExited_) {
+									audio.SoundPlay(L"Resources/Sounds/SE/warp.mp3", false);
+								}
+								isBossExited_ = true;
+							} else {
+								isRoomMoving_ = true;
+								nextDirection_ = connector.direction;
+							}
 							fade_->StartFadeOut();
-							isRoomMoving_ = true;
-							nextDirection_ = connector.direction;
 						}
 					}
 				}

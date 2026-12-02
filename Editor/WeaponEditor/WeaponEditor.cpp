@@ -528,6 +528,7 @@ void WeaponEditor::DrawEditor(Entry& entry) {
 
 		// 説明文(拾う前の概要に表示)
 		if (!isEnemy) {
+			ImGui::InputText("表示名", &w.displayName);
 			ImGui::InputTextMultiline("説明", &w.description, ImVec2(0.0f, ImGui::GetTextLineHeight() * 3.5f));
 		}
 

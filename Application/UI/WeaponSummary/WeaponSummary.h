@@ -48,6 +48,8 @@ private:
 	enum StatIndex { kDamage, kBullet, kReload, kStatCount };
 	std::array<StatText, kStatCount> stats_;
 	std::string description_;
+	std::string name_;
+	Vector4 nameColor_ = { 0.0f,0.0f,0.0f,1.0f };
 
 	// ---- レイアウト(枠の左上からの位置px。枠画像に合わせている) ----
 	// 画面
@@ -63,6 +65,9 @@ private:
 	static constexpr float kValueY = 62.0f;
 	static constexpr float kLabelFontSize = 22.0f;
 	static constexpr float kValueFontSize = 38.0f;
+	// 武器名(ステータスの下)
+	static constexpr Vector2 kNamePos = { 150.0f, 106.0f };
+	static constexpr float kNameFontSize = 28.0f;
 	// 説明
 	static constexpr Vector2 kDescriptionPos = { 24.0f, 160.0f };
 	static constexpr float kDescriptionFontSize = 24.0f;

@@ -1,4 +1,5 @@
 #include "Passive.h"
+#include <algorithm>
 
 Passive::Passive(std::unique_ptr<Sprite> sprite, std::string description, PassiveContext ctx) {
 	sprite_ = std::move(sprite);
@@ -22,6 +23,24 @@ Passive::Passive(std::unique_ptr<Sprite> sprite, std::string description, Passiv
 	passiveCtx_ = ctx;
 }
 
+void Passive::SetName(const std::string& name) {
+	name_ = name;
+	TextStyle style;
+	style.size = kNameFontSize;
+	nameSize_ = name_.empty() ? Vector2{} : GameContext::GetInstance().Render().MeasureString(name_, style);
+	if (background_) {
+		background_->SetSize(BlockSize() + kBackgroundPadding * 2.0f);
+	}
+}
+
+Vector2 Passive::BlockSize() const {
+	if (name_.empty()) { return descriptionSize_; }
+	return {
+		(std::max)(nameSize_.x, descriptionSize_.x),
+		nameSize_.y + kNameGap + descriptionSize_.y
+	};
+}
+
 void Passive::Draw() {
 	auto render = GameContext::GetInstance().Render();
 	render.DrawSprite(sprite_.get());
@@ -35,8 +54,21 @@ void Passive::DrawDescription() {
 	background_->SetPosition(descriptionPos_);
 	render.DrawSprite(background_.get());
 
-	// 文字(中心が表示位置になるよう、左上に直す)
+	// 名前+説明のかたまりの上端
+	Vector2 block = BlockSize();
+	float top = descriptionPos_.y - block.y * 0.5f;
+
+	// 名前(中央ぞろえ)
+	if (!name_.empty()) {
+		TextStyle nameStyle;
+		nameStyle.size = kNameFontSize;
+		nameStyle.color = kNameColor;
+		render.DrawString(name_, { descriptionPos_.x - nameSize_.x * 0.5f, top }, nameStyle);
+		top += nameSize_.y + kNameGap;
+	}
+
+	// 説明(中央ぞろえ)
 	TextStyle style;
 	style.size = kDescriptionFontSize;
-	render.DrawString(description_, descriptionPos_ - descriptionSize_ * 0.5f, style);
+	render.DrawString(description_, { descriptionPos_.x - descriptionSize_.x * 0.5f, top }, style);
 }

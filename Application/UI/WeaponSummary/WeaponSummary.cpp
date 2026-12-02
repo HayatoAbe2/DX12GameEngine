@@ -76,6 +76,9 @@ void WeaponSummaryUI::SetContents(const WeaponData& data) {
 	// ---- 説明 ----
 	description_ = data.description;
 
+	// ---- 名前 ----
+	name_ = data.GetDisplayName();
+
 	// ---- アイコン(レア度で色分け) ----
 	icon_ = FindIcon(data.modelName);
 	if (icon_) {
@@ -88,6 +91,14 @@ void WeaponSummaryUI::SetContents(const WeaponData& data) {
 		default: break;
 		}
 		icon_->SetColor(color);
+	}
+
+	// ---- 名前の色(枠が明るいので、レア度の色を濃くしたもの) ----
+	switch (data.rarity) {
+	case Rarity::Rare:      nameColor_ = { 0.1f,0.15f,0.6f,1.0f }; break;
+	case Rarity::Epic:      nameColor_ = { 0.55f,0.05f,0.55f,1.0f }; break;
+	case Rarity::Legendary: nameColor_ = { 0.7f,0.45f,0.0f,1.0f }; break;
+	default:                nameColor_ = kTextColor; break;
 	}
 }
 
@@ -143,6 +154,14 @@ void WeaponSummaryUI::Draw() {
 	for (int i = 0; i < kStatCount; ++i) {
 		render.DrawString(stats_[i].label, origin + Vector2{ kStatX[i], kLabelY }, labelStyle);
 		render.DrawString(stats_[i].value, origin + Vector2{ kStatX[i], kValueY }, valueStyle);
+	}
+
+	// 名前
+	if (!name_.empty()) {
+		TextStyle nameStyle;
+		nameStyle.size = kNameFontSize;
+		nameStyle.color = nameColor_;
+		render.DrawString(name_, origin + kNamePos, nameStyle);
 	}
 
 	// 説明

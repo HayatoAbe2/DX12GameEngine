@@ -1,5 +1,6 @@
 {
     "AccelGun": {
+        "displayName": "アクセルガン",
         "modelName": "Pistol.obj",
         "description": "加速弾:撃った弾がだんだん速くなる",
         "weight": 0.3,

@@ -1,5 +1,6 @@
 {
     "Wavegun": {
+        "displayName": "ウェーブガン",
         "modelName": "Wavegun.obj",
         "description": "蛇行弾:弾が波打ちながら進む",
         "weight": 0.1,

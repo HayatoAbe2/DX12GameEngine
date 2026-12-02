@@ -245,7 +245,7 @@ void PauseMenu::DrawInfo() {
 		}
 		float textX = left + kWeaponIconSize + 16.0f;
 		Vector2 slotSize = Text(slotNames[i], { textX, y + 4.0f }, 18.0f, kSubTextColor);
-		Text(data.name, { textX + slotSize.x + 10.0f, y }, 26.0f, UIIcons::RarityColor(data.rarity));
+		Text(data.GetDisplayName(), { textX + slotSize.x + 10.0f, y }, 26.0f, UIIcons::RarityColor(data.rarity));
 		std::string stats = std::format("ダメージ {}   弾数 {}   リロード(1発) {:.2f}s",
 			FormatNumber(data.bullet.damage), int(std::floor(data.stats.maxCharge)), data.stats.chargeTime);
 		Text(stats, { textX, y + 32.0f }, 18.0f, kTextColor);
@@ -277,9 +277,18 @@ void PauseMenu::DrawInfo() {
 		GameContext::GetInstance().Render().DrawSprite(sprite);
 
 		float textX = left + kPassiveIconSize + 16.0f;
+		// 名前
+		float textY = y;
+		const std::string& name = passives[i]->GetName();
+		if (!name.empty()) {
+			Vector2 nameSize = Text(name, { textX, textY }, 22.0f, UIIcons::RarityColor(Rarity::Rare));
+			textY += nameSize.y + 2.0f;
+		}
+		// 説明
 		const std::string& desc = passives[i]->GetDescription();
-		Vector2 descSize = Text(desc.empty() ? std::string("(説明なし)") : desc, { textX, y + 4.0f }, 18.0f, kTextColor, right - textX);
-		y += (std::max)(kPassiveIconSize, descSize.y + 8.0f) + 8.0f;
+		Vector2 descSize = Text(desc.empty() ? std::string("(説明なし)") : desc, { textX, textY + 2.0f }, 18.0f, kTextColor, right - textX);
+		float textHeight = (textY - y) + descSize.y + 8.0f;
+		y += (std::max)(kPassiveIconSize, textHeight) + 8.0f;
 	}
 }
 

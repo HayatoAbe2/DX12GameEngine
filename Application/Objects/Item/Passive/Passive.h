@@ -25,6 +25,9 @@ public:
 	Passive(std::unique_ptr<Sprite> sprite, std::string description, PassiveContext ctx);
 
 	Sprite* GetSprite() { return sprite_.get(); }
+	// 名前(説明の上に表示)
+	void SetName(const std::string& name);
+	const std::string& GetName() const { return name_; }
 	// 説明があるか
 	bool HasDescription() const { return !description_.empty(); }
 	// 説明文
@@ -48,11 +51,19 @@ public:
 private:
 	std::unique_ptr<Sprite> sprite_;
 	std::string description_; // アイテム説明
+	std::string name_; // アイテム名
+	Vector2 nameSize_ = {}; // 名前の大きさ(px)
 	Vector2 descriptionSize_ = {}; // 説明文の大きさ(px)
 	Vector2 descriptionPos_ = {}; // 説明の表示位置(中心)
 	std::unique_ptr<Sprite> background_; // 説明の背景
 	const Vector2 kSpriteSize = {80.0f, 80.0f};
 	const float kDescriptionFontSize = 22.0f;
+	const float kNameFontSize = 28.0f;
+	const float kNameGap = 4.0f; // 名前と説明の間
+	const Vector4 kNameColor = { 0.75f, 0.55f, 1.0f, 1.0f };
+
+	// 名前+説明のかたまりの大きさ
+	Vector2 BlockSize() const;
 	const Vector2 kBackgroundPadding = { 22.0f, 3.0f }; // 文字の左右・上下の余白
 protected:
 	PassiveContext passiveCtx_;

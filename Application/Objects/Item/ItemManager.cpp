@@ -227,6 +227,15 @@ void ItemManager::SpawnPassive(Vector3 pos, bool isForSale) {
 			passiveCtx);
 		break;
 	}
+	// 名前
+	switch (r) {
+	case PASSIVEITEM::Counter:   p->SetName("反撃の護符"); break;
+	case PASSIVEITEM::Lightning: p->SetName("雷の指輪"); break;
+	case PASSIVEITEM::Reload:    p->SetName("早込めの弾帯"); break;
+	case PASSIVEITEM::Heal:      p->SetName("命の雫"); break;
+	default:                     p->SetName("追撃の紋章"); break;
+	}
+
 	auto newItem = std::make_unique<WorldPassive>(std::move(p), pos, Rarity::Rare, isForSale);
 	items_.push_back(std::move(newItem));
 

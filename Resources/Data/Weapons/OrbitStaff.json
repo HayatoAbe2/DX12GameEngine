@@ -1,5 +1,6 @@
 {
     "OrbitStaff": {
+        "displayName": "オービットスタッフ",
         "modelName": "Spellbook.obj",
         "description": "周回弾:弾が自分の周りを回り続ける\n貫通:弾が敵を1体貫通する",
         "weight": 0.4,

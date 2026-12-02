@@ -123,6 +123,8 @@ private:
 	// フロア
 	std::unique_ptr<FloorManager> floorManager_;
 	bool isRoomMoving_ = false;
+	// ボス部屋を出た(フェード後にクリアのリザルトへ)
+	bool isBossExited_ = false;
 	Direction nextDirection_;
 
 	// フェード
