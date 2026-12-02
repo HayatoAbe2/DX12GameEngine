@@ -1,5 +1,6 @@
 #include "Wallet.h"
 #include "UI/Money/MoneyUI.h"
+#include "RunStats/RunStats.h"
 #include <algorithm>
 #include <Windows.h>
 
@@ -8,6 +9,10 @@ void Wallet::Initialize(MoneyUI* ui) {
 }
 
 void Wallet::Add(int amount) {
+	// 稼いだお金を記録(上限で増えなかった分も含む)
+	if (amount > 0) {
+		RunStats::Get().moneyEarned += amount;
+	}
 	money_ = min(money_ + amount, kMaxMoney);
 
 	if (ui_) {

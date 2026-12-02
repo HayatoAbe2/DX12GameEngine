@@ -2,6 +2,7 @@
 #include "Engine/Scene/BaseScene/BaseScene.h"
 
 #include "Result/Result.h"
+#include "UI/PauseMenu/PauseMenu.h"
 #include "Objects/Character/Player/Player.h"
 #include "Objects/Character/Enemy/EnemyManager/EnemyManager.h"
 #include "Objects/Bullet/BulletManager.h"
@@ -59,6 +60,13 @@ private:
 	};
 	Phase phase_ = Phase::GAME;
 	std::unique_ptr<Result> result_;
+
+	// ポーズメニュー
+	std::unique_ptr<PauseMenu> pauseMenu_;
+	// ポーズメニューで選んだ移動先(フェードアウト後に移る)
+	std::string pendingScene_;
+	// ランの記録を始めたか(次のフロアで Initialize し直しても記録を続ける)
+	bool isRunStarted_ = false;
 
 	std::shared_ptr<Texture> skybox_ = nullptr;
 

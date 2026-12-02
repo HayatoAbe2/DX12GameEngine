@@ -89,7 +89,7 @@ private:
 	// 自動ターゲット
 	bool autoAimEnabled_ = true;
 	// 補正する角度
-	static constexpr float kAutoAimAngle = 90.0f * std::numbers::pi_v<float> / 180.0f;
+	static constexpr float kAutoAimAngle = 30.0f * std::numbers::pi_v<float> / 180.0f;
 	// ターゲット半径
 	static constexpr float kAutoAimRange = 30.0f;
 

@@ -84,7 +84,7 @@
         "attackRadius": -1.0,
         "traits": {
             "contactDamage": {
-                "damage": 3.0
+                "damage": 6.0
             }
         },
         "weapons": [],
@@ -190,7 +190,7 @@
         "attackRadius": -1.0,
         "traits": {
             "contactDamage": {
-                "damage": 3.0
+                "damage": 6.0
             }
         },
         "weapons": [],

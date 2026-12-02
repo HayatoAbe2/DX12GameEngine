@@ -1,6 +1,8 @@
 #include "GameScene.h"
 #include "Engine/SceneObject/Model/InstancedModel.h"
 #include "Effect/HitStop/HitStop.h"
+#include "RunStats/RunStats.h"
+#include "UI/Icons/MenuInput.h"
 #include "Map/FloorSetting.h"
 #include "Data/RoomPlanSerializer.h"
 #include <numbers>
@@ -13,6 +15,14 @@ void GameScene::Initialize() {
 	auto& asset = ctx.Asset();
 	auto& render = ctx.Render();
 	auto& light = ctx.Light();
+
+	// ランの記録(最初の1回だけ消す)
+	if (!isRunStarted_) {
+		RunStats::Get().Reset();
+		isRunStarted_ = true;
+	}
+	isPause_ = false;
+	pendingScene_.clear();
 
 	DirectionalLight directionalLight;
 	directionalLight.direction = { 0,-1,0 };
@@ -90,6 +100,7 @@ void GameScene::Initialize() {
 
 	// マップ生成より後
 	SetupFloor();
+	RunStats::Get().EnterRoom(floorManager_->GetCurrentType(), floorManager_->GetCurrentDepth(), floorManager_->GetMaxDepth());
 
 	isLoaded_ = false;
 
@@ -97,6 +108,9 @@ void GameScene::Initialize() {
 
 	// UI描画システム
 	uiDrawer_ = std::make_unique<UIDrawer>(player_.get(), floorManager_.get(), itemManager_.get());
+
+	// ポーズメニュー
+	pauseMenu_ = std::make_unique<PauseMenu>(player_.get(), floorManager_.get());
 
 	// エディタ
 	spawnEditor_ = std::make_unique<SpawnRateEditor>();
@@ -136,8 +150,15 @@ void GameScene::Update() {
 	case Phase::GAME:
 		// フェードアウト終了時
 		if (fade_->GetPhase() == FadePhase::Faded) {
+			// ポーズメニューで選んだシーンへ
+			if (!pendingScene_.empty()) {
+				scene.SceneChange(pendingScene_);
+				return;
+			}
+
 			if (player_->IsDead() || floorManager_->GetCurrentDepth() == floorManager_->GetMaxDepth()) {
 				// リザルト移行
+				RunStats::Get().isCleared = !player_->IsDead();
 				phase_ = Phase::RESULT;
 				fade_->StartFadeIn();
 			} else if (isRoomMoving_) {
@@ -157,16 +178,40 @@ void GameScene::Update() {
 
 		if (!enableEditMode_) {
 			if (isPause_) {
-				// ポーズ中
-				if (input.keyboard.IsRelease(DIK_ESCAPE) || input.gamepad.IsPress(XINPUT_GAMEPAD_START)) {
-					isPause_ = false;
+				// ポーズ中(移動先を選んだ後はフェードを待つ)
+				if (pendingScene_.empty()) {
+					switch (pauseMenu_->Update()) {
+					case PauseMenu::Action::Resume:
+						isPause_ = false;
+						break;
+					case PauseMenu::Action::Restart:
+						pendingScene_ = "Game";
+						fade_->StartFadeOut();
+						break;
+					case PauseMenu::Action::Title:
+						pendingScene_ = "Title";
+						fade_->StartFadeOut();
+						break;
+					default:
+						break;
+					}
 				}
 
 			} else if (HitStop::Update(ctx.GetDeltatime())) {
 				// ヒットストップ中はゲームを止める(描画は続く)
 			} else {
 
+				// ポーズを開く(フェード中・死亡後は開かない)
+				if (MenuInput::PauseToggle() && !fade_->IsActive() && fade_->GetPhase() == FadePhase::None && !player_->IsDead()) {
+					isPause_ = true;
+					pauseMenu_->Open();
+					return;
+				}
+
 				if (!fade_->IsActive() && fade_->GetPhase() == FadePhase::None) {
+					// プレイ時間
+					RunStats::Get().playTime += ctx.GetDeltatime();
+
 					// プレイヤー処理
 					player_->Update(camera_.get(), bulletManager_.get(), enemyManager_.get());
 
@@ -255,7 +300,7 @@ void GameScene::Update() {
 
 		break;
 	case Phase::RESULT:
-		result_->Update(floorManager_.get());
+		result_->Update(floorManager_.get(), player_.get());
 	}
 }
 
@@ -272,7 +317,7 @@ void GameScene::Draw() {
 	light.DrawLightImGui();
 	auto& render = ctx.Render();
 	if (phase_ == Phase::RESULT) {
-		render.AddPostEffect(PostEffectType::Grayscale);
+		// グレースケールはリザルトの文字やアイコンの色まで消してしまうので使わない(暗くするのはリザルト側)
 		render.AddPostEffect(PostEffectType::Vignette);
 	} else {
 		render.AddPostEffect(PostEffectType::Outline);
@@ -304,9 +349,14 @@ void GameScene::Draw() {
 		render.BeginPass(RenderPass::Scene);
 	}
 
-	// ui
-	if (!enableEditMode_) {
+	// ui(ポーズ中・リザルト中は出さない)
+	if (!enableEditMode_ && phase_ == Phase::GAME && !isPause_) {
 		uiDrawer_->Draw();
+	}
+
+	// ポーズメニュー
+	if (isPause_ && pendingScene_.empty()) {
+		pauseMenu_->Draw();
 	}
 
 	// リザルト
@@ -352,6 +402,7 @@ void GameScene::MoveToNextRoom(Direction direction) {
 
 	// 次の部屋ロード
 	floorManager_->LoadNextRoom(direction);
+	RunStats::Get().EnterRoom(floorManager_->GetCurrentType(), floorManager_->GetCurrentDepth(), floorManager_->GetMaxDepth());
 	// その次の部屋内容を用意する
 	floorManager_->PlanNextRooms(randomSettings_.get());
 	if (kSaveFloorPlan) { floorManager_->SaveFloorPlan(kFloorPlanPath); }

@@ -27,6 +27,8 @@ public:
 	Sprite* GetSprite() { return sprite_.get(); }
 	// 説明があるか
 	bool HasDescription() const { return !description_.empty(); }
+	// 説明文
+	const std::string& GetDescription() const { return description_; }
 	// 説明の表示位置(中心)
 	void SetDescriptionPosition(const Vector2& center) { descriptionPos_ = center; }
 	void Draw();
