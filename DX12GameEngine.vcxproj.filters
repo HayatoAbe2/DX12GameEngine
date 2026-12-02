@@ -278,6 +278,7 @@
     <ClCompile Include="Engine\SceneObject\Video\VideoTexture\VideoTexture.cpp" />
     <ClCompile Include="Engine\SceneObject\Video\VideoPlayer\VideoPlayer.cpp" />
     <ClCompile Include="Application\UI\WeaponSummary\WeaponSummary.cpp" />
+    <ClCompile Include="Application\Effect\Death\DeathEffect.cpp" />
     <ClCompile Include="Editor\WeaponEditor\WeaponEditor.cpp" />
     <ClCompile Include="Editor\EnemyEditor\EnemyEditor.cpp" />
     <ClCompile Include="Application\Data\EnemySerializer.cpp" />
@@ -644,6 +645,7 @@
     <ClInclude Include="Engine\SceneObject\Video\VideoTexture\VideoTexture.h" />
     <ClInclude Include="Engine\SceneObject\Video\VideoPlayer\VideoPlayer.h" />
     <ClInclude Include="Application\UI\WeaponSummary\WeaponSummary.h" />
+    <ClInclude Include="Application\Effect\Death\DeathEffect.h" />
     <ClInclude Include="Editor\EditHistory.h" />
     <ClInclude Include="Editor\EditorFile.h" />
     <ClInclude Include="Editor\EditorUtil.h" />

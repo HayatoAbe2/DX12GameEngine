@@ -1,5 +1,6 @@
  #include "EffectManager.h"
 #include <numbers>
+#include <algorithm>
 
 void EffectManager::Initialize() {
 }
@@ -20,6 +21,10 @@ void EffectManager::Update() {
 	for (const auto& explode : explode_) {
 		explode->Update();
 	}
+	for (const auto& death : death_) {
+		death->Update();
+	}
+	std::erase_if(death_, [](const std::unique_ptr<DeathEffect>& effect) { return effect->IsFinished(); });
 
 	// 消滅したエフェクトの削除
 	hitEffect_.erase(
@@ -65,6 +70,15 @@ void EffectManager::Draw(Camera* camera) {
 	for (const auto& explode : explode_) {
 		explode->Draw(camera);
 	}
+	for (const auto& death : death_) {
+		death->Draw();
+	}
+}
+
+void EffectManager::SpawnDeathEffect(const Vector3& pos, float radius) {
+	// 半径0.5を基準の大きさにする
+	float size = std::clamp(radius / 0.5f, 0.6f, 3.0f);
+	death_.push_back(std::make_unique<DeathEffect>(pos, size, kDeathColor));
 }
 
 void EffectManager::SpawnHitEffect(const Vector3& pos) {

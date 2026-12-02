@@ -11,6 +11,24 @@ struct Particle {
     Vector4 color;
     int lifeTime;
     bool alive = false;
+
+    int maxLifeTime = 0;            // 0ならシステムの寿命を使う
+    Vector3 acceleration = {};      // 毎フレーム速度に足す(重力など)
+    float drag = 1.0f;              // 毎フレーム速度にかける(1で減速なし)
+    float endScale = 1.0f;          // 消える直前の大きさの倍率(1で変化なし)
+};
+
+/// <summary>
+/// パーティクル1つ分の発生設定
+/// </summary>
+struct ParticleEmitParam {
+    Transform transform;
+    Vector3 velocity = {};          // 1フレームあたりの移動量
+    Vector4 color = { 1.0f,1.0f,1.0f,1.0f };
+    int lifeTime = 0;               // フレーム数。0ならシステムの寿命を使う
+    Vector3 acceleration = {};
+    float drag = 1.0f;
+    float endScale = 1.0f;
 };
 
 /// <summary>

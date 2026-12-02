@@ -3,6 +3,8 @@
 #include "Objects/Character/Enemy/Enemy.h"
 #include "Map/MapCheck.h"
 #include <numbers>
+#include <algorithm>
+#include <cmath>
 
 Bullet::Bullet(const Vector2& pos, const Vector2& direction, const BulletData& data, Character* from) :
 data_(data), user_(from){
@@ -25,16 +27,132 @@ data_(data), user_(from){
 	// ヒット範囲表示
 	hitboxDisplay_ = std::make_unique<HitboxDisplay>(user_->GetTeam());
 
-	// パーティクル
-	particle_ = asset.CreateParticleSystem(asset.CreateMaterial(asset.LoadTexture("Resources/Particle/Fire/circle.png")), particleNum_);
-	particle_->SetLifeTime(2);
-	particle_->SetColor(data_.color);
+	prePos_ = pos;
 
-	hitParticle_ = asset.CreateParticleSystem(asset.CreateMaterial(asset.LoadTexture("Resources/Particle/Fire/circle.png")), particleNum_);
-	hitParticle_->SetLifeTime(hitParticleLifeTime);
-	hitParticle_->SetColor(data_.color);
-	particleField_ = std::make_unique<ParticleField>();
-	particleField_->SetCheckArea(false);
+	// パーティクル(色は1粒ずつ決めるので、マテリアルは白)
+	auto texture = asset.LoadTexture("Resources/Particle/Fire/circle.png");
+	particle_ = asset.CreateParticleSystem(asset.CreateMaterial(texture), kBodyParticleNum);
+	particle_->SetLifeTime(kTrailLifeTime);
+	particle_->SetColor({ 1,1,1,1 });
+
+	hitParticle_ = asset.CreateParticleSystem(asset.CreateMaterial(texture), kHitParticleNum);
+	hitParticle_->SetLifeTime(kSplashMaxLifeTime);
+	hitParticle_->SetColor({ 1,1,1,1 });
+}
+
+namespace {
+	// 1フレームあたりの時間(パーティクルはフレーム単位で動く)
+	constexpr float kFrameTime = 1.0f / 60.0f;
+
+	Vector4 MixWhite(const Vector4& color, float t) {
+		return {
+			color.x + (1.0f - color.x) * t,
+			color.y + (1.0f - color.y) * t,
+			color.z + (1.0f - color.z) * t,
+			color.w
+		};
+	}
+}
+
+float Bullet::DrawHeight() const {
+	// 小さい弾が床に埋まらないように
+	return (std::max)(data_.radius, 0.5f);
+}
+
+Vector2 Bullet::MoveDirection() const {
+	Vector2 move = collider_.center - prePos_;
+	if (Length(move) > 0.0001f) { return Normalize(move); }
+	if (Length(velocity_) > 0.0001f) { return Normalize(velocity_); }
+	return { 1.0f, 0.0f };
+}
+
+void Bullet::EmitBody() {
+	Vector3 pos = { collider_.center.x, DrawHeight(), collider_.center.y };
+	const Vector4& color = data_.color;
+	float r = data_.radius;
+
+	// 外側のぼんやりした光
+	{
+		ParticleEmitParam p;
+		p.transform = { Vector3{ r, r, r } * kGlowScale, {}, pos };
+		p.color = { color.x, color.y, color.z, 0.8f };
+		p.lifeTime = 1;
+		particle_->Emit(p);
+	}
+	// 中心の明るい玉
+	{
+		ParticleEmitParam p;
+		p.transform = { Vector3{ r, r, r } * kCoreScale, {}, pos };
+		p.color = MixWhite(color, kCoreWhiteness);
+		p.lifeTime = 1;
+		particle_->Emit(p);
+	}
+
+	// 尾(前回の位置から今の位置までの間に並べて、速い弾でも途切れないように)
+	if (hasTrailPrev_) {
+		Vector3 diff = pos - trailPrev_;
+		float distance = Length(diff);
+		int count = std::clamp(int(std::ceil(distance / (std::max)(r * 0.8f, 0.05f))), 1, kMaxTrailPerFrame);
+		for (int i = 0; i < count; ++i) {
+			float t = float(i + 1) / float(count);
+			ParticleEmitParam p;
+			p.transform = { Vector3{ r, r, r } * kTrailScale, {}, trailPrev_ + diff * t };
+			p.color = { color.x, color.y, color.z, 0.7f };
+			p.lifeTime = kTrailLifeTime;
+			p.endScale = 0.15f;
+			particle_->Emit(p);
+		}
+	}
+	trailPrev_ = pos;
+	hasTrailPrev_ = true;
+}
+
+void Bullet::EmitSplash(int count, float power) {
+	auto& ctx = GameContext::GetInstance();
+	Vector3 pos = { collider_.center.x, DrawHeight(), collider_.center.y };
+	const Vector4& color = data_.color;
+	float r = (std::max)(data_.radius, 0.15f);
+
+	// 当たった面から跳ね返るように、進行方向の逆側を中心に広げる
+	Vector2 back = -MoveDirection();
+	float baseAngle = std::atan2(back.y, back.x);
+
+	for (int i = 0; i < count; ++i) {
+		float angle = baseAngle + ctx.RandomFloat(-1.4f, 1.4f);
+		float speed = ctx.RandomFloat(3.0f, 9.0f) * power;
+		float up = ctx.RandomFloat(1.0f, 5.0f) * power;
+
+		ParticleEmitParam p;
+		float size = r * ctx.RandomFloat(0.5f, 1.0f);
+		p.transform = { Vector3{ size, size, size }, {}, pos };
+		p.velocity = Vector3{ std::cos(angle) * speed, up, std::sin(angle) * speed } * kFrameTime;
+		p.acceleration = { 0.0f, -kGravity * kFrameTime * kFrameTime, 0.0f };
+		p.drag = 0.9f;
+		p.color = MixWhite(color, ctx.RandomFloat(0.2f, 0.6f));
+		p.lifeTime = ctx.RandomInt(12, kSplashMaxLifeTime - 2);
+		p.endScale = 0.1f;
+		hitParticle_->Emit(p);
+	}
+
+	// 当たった瞬間の光
+	ParticleEmitParam flash;
+	float flashSize = r * 5.0f * (std::max)(power, 0.5f);
+	flash.transform = { Vector3{ flashSize, flashSize, flashSize }, {}, pos };
+	flash.color = MixWhite(color, 0.5f);
+	flash.lifeTime = 6;
+	flash.endScale = 1.6f;
+	hitParticle_->Emit(flash);
+}
+
+void Bullet::EmitVanish() {
+	Vector3 pos = { collider_.center.x, DrawHeight(), collider_.center.y };
+	float size = data_.radius * 3.0f;
+	ParticleEmitParam p;
+	p.transform = { Vector3{ size, size, size }, {}, pos };
+	p.color = { data_.color.x, data_.color.y, data_.color.z, 0.6f };
+	p.lifeTime = 8;
+	p.endScale = 1.8f;
+	hitParticle_->Emit(p);
 }
 
 void Bullet::Update(MapCheck* mapCheck, EffectManager* effectManager, DamageAreaManager* damageAreaManager) {
@@ -44,14 +162,15 @@ void Bullet::Update(MapCheck* mapCheck, EffectManager* effectManager, DamageArea
 		Move(mapCheck, effectManager, damageAreaManager);
 
 		lifeTime_--;
-		if (lifeTime_ <= 0) {
+		if (lifeTime_ <= 0 && !isDead_) {
 			isDead_ = true;
+			EmitVanish();
 		}
 	}
 
 	if (isDead_) {
-		hitParticleLifeTime--;
-		if (hitParticleLifeTime <= 0) {
+		eraseWait_--;
+		if (eraseWait_ <= 0) {
 			canErase_ = true;
 		}
 	}
@@ -61,24 +180,12 @@ void Bullet::Draw(Camera* camera) {
 	auto& ctx = GameContext::GetInstance();
 	auto& render = ctx.Render();
 
-	// パーティクル
-	if (!isDead_) {
-		for (int i = 0; i < 50; ++i) {
-			Vector3 randomVector = {
-			ctx.RandomFloat(-particleRange_ / 2.0f, particleRange_ / 2.0f),
-			ctx.RandomFloat(-particleRange_ / 2.0f, particleRange_ / 2.0f),
-			ctx.RandomFloat(-particleRange_ / 2.0f, particleRange_ / 2.0f),
-			};
-
-			Transform transform = {
-				Vector3{data_.radius,data_.radius,data_.radius} * 2.0f,
-				{0,0,0},
-				Vector3{collider_.center.x, data_.radius, collider_.center.y} + randomVector };
-			particle_->Emit(transform, -Vector3{ velocity_.x, 0, velocity_.y } * 0.5f * ctx.GetDeltatime());
-		}
-	}
+	// パーティクル(古いものを進めてから新しいものを出す)
 	particle_->Update();
 	hitParticle_->Update();
+	if (!isDead_) {
+		EmitBody();
+	}
 
 	render.DrawParticle(particle_.get(), BlendMode::Add);
 	render.DrawParticle(hitParticle_.get(), BlendMode::Add);
@@ -91,52 +198,29 @@ void Bullet::Draw(Camera* camera) {
 }
 
 void Bullet::Hit() {
-	auto& ctx = GameContext::GetInstance();
+	if (isDead_) { return; }
 
-	if (particleField_) {
-		if (data_.traits.onHitEnemy.piercing) {
-			int& current = data_.traits.onHitEnemy.piercing->current;
-			int& maxCount = data_.traits.onHitEnemy.piercing->count;
+	bool pierced = false;
+	if (data_.traits.onHitEnemy.piercing) {
+		int& current = data_.traits.onHitEnemy.piercing->current;
+		int& maxCount = data_.traits.onHitEnemy.piercing->count;
 
-			if (current < maxCount) {
-				// 貫通(消さない)
-				current++;
-			} else {
-				isDead_ = true;
-			}
-
+		if (current < maxCount) {
+			// 貫通(消さない)
+			current++;
+			pierced = true;
 		} else {
 			isDead_ = true;
 		}
-
-		// 飛散パーティクル
-		particleField_->SetGravity(-0.4f, { collider_.center.x, 0.5f, collider_.center.y });
-		hitParticle_->AddField(std::move(particleField_));
-		for (int i = 0; i < hitParticleNum_; ++i) {
-			Vector3 randomVector = {
-			ctx.RandomFloat(-particleRange_ / 2.0f, particleRange_ / 2.0f),
-			ctx.RandomFloat(-particleRange_ / 2.0f, particleRange_ / 2.0f),
-			ctx.RandomFloat(-particleRange_ / 2.0f, particleRange_ / 2.0f),
-			};
-			Transform transform;
-			transform.translate = Vector3(collider_.center.x, 0.5f, collider_.center.y) + randomVector;
-			transform.rotate = { 0,0,ctx.RandomFloat(0, std::numbers::pi_v<float> * 2.0f) };
-			transform.scale = Vector3(collider_.radius, collider_.radius, collider_.radius) * 3.0f;
-			hitParticle_->Emit(transform, {});
-		}
 	} else {
-		if (data_.traits.onHitEnemy.piercing) {
-			int& current = data_.traits.onHitEnemy.piercing->current;
-			int& maxCount = data_.traits.onHitEnemy.piercing->count;
+		isDead_ = true;
+	}
 
-			if (current < maxCount) {
-				// 貫通(消さない)
-				current++;
-			} else {
-				isDead_ = true;
-			}
-
-		}
+	// 飛び散り(貫通したときは控えめに)
+	if (pierced) {
+		EmitSplash(kSplashCount / 2, 0.7f);
+	} else {
+		EmitSplash(kSplashCount, 1.0f);
 	}
 }
 

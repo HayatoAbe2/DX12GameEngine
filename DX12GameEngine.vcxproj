@@ -330,6 +330,7 @@ if exist "$(WindowsSdkDir)bin\$(WindowsSdkVersion)\x64\dxil.dll" copy "$(Windows
     <ClCompile Include="Engine\SceneObject\Video\VideoTexture\VideoTexture.cpp" />
     <ClCompile Include="Engine\SceneObject\Video\VideoPlayer\VideoPlayer.cpp" />
     <ClCompile Include="Application\UI\WeaponSummary\WeaponSummary.cpp" />
+    <ClCompile Include="Application\Effect\Death\DeathEffect.cpp" />
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="Resources\Shaders\Dissolve\Dissolve.PS.hlsl">
@@ -694,6 +695,7 @@ if exist "$(WindowsSdkDir)bin\$(WindowsSdkVersion)\x64\dxil.dll" copy "$(Windows
     <ClInclude Include="Engine\SceneObject\Video\VideoTexture\VideoTexture.h" />
     <ClInclude Include="Engine\SceneObject\Video\VideoPlayer\VideoPlayer.h" />
     <ClInclude Include="Application\UI\WeaponSummary\WeaponSummary.h" />
+    <ClInclude Include="Application\Effect\Death\DeathEffect.h" />
     <ClInclude Include="Application\Objects\Character\Reaction\Fall\CharacterFall.h" />
     <ClInclude Include="Application\Objects\Character\Player\PlayerActionState\Dodge\PlayerDodge.h" />
   </ItemGroup>

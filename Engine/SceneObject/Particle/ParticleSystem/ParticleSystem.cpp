@@ -1,5 +1,6 @@
 #include "ParticleSystem.h"
 #include "Engine/Scene/Camera/Camera.h"
+#include <algorithm>
 
 void ParticleSystem::Initialize(std::unique_ptr<Material> material, int numInstance) {
 	material_ = std::move(material);
@@ -20,6 +21,7 @@ void ParticleSystem::Update() {
 	for (auto& particle : particles_) {
 		if (particle.alive) {
 			particle.transform.translate += particle.velocity;
+			particle.velocity = particle.velocity * particle.drag + particle.acceleration;
 
 			// フィールドの影響
 			for (const auto& field : fields_) {
@@ -50,18 +52,30 @@ void ParticleSystem::UpdateEmitterForGPUParticle(float deltatime) {
 void ParticleSystem::PreDraw(Camera* camera) {
 	std::vector<Transform> transforms;
 	std::vector<Vector4> colors;
+	std::vector<bool> alives;
 
 	for (auto& particle : particles_) {
 
 		particle.transform.rotate.x = camera->transform_.rotate.x;
 		particle.transform.rotate.y = camera->transform_.rotate.y;
-		transforms.push_back(particle.transform);
+		Transform transform = particle.transform;
+		Vector4 color = particle.color;
 
-		particle.color.w = float(particle.lifeTime) / float(maxLifeTime_);
-		colors.push_back(particle.color);
+		if (particle.alive) {
+			// 寿命で薄く(・小さく)する
+			int maxLife = particle.maxLifeTime > 0 ? particle.maxLifeTime : maxLifeTime_;
+			float rate = std::clamp(float(particle.lifeTime) / float((std::max)(maxLife, 1)), 0.0f, 1.0f);
+			color.w *= rate;
+			// 0にすると逆行列が作れないので少しだけ残す
+			transform.scale = transform.scale * (std::max)(particle.endScale + (1.0f - particle.endScale) * rate, 0.001f);
+		} else {
+			// 使っていないものは描かない
+			color.w = 0.0f;
+		}
+		transforms.push_back(transform);
+		colors.push_back(color);
+		alives.push_back(particle.alive);
 	}
-	auto data = material_->GetData();
-	data.color = colors[0];
 
 	// WVPMatrixを作る
 	for (int i = 0; i < particles_.size(); ++i) {
@@ -94,6 +108,14 @@ void ParticleSystem::PreDraw(Camera* camera) {
 		Matrix4x4 worldViewProjectionMatrix = Multiply(worldMatrix, Multiply(camera->viewMatrix_, camera->projectionMatrix_));
 		instanceTransformationData_[i].WVP = worldViewProjectionMatrix;
 		instanceTransformationData_[i].World = worldMatrix;
+		// 使っていないものは大きさ0(逆行列が作れないので単位行列)
+		if (!alives[i]) {
+			instanceTransformationData_[i].WVP = {};
+			instanceTransformationData_[i].World = {};
+			instanceTransformationData_[i].WorldInverseTranspose = MakeIdentity4x4();
+			instanceTransformationData_[i].Color = colors[i];
+			continue;
+		}
 		instanceTransformationData_[i].WorldInverseTranspose = Transpose(Inverse(worldMatrix));
 		instanceTransformationData_[i].Color = colors[i];
 	}
@@ -115,6 +137,27 @@ void ParticleSystem::Emit(const Transform& baseTransform, const Vector3& velocit
 			particle.lifeTime = maxLifeTime_;
 			particle.transform = baseTransform;
 			particle.velocity = velocity;
+			particle.maxLifeTime = 0;
+			particle.acceleration = {};
+			particle.drag = 1.0f;
+			particle.endScale = 1.0f;
+			break;
+		}
+	}
+}
+
+void ParticleSystem::Emit(const ParticleEmitParam& param) {
+	for (auto& particle : particles_) {
+		if (!particle.alive) {
+			particle.alive = true;
+			particle.maxLifeTime = param.lifeTime;
+			particle.lifeTime = param.lifeTime > 0 ? param.lifeTime : maxLifeTime_;
+			particle.transform = param.transform;
+			particle.velocity = param.velocity;
+			particle.color = param.color;
+			particle.acceleration = param.acceleration;
+			particle.drag = param.drag;
+			particle.endScale = param.endScale;
 			break;
 		}
 	}

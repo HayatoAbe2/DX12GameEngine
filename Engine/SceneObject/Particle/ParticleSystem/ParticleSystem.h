@@ -21,6 +21,8 @@ public:
     void Initialize(std::unique_ptr<Material> material, int numInstance);
     void InitializeGPUParticle();
     void Emit(const Transform& baseTransform, const Vector3& velocity);
+    // 色・寿命・減速などを個別に決めて出す
+    void Emit(const ParticleEmitParam& param);
     void Update();
     void UpdateEmitterForGPUParticle(float deltatime);
 

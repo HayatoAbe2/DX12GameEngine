@@ -8,6 +8,7 @@
 #include "Engine/SceneObject/SceneObject.h"
 #include "Objects/Item/ItemManager.h"
 #include "Data/EnemySerializer.h"
+#include "Effect/EffectManager.h"
 
 #include <algorithm>
 #include <fstream>
@@ -40,6 +41,11 @@ void EnemyManager::Update(MapCheck* mapCheck, Player* player, BulletManager* bul
 		std::remove_if(activeEnemies_.begin(), activeEnemies_.end(),
 			[&](const std::unique_ptr<Enemy>& enemy) {
 				if (enemy->IsRemovable()) {
+					// 撃破エフェクト(穴に落ちた敵には出さない)
+					if (effectManager_ && !enemy->HasFallen()) {
+						effectManager_->SpawnDeathEffect(enemy->GetTransform().translate, enemy->GetRadius());
+					}
+
 					itemManager->SpawnMoney(enemy->GetTransform().translate, 15);
 
 					if (GameContext::GetInstance().RandomInt(0, 100) >= 95) {

@@ -37,6 +37,18 @@ private:
 	// 移動の処理
 	void Move(MapCheck* mapCheck, EffectManager* effectManager, DamageAreaManager* damageAreaManager);
 
+	// ---- 見た目 ----
+	// 弾本体(中心が明るく外側がぼやける光の玉 + 尾)
+	void EmitBody();
+	// 当たったときの飛び散り(power: 勢いの倍率)
+	void EmitSplash(int count, float power);
+	// 寿命で消えたときのふわっと消える光
+	void EmitVanish();
+	// 描画する高さ
+	float DrawHeight() const;
+	// 動いている向き(XZ)。動いていなければ発射方向
+	Vector2 MoveDirection() const;
+
 	// 弾ステータス
 	BulletData data_;
 
@@ -65,16 +77,27 @@ private:
 	// 射撃者
 	Character* user_ = nullptr;
 
-	// パーティクル
+	// ---- パーティクル ----
+	// 弾本体と尾
 	std::unique_ptr<ParticleSystem> particle_;
-	const int particleNum_ = 150;
-	float particleRange_ = 0.7f;
+	static constexpr int kBodyParticleNum = 64;
+	static constexpr float kGlowScale = 4.0f;		// 外側のぼんやりした光(半径に対する大きさ)
+	static constexpr float kCoreScale = 2.0f;		// 中心の明るい玉
+	static constexpr float kCoreWhiteness = 0.65f;	// 中心をどれだけ白に寄せるか
+	static constexpr float kTrailScale = 2.4f;		// 尾の大きさ
+	static constexpr int kTrailLifeTime = 10;		// 尾が残るフレーム数
+	static constexpr int kMaxTrailPerFrame = 4;		// 1フレームに出す尾の最大数
+	Vector3 trailPrev_{};		// 前回尾を出した位置
+	bool hasTrailPrev_ = false;
 
+	// 飛び散り
 	std::unique_ptr<ParticleSystem> hitParticle_;
-	const int hitParticleNum_ = 10;
-	float hitParticleRange_ = 1.0f;
-	int hitParticleLifeTime = 20;
+	static constexpr int kHitParticleNum = 64;
+	static constexpr int kSplashCount = 12;			// 1回のヒットで飛び散る数
+	static constexpr int kSplashMaxLifeTime = 24;	// 飛び散りが残る最大フレーム数
+	static constexpr float kGravity = 18.0f;		// 飛び散りにかかる重力(単位/秒^2)
 
-	std::unique_ptr<ParticleField> particleField_;
+	// 消えてから取り除くまでの待ち(飛び散りを見せきる)
+	int eraseWait_ = kSplashMaxLifeTime + 2;
 };
 

@@ -9,6 +9,7 @@ class Player;
 class BulletManager;
 class ItemManager;
 class WeaponManager;
+class EffectManager;
 
 /// <summary>
 /// 敵の管理
@@ -41,8 +42,13 @@ public:
 	void SpawnCheck(const Vector3& playerPos, MapCheck* mapCheck);
 
 	std::vector<Enemy*> GetEnemies();
+
+	// 撃破エフェクトを出す先
+	void SetEffectManager(EffectManager* effectManager) { effectManager_ = effectManager; }
 	bool HasRemainEnemies() { if (inactiveEnemies_.empty()) return false; return true; }
 private:
+	EffectManager* effectManager_ = nullptr;
+
 	void LoadEnemyData();
 
 	// 名前から敵を生成する(見つからなければ空)

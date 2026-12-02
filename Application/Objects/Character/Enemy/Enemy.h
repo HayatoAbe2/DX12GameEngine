@@ -53,6 +53,8 @@ public:
 	bool IsDead() { return isDead_; }
 	// 取り除ける
 	bool IsRemovable() { return isDead_ && !animator_.IsDying(); }
+	// 穴に落ちて消えた
+	bool HasFallen() const { return hasFallen_; }
 
 	EnemyStatus GetStatus() const { return status_; }
 
@@ -119,4 +121,7 @@ private:
 	Timer appierTimer_;
 	const float kAppierTime = 0.7f;
 
+
+	// 穴に落ちて消えた
+	bool hasFallen_ = false;
 };

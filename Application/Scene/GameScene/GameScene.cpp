@@ -71,6 +71,7 @@ void GameScene::Initialize() {
 	// エフェクト
 	effectManager_ = std::make_unique<EffectManager>();
 	effectManager_->Initialize();
+	enemyManager_->SetEffectManager(effectManager_.get());
 
 	// 当たり判定
 	collisionSystem_ = std::make_unique<CollisionSystem>(effectManager_.get(), bulletManager_.get(), damageAreaManager_.get(), enemyManager_.get(), camera_.get());
