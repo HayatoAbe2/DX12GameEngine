@@ -4,8 +4,6 @@
 bool CharacterFall::Update(Character* self) {
 	timer_.Update();
 	if (timer_.GetState() == TimerState::Finished) {
-		Transform t = self->GetTransform();
-		t.translate.y = 0;
 		self->OnFallEnd();
 		return true;
 	}

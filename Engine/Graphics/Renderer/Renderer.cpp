@@ -50,6 +50,19 @@ void Renderer::Initialize(DirectXContext* dxContext) {
 		.ps = L"Resources/Shaders/SpriteMaskErase.PS.hlsl",
 		.base = MainPSOType::Sprite });
 
+	// 文字列描画(スプライトと同じPSO設定で、ピクセルシェーダーだけ文字用)
+	textShader_ = shaderLibrary->Register("Text", {
+		.vs = L"Resources/Shaders/Object3d.VS.hlsl",
+		.ps = L"Resources/Shaders/Text.PS.hlsl",
+		.base = MainPSOType::Sprite });
+	textMaskEraseShader_ = shaderLibrary->Register("TextMaskErase", {
+		.vs = L"Resources/Shaders/Object3d.VS.hlsl",
+		.ps = L"Resources/Shaders/TextMaskErase.PS.hlsl",
+		.base = MainPSOType::Sprite });
+	// 使うフォント(.ttf/.otf/.ttc)。差し替える場合はここのパスを変える
+	textRenderer_ = std::make_unique<TextRenderer>();
+	textRenderer_->Initialize(dxContext_, "Resources/Debug/Font/msgothic.ttc");
+
 	InitializePlane();
 	InitializeRing();
 	InitializeCylinder();
@@ -334,6 +347,46 @@ void Renderer::DrawSprite(Sprite* sprite, BlendMode blendMode) {
 		dxContext_->BeginPass(RenderPass::OutlineMask);
 		cmdList->SetPipelineState(dxContext_->GetShaderLibrary()->GetPSO(spriteMaskEraseShader_, blendMode));
 		cmdList->DrawIndexedInstanced(6, 1, 0, 0, 0);
+		dxContext_->BeginPass(RenderPass::Scene);
+	}
+}
+
+void Renderer::DrawString(const std::string& utf8, const Vector2& pos, const TextStyle& style) {
+	// Scene以外のパスではモデル以外は描画しない
+	if (!IsScenePass()) { return; }
+
+	// 頂点データとアトラスの更新(コピーコマンドは、このDrawより前に積まれる)
+	TextBatch batch;
+	if (!textRenderer_->Build(utf8, pos, style, batch)) { return; }
+
+	auto cmdList = dxContext_->GetCommandListManager()->GetCommandList();
+	auto shaderLibrary = dxContext_->GetShaderLibrary();
+
+	cmdList->SetPipelineState(shaderLibrary->GetPSO(textShader_, BlendMode::Normal));
+	cmdList->SetGraphicsRootSignature(shaderLibrary->GetRootSignature(textShader_));
+	cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+
+	// 頂点はピクセル座標で作っているので、スプライトと同じ正射影だけ掛ける
+	RECT rect = dxContext_->GetWindowRect();
+	Vector2 windowSize = { float(rect.right),float(rect.bottom) };
+	TransformationMatrix data;
+	data.World = MakeIdentity4x4();
+	data.WVP = MakeOrthographicMatrix(0.0f, 0.0f, windowSize.x, windowSize.y, 0.0f, 100.0f);
+	data.WorldInverseTranspose = MakeIdentity4x4();
+	auto cbAddress = dxContext_->GetConstantBufferManager()->UploadTransform(data);
+
+	cmdList->SetGraphicsRootConstantBufferView(0, batch.paramsCBV);
+	cmdList->SetGraphicsRootConstantBufferView(1, cbAddress);
+	cmdList->IASetVertexBuffers(0, 1, &batch.vbv);
+	cmdList->IASetIndexBuffer(&batch.ibv);
+	cmdList->SetGraphicsRootDescriptorTable(2, batch.atlasSRV);
+	cmdList->DrawIndexedInstanced(batch.indexCount, 1, 0, batch.baseVertex, 0);
+
+	// OutlineMaskパスの後に描画する文字は、スプライトと同様に下のマスクを消してアウトラインが出ないようにする
+	if (dxContext_->IsOutlineMaskUsed()) {
+		dxContext_->BeginPass(RenderPass::OutlineMask);
+		cmdList->SetPipelineState(shaderLibrary->GetPSO(textMaskEraseShader_, BlendMode::Normal));
+		cmdList->DrawIndexedInstanced(batch.indexCount, 1, 0, batch.baseVertex, 0);
 		dxContext_->BeginPass(RenderPass::Scene);
 	}
 }
@@ -937,6 +990,7 @@ void Renderer::SetCamera(Camera* camera) {
 
 void Renderer::BeginFrame() {
 	dxContext_->BeginFrame();
+	textRenderer_->BeginFrame();
 
 	perViewData_->viewProjection = camera_->viewMatrix_ * camera_->projectionMatrix_;
 	perViewData_->billboardMatrix = Inverse(camera_->viewMatrix_);

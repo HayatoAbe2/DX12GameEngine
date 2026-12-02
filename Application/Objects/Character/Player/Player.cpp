@@ -22,8 +22,9 @@ void Player::Stop() {
 	actionState_.reset();
 }
 
-void Player::Initialize(ItemManager* itemManager) {
+void Player::Initialize(ItemManager* itemManager, MapCheck* mapCheck) {
 	itemManager_ = itemManager;
+	mapCheck_ = mapCheck;
 	team_ = Team::Player;
 
 	auto& ctx = GameContext::GetInstance();
@@ -89,8 +90,7 @@ void Player::Initialize(ItemManager* itemManager) {
 	hitboxDisplay_ = std::make_unique<HitboxDisplay>(team_);
 }
 
-void Player::Update(MapCheck* mapCheck, Camera* camera, BulletManager* bulletManager, EnemyManager* enemyManager) {
-	mapCheck_ = mapCheck;
+void Player::Update(Camera* camera, BulletManager* bulletManager, EnemyManager* enemyManager) {
 	auto& ctx = GameContext::GetInstance();
 	auto& audio = ctx.Audio();
 	auto& input = ctx.Input();
@@ -140,14 +140,14 @@ void Player::Update(MapCheck* mapCheck, Camera* camera, BulletManager* bulletMan
 		if (actionState_) {
 			// 現在の行動の処理(終わったら解除)
 			auto* activeState = actionState_.get();
-			if (activeState->Update(this, mapCheck) && actionState_.get() == activeState) actionState_.reset();
+			if (activeState->Update(this, mapCheck_) && actionState_.get() == activeState) actionState_.reset();
 		} else {
-			Move(mapCheck);
+			Move();
 
 			// 行動Stateの処理
 			if (actionState_) {
 				auto* activeState = actionState_.get();
-				if (activeState->Update(this, mapCheck) && actionState_.get() == activeState) actionState_.reset();
+				if (activeState->Update(this, mapCheck_) && actionState_.get() == activeState) actionState_.reset();
 			}
 		}
 
@@ -179,7 +179,7 @@ void Player::Update(MapCheck* mapCheck, Camera* camera, BulletManager* bulletMan
 			rawAimDirection_ = { dir.x,dir.y };
 		}
 		// 自動ターゲット
-		attackDirection_ = ApplyAutoAim(rawAimDirection_, mapCheck, enemyManager);
+		attackDirection_ = ApplyAutoAim(rawAimDirection_, mapCheck_, enemyManager);
 		// プレイヤーの向き
 		transform_.rotate.y = -std::atan2(attackDirection_.y, attackDirection_.x) + std::numbers::pi_v<float> / 2.0f;
 
@@ -194,7 +194,7 @@ void Player::Update(MapCheck* mapCheck, Camera* camera, BulletManager* bulletMan
 		if (weapon_) {
 
 			bool isFiring = input.mouse.IsPress(MouseButton::Left) || input.gamepad.GetRTrigger() > kTriggerThreshold;
- 			weapon_->Update(transform_.translate, attackDirection_, bulletManager, this, isFiring);
+			weapon_->Update(transform_.translate, attackDirection_, bulletManager, this, isFiring);
 
 			if (subWeapon_) {
 				subWeapon_->Update(transform_.translate, attackDirection_, bulletManager, this);
@@ -233,12 +233,6 @@ void Player::Update(MapCheck* mapCheck, Camera* camera, BulletManager* bulletMan
 				? 1.0f - shootCooldownTimer_.GetRemaining() / startTime
 				: 1.0f;
 			shootCooldownSprite_->SetSize({ scSize_.x * cooldownProgress, scSize_.y });
-		}
-
-		if (reaction_) {
-			Stun(mapCheck);
-			auto* activeReaction = reaction_.get();
-			if (activeReaction && activeReaction->Update(this) && reaction_.get() == activeReaction) reaction_.reset();
 		}
 	}
 
@@ -344,11 +338,11 @@ void Player::Hit(float damage, const Vector2& from) {
 			hp_ -= damage;
 			invincibleTimer_.Start(invincibleTimeOnHit_);
 
-			// 行動不能
-			Character::Stun(stunTime_);
-
 			// ノックバック
-			knockbackVel_ = Normalize(ToXZ(model_->GetTransform().translate) - from) * 20.0f;
+			Vector2 knockbackVel = Normalize(ToXZ(model_->GetTransform().translate) - from) * 20.0f;
+
+			// 行動不能
+			Character::Stun(stunTime_, knockbackVel);
 
 			// ダメージを受けると色変更
 			auto data = model_->GetMaterial(0)->GetData();
@@ -383,7 +377,7 @@ void Player::OnDodge() {
 	}
 }
 
-void Player::Move(MapCheck* mapCheck) {
+void Player::Move() {
 	auto& ctx = GameContext::GetInstance();
 	auto& input = ctx.Input();
 
@@ -447,9 +441,9 @@ void Player::Move(MapCheck* mapCheck) {
 	Vector2 pos = { transform_.translate.x,transform_.translate.z };
 	for (int i = 0; i < 4; ++i) {
 		pos.x += velocity_.x / 4.0f;
-		mapCheck->ResolveCollisionX(pos, radius_, GetCurrentState() == PlayerState::Dodge);
+		mapCheck_->ResolveCollisionX(pos, radius_, GetCurrentState() == PlayerState::Dodge);
 		pos.y += velocity_.z / 4.0f;
-		mapCheck->ResolveCollisionY(pos, radius_, GetCurrentState() == PlayerState::Dodge);
+		mapCheck_->ResolveCollisionY(pos, radius_, GetCurrentState() == PlayerState::Dodge);
 	}
 	transform_.translate.x = pos.x;
 	transform_.translate.z = pos.y;
@@ -523,45 +517,17 @@ void Player::Trigger(BulletManager* bulletManager, Camera* camera) {
 }
 
 void Player::OnFallEnd() {
-	if (transform_.translate.y < -20.0f) {
-		hp_ -= maxHp_ / 8.0f;
-		invincibleTimer_.Start(invincibleTimeOnHit_);
+	hp_ -= maxHp_ / 8.0f;
+	invincibleTimer_.Start(invincibleTimeOnHit_);
 
-		// その前にいた位置に戻す
-		transform_.translate = landPos_;
-	}
+	// その前にいた位置に戻す
+	transform_.translate = landPos_;
 }
 
 void Player::OnStunEnd() {
 	// 落下チェック
 	if (mapCheck_ && mapCheck_->IsFall({ transform_.translate.x, transform_.translate.z })) {
 		Character::Fall();
-	}
-}
-
-void Player::Stun(MapCheck* mapCheck) {
-	auto& ctx = GameContext::GetInstance();
-
-	if (reaction_) {
-
-		// ノックバック
-		model_->SetScale({ 1,1,1 });
-		float length = Length(knockbackVel_) * ctx.GetDeltatime();
-		float x = GetReactionRemaining() / stunTime_;
-		length *= x * x;
-		if (length < 0) { length = 0; }
-		knockbackVel_ = Normalize(knockbackVel_) * length;
-
-		// 速度をもとに移動
-		Vector2 pos = { transform_.translate.x,transform_.translate.z };
-		for (int i = 0; i < 3; ++i) { // 3回に分ける
-			pos.x += knockbackVel_.x / 3.0f;
-			mapCheck->ResolveCollisionX(pos, radius_, true);
-			pos.y += knockbackVel_.y / 3.0f;
-			mapCheck->ResolveCollisionY(pos, radius_, true);
-		}
-
-		transform_.translate = { pos.x, model_->GetTransform().translate.y, pos.y };
 	}
 }
 

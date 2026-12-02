@@ -9,7 +9,6 @@
 #include "Objects/Character/Character.h"
 #include "Objects/Character/Enemy/EnemyAnimator.h"
 
-class MapCheck;
 class Player;
 
 /// <summary>
@@ -18,7 +17,10 @@ class Player;
 class Enemy final : public Character {
 public:
 	virtual ~Enemy() = default;
-	Enemy(std::unique_ptr<Model> model, std::unique_ptr<Model> shadow, Vector3 pos, EnemyStatus status, std::vector<std::unique_ptr<Weapon>> rWeapons, WeaponSwitch weaponSwitch = {}, EnemyAnimator::Animations animations = {});
+	Enemy(std::unique_ptr<Model> model, std::unique_ptr<Model> shadow,
+		Vector3 pos, EnemyStatus status,
+		std::vector<std::unique_ptr<Weapon>> rWeapons, WeaponSwitch weaponSwitch = {},
+		EnemyAnimator::Animations animations = {});
 
 	/// <summary>
 	/// 更新
@@ -60,9 +62,6 @@ private:
 	// 敵別ステータス
 	EnemyStatus status_;
 
-	// 移動
-	Vector2 knockbackVelocity_{};
-
 	// モデル
 	std::unique_ptr<Model> model_ = nullptr;
 	std::unique_ptr<Model> shadowModel_ = nullptr;
@@ -95,9 +94,6 @@ private:
 
 	// スタン時間
 	Timer hitColorTimer_;
-
-	// map判定
-	MapCheck* mapCheck_ = nullptr;
 
 	// プレイヤーに近づく最小距離
 	float minDistance_ = 10.0f;

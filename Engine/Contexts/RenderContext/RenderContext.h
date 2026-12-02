@@ -15,6 +15,11 @@ public:
 	// スプライト描画
 	void DrawSprite(Sprite* sprite, BlendMode blendMode = BlendMode::Normal);
 
+	// 文字列描画(UTF-8、改行は\n)。posは文字列の左上(px)
+	void DrawString(const std::string& utf8, const Vector2& pos, const TextStyle& style = {});
+	// 文字列の大きさ(px)。枠のサイズ決めなどに使う
+	Vector2 MeasureString(const std::string& utf8, const TextStyle& style = {});
+
 	// モデルのインスタンシング描画(shaderを渡すとそのシェーダーで描画。省略時は標準のシェーダー)
 	void DrawInstancedModel(InstancedModel* instancedModel, BlendMode blendMode = BlendMode::Normal, ShaderHandle shader = {});
 

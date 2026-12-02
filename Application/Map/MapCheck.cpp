@@ -83,6 +83,11 @@ bool MapCheck::ResolveCollisionX(Vector2& pos, float radius, bool isFlying) {
 				charMaxX = pos.x + 0.1f;
 				charMinY = pos.y - 0.1f;
 				charMaxY = pos.y + 0.1f;
+			} else {
+				charMinX = pos.x - radius;
+				charMaxX = pos.x + radius;
+				charMinY = pos.y - radius;
+				charMaxY = pos.y + radius;
 			}
 			if (roomState_ != RoomState::InCombat && map_[y][x] == Tile::CombatWall) continue;
 
@@ -152,6 +157,11 @@ bool MapCheck::ResolveCollisionY(Vector2& pos, float radius, bool isFlying) {
 				charMaxX = pos.x + 0.1f;
 				charMinY = pos.y - 0.1f;
 				charMaxY = pos.y + 0.1f;
+			} else {
+				charMinX = pos.x - radius;
+				charMaxX = pos.x + radius;
+				charMinY = pos.y - radius;
+				charMaxY = pos.y + radius;
 			}
 			if (roomState_ != RoomState::InCombat && map_[y][x] == Tile::CombatWall) continue;
 

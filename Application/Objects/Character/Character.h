@@ -5,6 +5,8 @@
 #include "HitboxDisplay/HitboxDisplay.h"
 #include "Objects/Character/Reaction/CharacterReaction.h"
 
+class MapCheck;
+
 /// <summary>
 /// キャラクター基底
 /// </summary>
@@ -14,6 +16,8 @@ public:
 	virtual Transform GetTransform() { return transform_; }
 	virtual void SetTransform(const Transform& transform) { transform_ = transform; }
 	virtual void SetPosition(const Vector2 position) { transform_.translate = { position.x, transform_.translate.y, position.y }; }
+
+	void MovePos(const Vector2& velocity);
 
 	// 前フレーム位置
 	virtual Vector3 GetPrePos() { return prePos_; }
@@ -61,10 +65,13 @@ public:
 	// 被弾
 	virtual void Hit(float damage, const Vector2& from);
 	// 行動不能
-	virtual void Stun(float time);
+	virtual void Stun(float time, const Vector2& velocity);
 	// 落下
 	virtual void Fall();
 protected:
+	// map判定
+	MapCheck* mapCheck_ = nullptr;
+
 	// 反応状態
 	std::unique_ptr<CharacterReaction> reaction_;
 

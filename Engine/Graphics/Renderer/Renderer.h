@@ -16,6 +16,7 @@
 #include "Editor/SceneEditor/GizmoCtx.h"
 #include "Engine/Graphics/SkinningSystem/SkinningSystem.h"
 #include "Engine/Graphics/Renderer/ParticleCompute/ParticleCompute.h"
+#include "Engine/Graphics/Text/TextRenderer.h"
 
 class Model;
 class InstancedModel;
@@ -60,6 +61,14 @@ public:
 	void DrawGPUParticle(ParticleSystem* particleSys, BlendMode blendMode);
 	void DrawPrimitive(Primitive* primitive, BlendMode blendMode);
 	void DrawSprite(Sprite* sprite, BlendMode blendMode);
+
+	/// <summary>
+	/// 文字列描画(UTF-8)。Win32のDrawTextマクロと衝突しないようDrawStringとしている
+	/// </summary>
+	/// <param name="pos">文字列の左上(px)</param>
+	void DrawString(const std::string& utf8, const Vector2& pos, const TextStyle& style);
+	// 文字列の大きさ(px)
+	Vector2 MeasureString(const std::string& utf8, const TextStyle& style) { return textRenderer_->Measure(utf8, style); }
 
 	// ノードごとに描画
 	void DrawNode(Model* model, Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList> cmdList, ModelNode* node, const Matrix4x4& parent);
@@ -126,6 +135,11 @@ private:
 
 	// スプライトの下のアウトライン用マスクを消すシェーダー
 	ShaderHandle spriteMaskEraseShader_;
+
+	// 文字列描画
+	std::unique_ptr<TextRenderer> textRenderer_;
+	ShaderHandle textShader_;
+	ShaderHandle textMaskEraseShader_;
 
 	// ConstantBuffer管理
 	ConstantBufferManager* cbManager_ = nullptr;

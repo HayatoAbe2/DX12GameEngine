@@ -6,9 +6,11 @@
 /// </summary>
 class CharacterStun : public CharacterReaction {
 public:
-	CharacterStun(float time) { timer_.Start(time); }
+	CharacterStun(float time, const Vector2& velocity) : time_(time),velocity_(velocity) { timer_.Start(time); }
 	bool Update(Character* self) override;
 	CharacterReactionState GetCurrentState() const override { return CharacterReactionState::Stun; }
 private:
+	const float time_;
+	Vector2 velocity_;
 };
 

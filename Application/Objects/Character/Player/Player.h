@@ -6,7 +6,6 @@
 #include "Objects/Character/Player/PlayerActionState/PlayerActionState.h"
 
 class Camera;
-class MapCheck;
 class ItemManager;
 class BulletManager;
 class EnemyManager;
@@ -20,9 +19,9 @@ public:
 	~Player();
 
 	// 初期化
-	void Initialize(ItemManager* itemManager);
+	void Initialize(ItemManager* itemManager, MapCheck* mapCheck);
 	// 更新
-	void Update(MapCheck* mapCheck, Camera* camera, BulletManager* bulletManager, EnemyManager* enemyManager = nullptr);
+	void Update(Camera* camera, BulletManager* bulletManager, EnemyManager* enemyManager = nullptr);
 	// 描画
 	void Draw(Camera* camera);
 	// アウトライン用マスクの描画(OutlineMaskパス中)
@@ -37,11 +36,10 @@ public:
 	void OnHit(const Vector2& from);
 	void OnDodge();
 
-	void Move(MapCheck* mapCheck); 
+	void Move();
 	void Trigger(BulletManager* bulletManager, Camera* camera);
 
 	// 状態
-	void Stun(MapCheck* mapCheck);
 	void OnStunEnd() override;
 	void OnFallEnd() override;
 
@@ -97,9 +95,7 @@ private:
 
 	// スタン時間
 	float stunTime_ = 0.6f;
-	Vector2 knockbackVel_{};
 
-	MapCheck* mapCheck_ = nullptr;
 	Vector3 landPos_{};
 	Timer hitColorTimer_;
 	float invincibleTimeOnHit_ = 1.0f;

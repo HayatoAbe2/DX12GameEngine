@@ -102,7 +102,6 @@ void Enemy::Update(MapCheck* mapCheck, Player* player, BulletManager* bulletMana
 
 	// 現在の反応状態
 	if (reaction_) {
-		Stun(mapCheck);
 		auto* activeReaction = reaction_.get();
 		if (activeReaction && activeReaction->Update(this) && reaction_.get() == activeReaction) reaction_.reset();
 		return;
@@ -160,26 +159,6 @@ void Enemy::Attack(BulletManager* bulletManager) {
 	float time = currentWeapon_->Trigger(model_->GetTransform().translate, attackDir_, bulletManager, this);
 	attackCoolTimer_.Start(time);
 	animator_.Play(EnemyAnimations::Attack);
-}
-
-void Enemy::Stun(MapCheck* mapCheck) {
-	// ノックバック
-	model_->SetScale({ 1,1,1 });
-	float length = Length(knockbackVelocity_);
-	length -= 0.05f;
-	if (length < 0) { length = 0; }
-	knockbackVelocity_ = Normalize(knockbackVelocity_) * length;
-
-	// 速度をもとに移動
-	Vector2 pos = { model_->GetTransform().translate.x,model_->GetTransform().translate.z };
-	for (int i = 0; i < 3; ++i) { // 3回に分ける
-		pos.x += knockbackVelocity_.x / 3.0f;
-		mapCheck->ResolveCollisionX(pos, status_.radius, true);
-		pos.y += knockbackVelocity_.y / 3.0f;
-		mapCheck->ResolveCollisionY(pos, status_.radius, true);
-	}
-
-	transform_.translate = { pos.x,model_->GetTransform().translate.y,pos.y };
 }
 
 void Enemy::OnStunEnd() {
@@ -248,11 +227,11 @@ void Enemy::Hit(float damage, const Vector2& from, const float knockback) {
 		StartDeath();
 	} else {
 		if (status_.stunResist < 10) {
-			// 行動不能
-			Character::Stun(float(10 - status_.stunResist) / 60);
-
 			// ノックバック
-			knockbackVelocity_ = Normalize(ToXZ(model_->GetTransform().translate) - from) * knockback;
+			Vector2 knockbackVelocity = Normalize(ToXZ(model_->GetTransform().translate) - from) * knockback;
+
+			// 行動不能
+			Character::Stun(float(10 - status_.stunResist) / 60, knockbackVelocity);
 		}
 
 		// 待機状態なら発見させる

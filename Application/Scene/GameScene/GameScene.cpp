@@ -55,9 +55,12 @@ void GameScene::Initialize() {
 	itemManager_ = std::make_unique<ItemManager>();
 	itemManager_->Initialize(weaponManager_.get(), enemyManager_.get(), bulletManager_.get());
 
+	// マップ判定
+	mapCheck_ = std::make_unique<MapCheck>(mapTile_->GetMap(), mapTile_->GetTileSize());
+
 	// プレイヤー
 	player_ = std::make_unique<Player>();
-	player_->Initialize(itemManager_.get());
+	player_->Initialize(itemManager_.get(), mapCheck_.get());
 	player_->SetWeapon(weaponManager_->GetWeapon(0));
 
 	// エフェクト
@@ -73,8 +76,6 @@ void GameScene::Initialize() {
 	// リザルト
 	result_ = std::make_unique<Result>(fade_.get());
 
-	// マップ判定
-	mapCheck_ = std::make_unique<MapCheck>(mapTile_->GetMap(), mapTile_->GetTileSize());
 	mapTile_->UpdateMapChange(enableEditMode_);
 	Reset();
 
@@ -83,7 +84,7 @@ void GameScene::Initialize() {
 
 	isLoaded_ = false;
 
-	player_->Update(mapCheck_.get(), camera_.get(), bulletManager_.get());
+	player_->Update(camera_.get(), bulletManager_.get());
 
 	// UI描画システム
 	uiDrawer_ = std::make_unique<UIDrawer>(player_.get(), floorManager_.get(), itemManager_.get());
@@ -104,10 +105,10 @@ void GameScene::Initialize() {
 	// エディタの「出す」ボタン(保存して出す場合も、保存で再読み込みされた後に呼ばれる)
 	weaponEditor_->SetOnSpawn([this](const std::string& name) {
 		itemManager_->SetSpawn(player_->GetTransform().translate, name);
-	});
+		});
 	enemyEditor_->SetOnSpawn([this](const std::string& name) {
 		enemyManager_->RequestSpawn(GetDebugEnemySpawnPos(), weaponManager_.get(), name);
-	});
+		});
 }
 
 void GameScene::Update() {
@@ -156,7 +157,7 @@ void GameScene::Update() {
 
 				if (!fade_->IsActive() && fade_->GetPhase() == FadePhase::None) {
 					// プレイヤー処理
- 					player_->Update(mapCheck_.get(), camera_.get(), bulletManager_.get(), enemyManager_.get());
+					player_->Update(camera_.get(), bulletManager_.get(), enemyManager_.get());
 
 					// ゲームオーバー
 					if (player_->IsDead()) {
@@ -194,7 +195,7 @@ void GameScene::Update() {
 
 				// ダメージエリア処理
 				damageAreaManager_->Update();
-				
+
 				// 衝突判定
 				collisionSystem_->Update(player_.get(), mapCheck_.get());
 
@@ -222,14 +223,14 @@ void GameScene::Update() {
 		} else {
 			// 編集の反映,再配置
 			if (!isLoaded_) {
-				itemManager_->SetReward(floorManager_->GetCurrentPlan().reward);
+				 itemManager_->SetReward(floorManager_->GetCurrentPlan().reward);
 				itemManager_->Load();
 				enemyManager_->Load(weaponManager_.get(), randomSettings_.get());
 			}
 
 			isLoaded_ = true;
 		}
-		
+
 		break;
 	case Phase::RESULT:
 		result_->Update(floorManager_.get());

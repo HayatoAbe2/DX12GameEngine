@@ -15,6 +15,14 @@ void RenderContext::DrawSprite(Sprite* sprite, BlendMode blendMode) {
 	renderer_->DrawSprite(sprite, blendMode);
 }
 
+void RenderContext::DrawString(const std::string& utf8, const Vector2& pos, const TextStyle& style) {
+	renderer_->DrawString(utf8, pos, style);
+}
+
+Vector2 RenderContext::MeasureString(const std::string& utf8, const TextStyle& style) {
+	return renderer_->MeasureString(utf8, style);
+}
+
 void RenderContext::DrawInstancedModel(InstancedModel* instancedModel, BlendMode blendMode, ShaderHandle shader) {
 	renderer_->DrawModelInstance(instancedModel, lightManager_, blendMode, shader);
 }
