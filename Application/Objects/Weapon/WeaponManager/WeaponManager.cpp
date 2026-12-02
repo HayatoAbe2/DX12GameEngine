@@ -1,4 +1,5 @@
 #include "WeaponManager.h"
+#include "RunRandom/RunRandom.h"
 #include "Objects/Weapon/Weapon.h"
 #include "Data/WeaponSerializer.h"
 #include <Externals/nlohmann/json.hpp>
@@ -84,13 +85,12 @@ std::unique_ptr<Weapon> WeaponManager::CreateWeapon(const WeaponData& data) {
 }
 
 std::unique_ptr<Weapon> WeaponManager::GetWeapon(int index, Rarity rarity) {
-	auto& ctx = GameContext::GetInstance();
 
 	// ランダム(読み込まれている武器の中から)
 	if (index == -1) {
 		const std::vector<std::string> names = GetWeaponNames();
 		if (names.empty()) { return nullptr; }
-		return GetWeaponByName(names[ctx.RandomInt(0, int(names.size()) - 1)], rarity);
+		return GetWeaponByName(names[RunRandom::Get().Int(RandomStream::Loot, 0, int(names.size()) - 1)], rarity);
 	}
 
 	if (index < 0 || index >= int(WEAPON::Count)) {
@@ -110,13 +110,12 @@ std::unique_ptr<Weapon> WeaponManager::GetWeaponByName(const std::string& name, 
 }
 
 std::unique_ptr<Weapon> WeaponManager::GetEnemyAttack(int index) {
-	auto& ctx = GameContext::GetInstance();
 
 	// ランダム
 	if (index == -1) {
 		const std::vector<std::string> names = GetEnemyAttackNames();
 		if (names.empty()) { return nullptr; }
-		return GetEnemyAttack(names[ctx.RandomInt(0, int(names.size()) - 1)]);
+		return GetEnemyAttack(names[RunRandom::Get().Int(RandomStream::Spawn, 0, int(names.size()) - 1)]);
 	}
 
 	if (index < 0 || index >= int(ENEMYATTACK::Count)) {

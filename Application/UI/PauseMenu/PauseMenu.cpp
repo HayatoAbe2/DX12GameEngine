@@ -5,6 +5,7 @@
 #include "Map/FloorManager/FloorManager.h"
 #include "Map/FloorConfig.h"
 #include "RunStats/RunStats.h"
+#include "RunRandom/RunRandom.h"
 #include "UI/Icons/UIIcons.h"
 #include "UI/Icons/MenuInput.h"
 #include <algorithm>
@@ -199,6 +200,8 @@ void PauseMenu::DrawMenu() {
 	}
 
 	Text("Esc / B : 再開", { kMenuX, 640.0f }, 20.0f, kSubTextColor);
+	// 乱数シード(同じ展開を再現するとき用)
+	Text(std::format("シード: {}", RunRandom::Get().GetSeed()), { kMenuX, 672.0f }, 18.0f, kSubTextColor);
 }
 
 void PauseMenu::DrawInfo() {

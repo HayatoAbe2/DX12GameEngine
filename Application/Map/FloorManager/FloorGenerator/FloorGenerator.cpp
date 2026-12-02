@@ -1,4 +1,5 @@
 #include "FloorGenerator.h"
+#include "RunRandom/RunRandom.h"
 
 Room* FloorGenerator::GenerateFloor(const FloorConfig& config) {
 	// 最初の部屋
@@ -16,19 +17,17 @@ void FloorGenerator::EnsureNextRooms(Room& room, int depth, const FloorConfig& c
 		return;
 	}
 
-	auto& ctx = GameContext::GetInstance();
 	while (room.nextRooms.size() < 3) { // 3部屋接続
 		Room next;
 
 		// 部屋タイプ設定
-		next.type = config.RoomTypeAt(nextDepth, room.type, ctx.RandomFloat(0.0f, 1.0f));
+		next.type = config.RoomTypeAt(nextDepth, room.type, RunRandom::Get().Float(RandomStream::Map, 0.0f, 1.0f));
 		room.nextRooms.push_back(std::move(next));
 	}
 }
 
 RoomType FloorGenerator::SelectRoomType() {
-	auto& ctx = GameContext::GetInstance();
-	float r = (ctx.RandomFloat(0, 100));
+	float r = (RunRandom::Get().Float(RandomStream::Map, 0, 100));
 	if (r < 80) {
 		return RoomType::Combat;
 	} else if (r < 15) {
@@ -42,7 +41,7 @@ void FloorGenerator::LoadRoom(Room* room, Direction enterDir) {
 	auto& ctx = GameContext::GetInstance();
 	auto& scene = ctx.Scene();
 
-	int num = ctx.RandomInt(1, int(roomNumberRange[int(room->type)]));
+	int num = RunRandom::Get().Int(RandomStream::Map, 1, int(roomNumberRange[int(room->type)]));
 	std::string roomName;
 	switch (room->type) {
 	case RoomType::Start:

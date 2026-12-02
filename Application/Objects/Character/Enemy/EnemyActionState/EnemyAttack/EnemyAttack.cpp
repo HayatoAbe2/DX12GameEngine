@@ -1,4 +1,5 @@
 #include "EnemyAttack.h"
+#include "RunRandom/RunRandom.h"
 #include "Objects/Character/Player/Player.h"
 #include "Objects/Character/Enemy/EnemyActionState/EnemyApproach/EnemyApproach.h"
 #include "Map/MapCheck.h"
@@ -50,10 +51,10 @@ void EnemyAttack::Update(Enemy* enemy, Player* player, MapCheck* mapCheck, Bulle
 
 		if (rotateTimer_.GetState() != TimerState::Running) {
 			// 方向転換の間隔
-			rotateTimer_.Start(ctx.RandomFloat(minRotateTimer_, maxRotateTimer_));
+			rotateTimer_.Start(RunRandom::Get().Float(RandomStream::AI, minRotateTimer_, maxRotateTimer_));
 
 			// 移動
-			Vector2 direction = Normalize(Vector2{ ctx.RandomFloat(-1,1), ctx.RandomFloat(-1,1) });
+			Vector2 direction = Normalize(Vector2{ RunRandom::Get().Float(RandomStream::AI, -1,1), RunRandom::Get().Float(RandomStream::AI, -1,1) });
 			EnemyStatus status = enemy->GetStatus();
 			velocity_.x = direction.x * status.moveSpeed;
 			velocity_.z = direction.y * status.moveSpeed;

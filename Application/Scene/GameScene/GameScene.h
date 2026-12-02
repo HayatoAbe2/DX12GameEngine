@@ -123,6 +123,8 @@ private:
 	// フロア
 	std::unique_ptr<FloorManager> floorManager_;
 	bool isRoomMoving_ = false;
+	// デバッグ: 入力中のシード
+	uint32_t seedInput_ = 0;
 	// ボス部屋を出た(フェード後にクリアのリザルトへ)
 	bool isBossExited_ = false;
 	Direction nextDirection_;

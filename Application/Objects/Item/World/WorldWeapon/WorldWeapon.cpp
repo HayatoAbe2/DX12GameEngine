@@ -1,4 +1,5 @@
 #include "WorldWeapon.h"
+#include "RunRandom/RunRandom.h"
 #include <numbers>
 
 WorldWeapon::WorldWeapon(std::unique_ptr<Weapon> weapon, Vector3 pos, Rarity rarity, bool isForSale) :
@@ -13,8 +14,7 @@ WorldWeapon::WorldWeapon(std::unique_ptr<Weapon> weapon, Vector3 pos, Rarity rar
 	}
 
 	if (isForSale_) {
-		auto& ctx = GameContext::GetInstance();
-		price_ = int(price_ * ctx.RandomFloat(valueRangeMin_, valueRangeMax_));
+		price_ = int(price_ * RunRandom::Get().Float(RandomStream::Loot, valueRangeMin_, valueRangeMax_));
 	}
 }
 

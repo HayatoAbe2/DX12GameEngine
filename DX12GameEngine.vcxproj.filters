@@ -660,6 +660,7 @@
     <ClInclude Include="Application\Effect\ParticleBurst\ParticleBurst.h" />
     <ClInclude Include="Application\Effect\Appear\AppearEffect.h" />
     <ClInclude Include="Application\Effect\TargetMarker\TargetMarker.h" />
+    <ClInclude Include="Application\RunRandom\RunRandom.h" />
     <ClInclude Include="Application\Effect\Ambient\AmbientParticles.h" />
     <ClInclude Include="Editor\EditHistory.h" />
     <ClInclude Include="Editor\EditorFile.h" />

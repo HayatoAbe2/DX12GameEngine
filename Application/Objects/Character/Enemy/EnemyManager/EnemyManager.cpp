@@ -1,4 +1,5 @@
 #include "EnemyManager.h"
+#include "RunRandom/RunRandom.h"
 #include "GameCommon.h"
 #include "Objects/Character/Enemy/EnemyStatus.h"
 #include "Objects/Weapon/WeaponManager/WeaponManager.h"
@@ -51,7 +52,7 @@ void EnemyManager::Update(MapCheck* mapCheck, Player* player, BulletManager* bul
 
 					itemManager->SpawnMoney(enemy->GetTransform().translate, 15);
 
-					if (GameContext::GetInstance().RandomInt(0, 100) >= 95) {
+					if (RunRandom::Get().Int(RandomStream::Loot, 0, 100) >= 95) {
 						itemManager->SpawnWeapon(enemy->GetTransform().translate, -1, Rarity::Common, false);
 					}
 
@@ -130,7 +131,7 @@ std::vector<std::unique_ptr<Enemy>> EnemyManager::MakeEnemies(Vector3 pos, Weapo
 		}
 	}
 
-	int n = ctx.RandomInt(data.minSpawnCount, data.maxSpawnCount);
+	int n = RunRandom::Get().Int(RandomStream::Spawn, data.minSpawnCount, data.maxSpawnCount);
 	for (int i = 0; i < n; ++i) {
 		auto model = asset.LoadModel("Resources/Models/Enemy", data.modelName);
 		auto shadow = asset.LoadModel("Resources/Models/Enemy", data.modelName);
@@ -145,7 +146,7 @@ std::vector<std::unique_ptr<Enemy>> EnemyManager::MakeEnemies(Vector3 pos, Weapo
 		// 位置をずらす
 		Vector3 spawnPos = pos;
 		if (i > 0) {
-			spawnPos = pos + Vector3{ ctx.RandomFloat(-1,1), 0, ctx.RandomFloat(-1,1) };
+			spawnPos = pos + Vector3{ RunRandom::Get().Float(RandomStream::Spawn, -1,1), 0, RunRandom::Get().Float(RandomStream::Spawn, -1,1) };
 			model->SetTranslate(spawnPos);
 			shadow->SetTranslate(spawnPos);
 		}
@@ -233,7 +234,7 @@ void EnemyManager::Load(WeaponManager* weaponManager, RandomSettings* random) {
 
 	for (size_t i = 0; i < spawnCount; ++i) {
 		// 残っている候補からランダムに1つ選ぶ
-		const int index = ctx.RandomInt(0, int(positions.size()) - 1);
+		const int index = RunRandom::Get().Int(RandomStream::Spawn, 0, int(positions.size()) - 1);
 		const auto spawnPos = positions[index];
 
 		// 重複を防ぐため削除
@@ -252,7 +253,6 @@ void EnemyManager::Load(WeaponManager* weaponManager, RandomSettings* random) {
 }
 
 void EnemyManager::SpawnCheck(const Vector3& playerPos, MapCheck* mapCheck) {
-	auto& ctx = GameContext::GetInstance();
 
 	for (int i = 0; i < spawnArea_.size(); ++i) {
 		for (int j = 0; j < isSpawned_.size(); ++j) {

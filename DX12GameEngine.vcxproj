@@ -710,6 +710,7 @@ if exist "$(WindowsSdkDir)bin\$(WindowsSdkVersion)\x64\dxil.dll" copy "$(Windows
     <ClInclude Include="Application\Effect\ParticleBurst\ParticleBurst.h" />
     <ClInclude Include="Application\Effect\Appear\AppearEffect.h" />
     <ClInclude Include="Application\Effect\TargetMarker\TargetMarker.h" />
+    <ClInclude Include="Application\RunRandom\RunRandom.h" />
     <ClInclude Include="Application\Effect\Ambient\AmbientParticles.h" />
     <ClInclude Include="Application\Objects\Character\Reaction\Fall\CharacterFall.h" />
     <ClInclude Include="Application\Objects\Character\Player\PlayerActionState\Dodge\PlayerDodge.h" />

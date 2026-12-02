@@ -3,6 +3,7 @@
 #include "Map/PathFinder/PathFinder.h"
 #include "Objects/Character/Player/Player.h"
 #include <algorithm>
+#include <cmath>
 
 MapCheck::MapCheck(const std::vector<std::vector<Tile>>& map, float tileSize) : map_(map), tileSize_(tileSize){
 }
@@ -316,60 +317,53 @@ bool MapCheck::IsGoal(const Vector2& pos, float radius, bool canGoal) {
 }
 
 bool MapCheck::EnemyCanSeePlayer(const Vector3& enemyPos, const Vector3& playerPos) {
-	Ray3D ray = { enemyPos, playerPos - enemyPos };
-	ray.direction.y = 0.0001f;
+	if (map_.empty() || map_[0].empty()) { return true; }
 
-	int mapH = static_cast<int>(map_.size());
-	int mapW = static_cast<int>(map_[0].size());
-	int startY = 0;
-	int endY = mapH - 1;
-	int startX = 0;
-	int endX = mapW - 1;
+	// XZ平面上の線分(t=0 が enemyPos、t=1 が playerPos)と、遮るタイルの四角が交わるか調べる
+	const float ox = enemyPos.x;
+	const float oz = enemyPos.z;
+	const float dx = playerPos.x - enemyPos.x;
+	const float dz = playerPos.z - enemyPos.z;
 
-	for (int y = startY; y <= endY; ++y) {
-		for (int x = startX; x <= endX; ++x) {
-			if (map_[y][x] == Tile::Floor) { continue; }
-			if (map_[y][x] == Tile::None) { continue; }
+	const int mapH = static_cast<int>(map_.size());
+	const int mapW = static_cast<int>(map_[0].size());
+	const bool barrierActive = IsBarrierActive(roomState_);
 
-			float tileCenterX = (x - mapW / 2) * tileSize_;
-			float tileCenterZ = (y - mapH / 2) * tileSize_;
+	// 線分が通りうるタイルの範囲だけ調べる
+	const int minX = std::clamp((std::min)(WorldToMapX(ox), WorldToMapX(ox + dx)) - 1, 0, mapW - 1);
+	const int maxX = std::clamp((std::max)(WorldToMapX(ox), WorldToMapX(ox + dx)) + 1, 0, mapW - 1);
+	const int minY = std::clamp((std::min)(WorldToMapY(oz), WorldToMapY(oz + dz)) - 1, 0, mapH - 1);
+	const int maxY = std::clamp((std::max)(WorldToMapY(oz), WorldToMapY(oz + dz)) + 1, 0, mapH - 1);
 
-			AABB3D aabb;
-			aabb.min = { tileCenterX - tileSize_ * 0.5f,0,tileCenterZ - tileSize_ * 0.5f };
-			aabb.max = { tileCenterX + tileSize_ * 0.5f,0,tileCenterZ + tileSize_ * 0.5f };
+	// 1軸ぶんのスラブ判定。線分が [lo,hi] にいる t の範囲で tEnter/tExit を狭める
+	auto clipAxis = [](float origin, float delta, float lo, float hi, float& tEnter, float& tExit) {
+		if (std::fabs(delta) < 1e-6f) {
+			// この軸に動かない: 範囲内にいなければ交わらない
+			return origin >= lo && origin <= hi;
+		}
+		float t1 = (lo - origin) / delta;
+		float t2 = (hi - origin) / delta;
+		if (t1 > t2) { std::swap(t1, t2); }
+		tEnter = (std::max)(tEnter, t1);
+		tExit = (std::min)(tExit, t2);
+		return tEnter <= tExit;
+		};
 
-			Vector3 tMin =
-			{
-				(aabb.min.x - ray.origin.x) / ray.direction.x,
-				(aabb.min.y - ray.origin.y) / ray.direction.y,
-				(aabb.min.z - ray.origin.z) / ray.direction.z
-			};
+	for (int y = minY; y <= maxY; ++y) {
+		for (int x = minX; x <= maxX; ++x) {
+			// 視線を遮るのは壁と、戦闘中のバリアだけ(床・穴・ゴールは見通せる)
+			const Tile tile = map_[y][x];
+			const bool blocks = tile == Tile::Wall || (tile == Tile::CombatWall && barrierActive);
+			if (!blocks) { continue; }
 
-			Vector3 tMax =
-			{
-				(aabb.max.x - ray.origin.x) / ray.direction.x,
-				(aabb.max.y - ray.origin.y) / ray.direction.y,
-				(aabb.max.z - ray.origin.z) / ray.direction.z
-			};
+			const float centerX = (x - mapW / 2) * tileSize_;
+			const float centerZ = (y - mapH / 2) * tileSize_;
+			const float half = tileSize_ * 0.5f;
 
-			Vector3 tNear =
-			{
-				std::min(tMin.x , tMax.x),
-				std::min(tMin.y , tMax.y),
-				std::min(tMin.z , tMax.z)
-			};
-
-			Vector3 tFar =
-			{
-				std::max(tMin.x , tMax.x),
-				std::max(tMin.y , tMax.y),
-				std::max(tMin.z , tMax.z)
-			};
-
-			float tmin = std::max(std::max(tNear.x, tNear.y), tNear.z);
-			float tmax = std::min(std::min(tFar.x, tFar.y), tFar.z);
-
-			if (tmax >= 0.0f && tmin <= tmax && tmin <= Length(ray.direction)) {
+			float tEnter = 0.0f;
+			float tExit = 1.0f;
+			if (clipAxis(ox, dx, centerX - half, centerX + half, tEnter, tExit) &&
+				clipAxis(oz, dz, centerZ - half, centerZ + half, tEnter, tExit)) {
 				return false;
 			}
 		}

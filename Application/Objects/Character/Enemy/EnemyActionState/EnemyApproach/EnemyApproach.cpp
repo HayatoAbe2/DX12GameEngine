@@ -1,4 +1,5 @@
 #include "EnemyApproach.h"
+#include "RunRandom/RunRandom.h"
 #include "Objects/Character/Enemy/EnemyActionState/EnemyAttack/EnemyAttack.h"
 #include "Objects/Character/Player/Player.h"
 #include "Map/MapCheck.h"
@@ -8,11 +9,10 @@
 #include <numbers>
 
 void EnemyApproach::Update(Enemy* enemy, Player* player, MapCheck* mapCheck, BulletManager* bulletManager) {
-	auto& ctx = GameContext::GetInstance();
 
 	if (rotateTimer_.GetState() != TimerState::Running) {
 		// 方向転換の間隔(迂回路の組み直しもこの間隔で行う)
-		rotateTimer_.Start(ctx.RandomFloat(minRotateTimer_, maxRotateTimer_));
+		rotateTimer_.Start(RunRandom::Get().Float(RandomStream::AI, minRotateTimer_, maxRotateTimer_));
 
 		const Vector3 enemyPos = enemy->GetTransform().translate;
 		const Vector3 playerPos = player->GetTransform().translate;

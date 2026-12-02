@@ -2,6 +2,7 @@
 #include "Engine/SceneObject/Model/InstancedModel.h"
 #include "Effect/HitStop/HitStop.h"
 #include "RunStats/RunStats.h"
+#include "RunRandom/RunRandom.h"
 #include "UI/Icons/MenuInput.h"
 #include "Map/FloorSetting.h"
 #include "Data/RoomPlanSerializer.h"
@@ -19,6 +20,8 @@ void GameScene::Initialize() {
 	// ランの記録(最初の1回だけ消す)
 	if (!isRunStarted_) {
 		RunStats::Get().Reset();
+		// 乱数のシードを決める(指定があればそのシード)
+		RunRandom::Get().StartRun();
 		isRunStarted_ = true;
 	}
 	isPause_ = false;
@@ -403,6 +406,9 @@ void GameScene::MoveToNextRoom(Direction direction) {
 	Reset();
 	fade_->StartFadeIn();
 
+	// 部屋ごとの乱数を用意する(部屋の読み込みより前)
+	RunRandom::Get().EnterRoom(floorManager_->GetCurrentDepth() + 1, int(direction));
+
 	// 次の部屋ロード
 	floorManager_->LoadNextRoom(direction);
 	RunStats::Get().EnterRoom(floorManager_->GetCurrentType(), floorManager_->GetCurrentDepth(), floorManager_->GetMaxDepth());
@@ -416,6 +422,8 @@ void GameScene::MoveToNextRoom(Direction direction) {
 }
 
 void GameScene::SetupFloor() {
+	// 最初の部屋の乱数を用意する(部屋の読み込みより前)
+	RunRandom::Get().EnterRoom(0, 0);
 	floorManager_->Initialize();
 
 	// 予定ファイルの内容を反映する(抽選より先に読む。ファイルにない部屋は、このあと抽選される)
@@ -481,6 +489,34 @@ void GameScene::SpawnForDebug() {
 		}
 	}
 	ImGui::PopID();
+	ImGui::End();
+
+	// 乱数シード
+	ImGui::Begin("Seed");
+	{
+		RunRandom& random = RunRandom::Get();
+		ImGui::Text("今のシード: %u", random.GetSeed());
+		if (ImGui::Button("今のシードをコピー")) {
+			seedInput_ = random.GetSeed();
+		}
+
+		ImGui::InputScalar("シード", ImGuiDataType_U32, &seedInput_);
+		if (ImGui::Button("このシードでリスタート") && pendingScene_.empty()) {
+			random.SetNextSeed(seedInput_);
+			pendingScene_ = "Game";
+			isPause_ = false;
+			fade_->StartFadeOut();
+		}
+		ImGui::SameLine();
+		if (ImGui::Button("次のランに使う")) {
+			random.SetNextSeed(seedInput_);
+		}
+		if (random.HasNextSeed()) {
+			ImGui::TextDisabled("次のラン: シード指定あり");
+			ImGui::SameLine();
+			if (ImGui::SmallButton("解除")) { random.ClearNextSeed(); }
+		}
+	}
 	ImGui::End();
 #endif
 }

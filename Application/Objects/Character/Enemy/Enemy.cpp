@@ -1,4 +1,5 @@
 #include "Enemy.h"
+#include "RunRandom/RunRandom.h"
 #include "Map/MapCheck.h"
 #include "EnemyStatus.h"
 #include "Objects/Character/Player/Player.h"
@@ -141,7 +142,7 @@ void Enemy::Update(MapCheck* mapCheck, Player* player, BulletManager* bulletMana
 
 int Enemy::RollAttackCount() const {
 	if (weaponSwitch_.minAttacks == weaponSwitch_.maxAttacks) { return weaponSwitch_.minAttacks; }
-	return GameContext::GetInstance().RandomInt(weaponSwitch_.minAttacks, weaponSwitch_.maxAttacks);
+	return RunRandom::Get().Int(RandomStream::AI, weaponSwitch_.minAttacks, weaponSwitch_.maxAttacks);
 }
 
 void Enemy::Attack(BulletManager* bulletManager) {

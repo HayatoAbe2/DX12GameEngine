@@ -1,10 +1,10 @@
 #include "EnemyIdle.h"
+#include "RunRandom/RunRandom.h"
 #include "Objects/Character/Player/Player.h"
 #include "Map/MapCheck.h"
 #include "Objects/Character/Enemy/EnemyActionState/EnemyApproach/EnemyApproach.h"
 
 void EnemyIdle::Update(Enemy* enemy, Player* player, MapCheck* mapCheck, BulletManager* bulletManager) {
-	auto& ctx = GameContext::GetInstance();
 
 	if (Length(player->GetTransform().translate - enemy->GetTransform().translate) < enemy->GetStatus().defaultSearchRadius) {
 		if (mapCheck->EnemyCanSeePlayer(enemy->GetTransform().translate, player->GetTransform().translate)) {
@@ -16,23 +16,23 @@ void EnemyIdle::Update(Enemy* enemy, Player* player, MapCheck* mapCheck, BulletM
 
 	// プレイヤーを見つけてない
 	if (randomTimer_.GetState() == TimerState::Idle) {
-		randomTimer_.Start(ctx.RandomFloat(minRandomStopTime_, maxRandomStopTime_));
+		randomTimer_.Start(RunRandom::Get().Float(RandomStream::AI, minRandomStopTime_, maxRandomStopTime_));
 	}
 
 	if (isMoving_) {
 		randomTimer_.Update();
 		if (randomTimer_.GetState() == TimerState::Finished) {
 			isMoving_ = false;
-			randomTimer_.Start(ctx.RandomFloat(minRandomStopTime_, maxRandomStopTime_));
+			randomTimer_.Start(RunRandom::Get().Float(RandomStream::AI, minRandomStopTime_, maxRandomStopTime_));
 			velocity_ = {};
 		}
 	} else {
 		randomTimer_.Update();
 		if (randomTimer_.GetState() == TimerState::Finished) {
 			isMoving_ = true;
-			randomTimer_.Start(ctx.RandomFloat(minRandomMoveTime_, maxRandomMoveTime_));
+			randomTimer_.Start(RunRandom::Get().Float(RandomStream::AI, minRandomMoveTime_, maxRandomMoveTime_));
 
-			Vector2 direction = Normalize(Vector2{ ctx.RandomFloat(-1,1), ctx.RandomFloat(-1,1) });
+			Vector2 direction = Normalize(Vector2{ RunRandom::Get().Float(RandomStream::AI, -1,1), RunRandom::Get().Float(RandomStream::AI, -1,1) });
 			velocity_.x = direction.x * enemy->GetStatus().moveSpeed / 3.0f;
 			velocity_.z = direction.y * enemy->GetStatus().moveSpeed / 3.0f;
 

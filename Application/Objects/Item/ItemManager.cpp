@@ -1,4 +1,5 @@
 #include "ItemManager.h"
+#include "RunRandom/RunRandom.h"
 #include "Objects/Character/Player/Player.h"
 #include "Objects/Weapon/WeaponManager/WeaponManager.h"
 #include "Objects/Weapon/Weapon.h"
@@ -190,7 +191,7 @@ void ItemManager::SpawnPassive(Vector3 pos, bool isForSale) {
 	// 未使用の番号が出るまで抽選
 	PASSIVEITEM r;
 	do {
-		r = static_cast<PASSIVEITEM>(ctx.RandomInt(0, int(PASSIVEITEM::Count) - 1));
+		r = static_cast<PASSIVEITEM>(RunRandom::Get().Int(RandomStream::Loot, 0, int(PASSIVEITEM::Count) - 1));
 	} while (usedPassiveNumbers_.contains(static_cast<int>(r)));
 	// 未使用の番号だけを登録
 	usedPassiveNumbers_.insert(static_cast<int>(r));
@@ -356,8 +357,7 @@ void ItemManager::ChestItemDrop(Chest* chest) {
 	default:
 	{
 		// 予定がない部屋(エディタなど)は従来どおり
-		auto& ctx = GameContext::GetInstance();
-		switch (ctx.RandomInt(0, 2)) {
+		switch (RunRandom::Get().Int(RandomStream::Loot, 0, 2)) {
 		case 0: SpawnMoney(pos, 30); break;
 		case 1: SpawnPassive(pos, false); break;
 		case 2: SpawnWeapon(pos, -1, Rarity::Common, false); break;

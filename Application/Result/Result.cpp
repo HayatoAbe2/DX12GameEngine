@@ -4,6 +4,7 @@
 #include "Objects/Weapon/Weapon.h"
 #include "Objects/Item/Passive/Passive.h"
 #include "RunStats/RunStats.h"
+#include "RunRandom/RunRandom.h"
 #include "UI/Icons/UIIcons.h"
 #include "UI/Icons/MenuInput.h"
 #include <algorithm>
@@ -173,6 +174,14 @@ void Result::Draw() {
 	DrawStats();
 	DrawEquipment();
 	DrawButtons();
+
+	// 乱数シード(ボタンと一緒に出す)
+	float seedAlpha = Progress(buttonTime_, 0.3f);
+	if (seedAlpha > 0.0f) {
+		Vector4 color = kSubTextColor;
+		color.w = seedAlpha;
+		TextCenter(std::format("シード: {}", RunRandom::Get().GetSeed()), 1160.0f, 690.0f, 18.0f, color);
+	}
 }
 
 void Result::DrawTitle() {

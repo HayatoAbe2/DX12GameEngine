@@ -1,4 +1,5 @@
 #include "RandomSettings.h"
+#include "RunRandom/RunRandom.h"
 #include "Map/FloorSetting.h"
 #include "GameCommon.h"
 #include <algorithm>
@@ -46,8 +47,7 @@ std::string RandomSettings::SelectEnemy(int depth, RoomType type) {
 	}
 
 	if (totalWeight > 0.0f) {
-		auto& ctx = GameContext::GetInstance();
-		float random = ctx.RandomFloat(0.0f, totalWeight);
+		float random = RunRandom::Get().Float(RandomStream::Map, 0.0f, totalWeight);
 
 		for (const auto& entry : table_.enemy) {
 			random -= entry.weight;
@@ -71,12 +71,11 @@ RoomPlan RandomSettings::PlanRoom(RoomType type, int depth, const FloorConfig& c
 		return plan;
 	}
 
-	auto& ctx = GameContext::GetInstance();
 
 	// 通常の戦闘部屋だけ難易度を決め、敵の数に倍率をかける
 	int count = EnemyCount(type, depth);
 	if (type == RoomType::Combat) {
-		plan.difficulty = config.ChooseDifficulty(ctx.RandomFloat(0.0f, 1.0f));
+		plan.difficulty = config.ChooseDifficulty(RunRandom::Get().Float(RandomStream::Map, 0.0f, 1.0f));
 		const float rate = config.DifficultyOf(plan.difficulty).enemyCountRate;
 		count = (std::max)(1, int(std::lround(float(count) * rate)));
 	}
@@ -87,6 +86,6 @@ RoomPlan RandomSettings::PlanRoom(RoomType type, int depth, const FloorConfig& c
 	}
 
 	// 報酬(種類・レアリティ・額は FloorConfig の確率から。ボスも同じ)
-	plan.reward = config.ChooseReward(type, ctx.RandomFloat(0.0f, 1.0f), ctx.RandomFloat(0.0f, 1.0f));
+	plan.reward = config.ChooseReward(type, RunRandom::Get().Float(RandomStream::Map, 0.0f, 1.0f), RunRandom::Get().Float(RandomStream::Map, 0.0f, 1.0f));
 	return plan;
 }
