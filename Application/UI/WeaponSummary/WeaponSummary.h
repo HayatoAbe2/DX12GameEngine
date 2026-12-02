@@ -1,15 +1,11 @@
 #pragma once
 #include "GameCommon.h"
 #include <Objects/Weapon/Weapon.h>
-#include <UI/DrawNumbers/DrawNumbers.h>
-
-constexpr int kAtkDigitCount = 4;
-constexpr int kBulletDigitCount = 3;
-constexpr int kReloadDigitCountL = 3;
-constexpr int kReloadDigitCountR = 4;
+#include <array>
+#include <string>
 
 /// <summary>
-/// 武器の基本性能を表示
+/// 武器の基本性能を表示(落ちている武器の前に立ったとき、画面下から出てくる)
 /// </summary>
 class WeaponSummaryUI {
 public:
@@ -19,13 +15,65 @@ public:
 	void Draw();
 
 private:
-	std::unique_ptr<Sprite> summaryWindow_; // 枠
-	std::unique_ptr<Sprite> summaryItems_; // 項目
-	std::unique_ptr<DrawNumbers> atkNums_; // 攻撃力
-	std::unique_ptr<DrawNumbers> maxBulletNums_; // 最大弾数
-	std::unique_ptr<DrawNumbers> reloadSpeedNumsL_; // リロード速度(秒)
-	std::unique_ptr<DrawNumbers> reloadSpeedNumsR_; // リロード速度(小数点以下)
+	// 表示内容を武器データから作る
+	void SetContents(const WeaponData& data);
+	// 出入りのアニメーション
+	void UpdateSlide();
+	// 数値の文字列(整数なら小数点なし)
+	static std::string FormatNumber(float value);
+	// モデル名からアイコンを選ぶ
+	Sprite* FindIcon(const std::string& modelName);
+
+	// 枠(画像サイズ 620x240)
+	std::unique_ptr<Sprite> frame_;
+	static constexpr Vector2 kFrameSize = { 620.0f, 240.0f };
+
+	// 武器アイコン
+	enum class IconType {
+		AssaultRifle,
+		Pistol,
+		Shotgun,
+		Spellbook,
+		Wavegun,
+		Count
+	};
+	std::array<std::unique_ptr<Sprite>, size_t(IconType::Count)> icons_;
+	Sprite* icon_ = nullptr;
+
+	// 表示する文字列
+	struct StatText {
+		std::string label;
+		std::string value;
+	};
+	enum StatIndex { kDamage, kBullet, kReload, kStatCount };
+	std::array<StatText, kStatCount> stats_;
+	std::string description_;
+
+	// ---- レイアウト(枠の左上からの位置px。枠画像に合わせている) ----
+	// 画面
+	static constexpr float kScreenWidth = 1280.0f;
+	static constexpr float kScreenHeight = 720.0f;
+	static constexpr float kBottomMargin = 0.0f;	// 表示中の画面下との隙間
+	// アイコン(枠の中心と大きさ)
+	static constexpr Vector2 kIconCenter = { 74.0f, 74.0f };
+	static constexpr float kIconSize = 96.0f;
+	// ステータス(項目ごとの左端x)
+	static constexpr std::array<float, kStatCount> kStatX = { 150.0f, 330.0f, 450.0f };
+	static constexpr float kLabelY = 30.0f;
+	static constexpr float kValueY = 62.0f;
+	static constexpr float kLabelFontSize = 22.0f;
+	static constexpr float kValueFontSize = 38.0f;
+	// 説明
+	static constexpr Vector2 kDescriptionPos = { 24.0f, 160.0f };
+	static constexpr float kDescriptionFontSize = 24.0f;
+	static constexpr float kDescriptionMaxWidth = 572.0f;
+	// 文字色
+	static constexpr Vector4 kTextColor = { 0.0f, 0.0f, 0.0f, 1.0f };
+	static constexpr Vector4 kLabelColor = { 0.3f, 0.3f, 0.3f, 1.0f };
+
+	// ---- アニメーション ----
+	static constexpr float kSlideDuration = 0.2f;	// 出入りにかかる時間(秒)
+	float slide_ = 0.0f;	// 0:隠れている 1:表示中
 
 	bool isActive_ = false;
 };
-

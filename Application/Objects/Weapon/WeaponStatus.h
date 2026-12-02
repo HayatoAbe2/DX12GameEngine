@@ -99,6 +99,8 @@ struct ModifierValue {
 struct WeaponData {
 	std::string name;
 	std::string modelName;
+	// 説明文(拾う前の概要に表示。改行は\n)
+	std::string description;
 
 	// 共通の基本ステータス
 	WeaponStats stats;

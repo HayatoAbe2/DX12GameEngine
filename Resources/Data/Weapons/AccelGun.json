@@ -1,6 +1,7 @@
 {
     "AccelGun": {
         "modelName": "Pistol.obj",
+        "description": "加速弾:撃った弾がだんだん速くなる",
         "weight": 0.3,
         "shootCoolTime": 0.4,
         "maxCharge": 12.0,

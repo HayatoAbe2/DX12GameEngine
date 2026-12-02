@@ -1,6 +1,7 @@
 {
     "Pistol": {
         "modelName": "Pistol.obj",
+        "description": "クセがなく扱いやすい標準的な武器",
         "weight": 0.1,
         "shootCoolTime": 0.5,
         "maxCharge": 8.0,

@@ -1,6 +1,7 @@
 {
     "Shotgun": {
         "modelName": "Shotgun.obj",
+        "description": "拡散:5発の弾を扇状に同時に撃つ",
         "weight": 0.5,
         "shootCoolTime": 0.66,
         "maxCharge": 2.0,

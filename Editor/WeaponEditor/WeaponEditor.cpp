@@ -526,6 +526,11 @@ void WeaponEditor::DrawEditor(Entry& entry) {
 		int rarity = std::clamp(int(w.rarity) - 1, 0, 3);
 		if (ImGui::Combo("レア度", &rarity, kRarityNames, 4)) { w.rarity = Rarity(rarity + 1); }
 
+		// 説明文(拾う前の概要に表示)
+		if (!isEnemy) {
+			ImGui::InputTextMultiline("説明", &w.description, ImVec2(0.0f, ImGui::GetTextLineHeight() * 3.5f));
+		}
+
 		EditorUtil::DragFloat("重さ(射撃中の減速)", &w.stats.weight, 0.01f, 0.0f, 1.0f);
 		EditorUtil::DragFloat("クールタイム(秒)", &w.stats.shootCoolTime, 0.01f, 0.0f, 30.0f);
 		if (!isEnemy) {

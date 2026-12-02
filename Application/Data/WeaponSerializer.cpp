@@ -64,6 +64,7 @@ WeaponData FromJson(const std::string& name, const json& j) {
 	if (!j.is_object()) { return w; }
 
 	w.modelName = Get<std::string>(j, "modelName", "");
+	w.description = Get<std::string>(j, "description", "");
 	w.rarity = Get<Rarity>(j, "rarity", Rarity::Common);
 
 	w.stats.weight = Get(j, "weight", w.stats.weight);
@@ -198,6 +199,7 @@ ojson ToJson(const WeaponData& w) {
 	ojson j = ojson::object();
 
 	j["modelName"] = w.modelName;
+	if (!w.description.empty()) { j["description"] = w.description; }
 	j["weight"] = F(w.stats.weight);
 	j["shootCoolTime"] = F(w.stats.shootCoolTime);
 	j["maxCharge"] = F(w.stats.maxCharge);

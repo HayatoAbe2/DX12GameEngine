@@ -1,6 +1,7 @@
 {
     "Spellbook": {
         "modelName": "Spellbook.obj",
+        "description": "爆発:着弾すると周囲を巻き込んで爆発する",
         "weight": 0.2,
         "shootCoolTime": 1.0,
         "maxCharge": 3.0,

@@ -1,6 +1,7 @@
 {
     "ChargeGun": {
         "modelName": "Shotgun.obj",
+        "description": "チャージ:長押しでためてダメージアップ",
         "weight": 0.4,
         "shootCoolTime": 0.5,
         "maxCharge": 1.0,

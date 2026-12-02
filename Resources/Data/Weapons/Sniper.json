@@ -1,6 +1,7 @@
 {
     "Sniper": {
         "modelName": "Shotgun.obj",
+        "description": "跳弾:壁に当たると2回まで跳ね返る",
         "weight": 0.35,
         "shootCoolTime": 2.0,
         "maxCharge": 1.0,
