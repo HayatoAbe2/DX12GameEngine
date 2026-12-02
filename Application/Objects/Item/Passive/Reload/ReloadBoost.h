@@ -6,7 +6,7 @@
 /// </summary>
 class ReloadBoost final : public Passive{
 public:
-	ReloadBoost(std::unique_ptr<Sprite> sprite, std::unique_ptr<Sprite> explain, PassiveContext ctx);
+	ReloadBoost(std::unique_ptr<Sprite> sprite, std::string description, PassiveContext ctx);
 	void OnUpdate(Weapon* weapon, Weapon* subWeapon) override;
 };
 

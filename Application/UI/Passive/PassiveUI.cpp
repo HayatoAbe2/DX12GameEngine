@@ -35,10 +35,9 @@ void PassiveUI::Draw() {
 		}
 
 		select_ = std::clamp(select_, 0, int(equip.size()) - 1);
-		if (isSelectShow_ && equip[select_]->GetDescription()) {
+		if (isSelectShow_ && equip[select_]->HasDescription()) {
 			Vector2 pos = equip[select_]->GetSprite()->GetPosition();
-			equip[select_]->GetDescription()->SetPosition(pos + kDescriptionOffset);
-			equip[select_]->GetBackground()->SetPosition(pos + kDescriptionOffset);
+			equip[select_]->SetDescriptionPosition(pos + kDescriptionOffset);
 			equip[select_]->DrawDescription();
 		}
 
@@ -51,9 +50,8 @@ void PassiveUI::Draw() {
 
 			if (CheckCollision(itemArea, ctx.Input().mouse.GetPosition())) {
 				// マウスが重なっている間表示
-				if (equip[i]->GetDescription()) {
-					equip[i]->GetDescription()->SetPosition(itemPos + kDescriptionOffset);
-					equip[i]->GetBackground()->SetPosition(itemPos + kDescriptionOffset);
+				if (equip[i]->HasDescription()) {
+					equip[i]->SetDescriptionPosition(itemPos + kDescriptionOffset);
 					equip[i]->DrawDescription();
 				}
 			}

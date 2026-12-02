@@ -6,7 +6,7 @@
 /// </summary>
 class Lightning final : public Passive{
 public:
-	Lightning(std::unique_ptr<Sprite> sprite, std::unique_ptr<Sprite> explain, PassiveContext ctx);
+	Lightning(std::unique_ptr<Sprite> sprite, std::string description, PassiveContext ctx);
 	void OnDealDamage(const Vector2& pos) override;
 };
 

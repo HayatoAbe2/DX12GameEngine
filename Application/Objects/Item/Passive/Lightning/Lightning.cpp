@@ -1,6 +1,6 @@
  #include "Lightning.h"
 
-Lightning::Lightning(std::unique_ptr<Sprite> sprite, std::unique_ptr<Sprite> explain, PassiveContext ctx) : Passive(std::move(sprite), std::move(explain), ctx) {
+Lightning::Lightning(std::unique_ptr<Sprite> sprite, std::string description, PassiveContext ctx) : Passive(std::move(sprite), std::move(description), ctx) {
 }
 
 void Lightning::OnDealDamage(const Vector2& pos) {

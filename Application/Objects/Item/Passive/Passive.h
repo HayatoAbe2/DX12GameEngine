@@ -21,11 +21,14 @@ class Passive : public Item {
 public:
 	~Passive() = default;
 
-	Passive(std::unique_ptr<Sprite> sprite, std::unique_ptr<Sprite> explain, PassiveContext ctx);
+	/// <param name="description">アイテム説明(UTF-8、改行は\n)。空なら説明を表示しない</param>
+	Passive(std::unique_ptr<Sprite> sprite, std::string description, PassiveContext ctx);
 
 	Sprite* GetSprite() { return sprite_.get(); }
-	Sprite* GetDescription() { return description_.get(); }
-	Sprite* GetBackground() { return background_.get(); }
+	// 説明があるか
+	bool HasDescription() const { return !description_.empty(); }
+	// 説明の表示位置(中心)
+	void SetDescriptionPosition(const Vector2& center) { descriptionPos_ = center; }
 	void Draw();
 	void DrawDescription(); // 説明の表示
 
@@ -42,11 +45,13 @@ public:
 
 private:
 	std::unique_ptr<Sprite> sprite_;
-	std::unique_ptr<Sprite> description_; // アイテム説明
-	std::unique_ptr<Sprite> background_;
+	std::string description_; // アイテム説明
+	Vector2 descriptionSize_ = {}; // 説明文の大きさ(px)
+	Vector2 descriptionPos_ = {}; // 説明の表示位置(中心)
+	std::unique_ptr<Sprite> background_; // 説明の背景
 	const Vector2 kSpriteSize = {80.0f, 80.0f};
-	const float kDescriptionScale = 0.2f;
-	const float kBackgroundScale = 1.2f;
+	const float kDescriptionFontSize = 22.0f;
+	const Vector2 kBackgroundPadding = { 22.0f, 3.0f }; // 文字の左右・上下の余白
 protected:
 	PassiveContext passiveCtx_;
 

@@ -1,6 +1,6 @@
 #include "Counter.h"
 
-Counter::Counter(std::unique_ptr<Sprite> sprite, std::unique_ptr<Sprite> explain, PassiveContext ctx) : Passive(std::move(sprite), std::move(explain), ctx) {
+Counter::Counter(std::unique_ptr<Sprite> sprite, std::string description, PassiveContext ctx) : Passive(std::move(sprite), std::move(description), ctx) {
 }
 
 void Counter::OnHit(const Vector2& pos, Character* from) {

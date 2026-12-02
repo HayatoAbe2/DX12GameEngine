@@ -6,7 +6,7 @@
 /// </summary>
 class Heal final : public Passive {
 public:
-	Heal(std::unique_ptr<Sprite> sprite, std::unique_ptr<Sprite> explain, PassiveContext ctx);
+	Heal(std::unique_ptr<Sprite> sprite, std::string description, PassiveContext ctx);
 	void OnEliminate(const Vector2& enemyPos, Character* self) override;
 
 private:

@@ -182,31 +182,31 @@ void ItemManager::SpawnPassive(Vector3 pos, bool isForSale) {
 	case PASSIVEITEM::Counter:
 		p = std::make_unique<Counter>(
 			asset.LoadSprite("Resources/Images/Items/16.png"),
-			asset.LoadSprite("Resources/Images/Items/Explain/item_counterAttack.png"),
+			"被弾時に反撃弾を発射",
 			passiveCtx);
 		break;
 	case PASSIVEITEM::Lightning:
 		p = std::make_unique<Lightning>(
 			asset.LoadSprite("Resources/Images/Items/13.png"),
-			asset.LoadSprite("Resources/Images/Items/Explain/item_chainDamage.png"),
+			"敵に攻撃すると\n近くの敵にも小ダメージ",
 			passiveCtx);
 		break;
 	case PASSIVEITEM::Reload:
 		p = std::make_unique<ReloadBoost>(
 			asset.LoadSprite("Resources/Images/Items/21.png"),
-			asset.LoadSprite("Resources/Images/Items/Explain/item_reload.png"),
+			"装備していない武器のリロード加速",
 			passiveCtx);
 		break;
 	case PASSIVEITEM::Heal:
 		p = std::make_unique<Heal>(
 			asset.LoadSprite("Resources/Images/Items/14.png"),
-			asset.LoadSprite("Resources/Images/Items/Explain/item_lifeSteal.png"),
+			"敵を倒すたびに小回復",
 			passiveCtx);
 		break;
 	default:
 		p = std::make_unique<ExtraAttack>(
 			asset.LoadSprite("Resources/Images/Items/6.png"),
-			asset.LoadSprite("Resources/Images/Items/Explain/item_extraAttack.png"),
+			"倒した敵から追撃弾を発射",
 			passiveCtx);
 		break;
 	}

@@ -44,9 +44,8 @@ void WorldPassive::Draw() {
 }
 
 void WorldPassive::DrawDescription() {
-	Vector2 pos = passive_->GetSprite()->GetPosition() + kDescriptionOffset;
-	passive_->GetDescription()->SetPosition(pos);
-	passive_->GetBackground()->SetPosition(pos);
+	if (!passive_->HasDescription()) { return; }
+	passive_->SetDescriptionPosition(passive_->GetSprite()->GetPosition() + kDescriptionOffset);
 	passive_->DrawDescription();
 }
 

@@ -1,6 +1,6 @@
 #include "Heal.h"
 
-Heal::Heal(std::unique_ptr<Sprite> sprite, std::unique_ptr<Sprite> explain, PassiveContext ctx) : Passive(std::move(sprite), std::move(explain), ctx) {
+Heal::Heal(std::unique_ptr<Sprite> sprite, std::string description, PassiveContext ctx) : Passive(std::move(sprite), std::move(description), ctx) {
 }
 
 void Heal::OnEliminate(const Vector2& enemyPos, Character* self) {
