@@ -21,7 +21,7 @@ public:
 	void Draw(Camera* camera);
 	void Hit();
 
-	const Team GetTeam() const { return user_->GetTeam(); }
+	const Team GetTeam() const { return team_; }
 	const Circle& GetCollider() const { return collider_; }
 	BulletData& GetData() { return data_; }
 	float GetDamage() { return data_.damage; }
@@ -78,6 +78,8 @@ private:
 
 	// 射撃者
 	Character* user_ = nullptr;
+	// 撃ったキャラの陣営(撃ったキャラが先に消えても使えるよう、作ったときに覚える)
+	Team team_ = Team::Enemy;
 
 	// ---- パーティクル ----
 	// 弾本体と尾

@@ -34,6 +34,10 @@ public:
 	// チーム
 	Team GetTeam() const { return team_; }
 
+	// ログ用の名前(敵の種類名など)
+	void SetLogName(const std::string& name) { logName_ = name; }
+	const std::string& GetLogName() const { return logName_; }
+
 	// HP
 	float GetHP() { return hp_; }
 	float GetMaxHP() { return maxHp_; }
@@ -93,6 +97,7 @@ protected:
 
 	// hp
 	float hp_ = 100;
+	std::string logName_;
 	float maxHp_ = 100;
 
 	// 死亡

@@ -3,6 +3,7 @@
 #include "Map/MapCheck.h"
 #include "EnemyStatus.h"
 #include "Objects/Character/Player/Player.h"
+#include "UI/DamagePopup/DamagePopupUI.h"
 
 #include "Objects/Character/Enemy/EnemyActionState/EnemyApproach/EnemyApproach.h"
 #include "Objects/Character/Enemy/EnemyActionState/EnemyAttack/EnemyAttack.h"
@@ -250,6 +251,9 @@ void Enemy::StartDeath() {
 void Enemy::Hit(float damage, const Vector2& from, const float knockback) {
 	// 死亡演出中は受け付けない
 	if (isDead_) { return; }
+
+	// 与えたダメージを表示
+	DamagePopupUI::Spawn(transform_.translate, damage, DamagePopupUI::Kind::Dealt);
 
 	status_.hp -= damage;
 	if (status_.hp <= 0) {

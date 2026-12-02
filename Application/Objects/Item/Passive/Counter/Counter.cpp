@@ -15,6 +15,7 @@ void Counter::OnHit(const Vector2& pos, Character* from) {
 	data.speed = 30;
 	data.lifeTime = 60;
 	data.knockback = 0.3f;
+	data.source = GetName(); // ログ用
 	data.color = {0.5f,0.5f,0.5f,0.8f};
 
 	int count = 8;

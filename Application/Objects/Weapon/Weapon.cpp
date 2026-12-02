@@ -5,6 +5,8 @@
 Weapon::Weapon(const WeaponData& data, std::unique_ptr<Model> model, std::unique_ptr<Model> shadowModel) {
 	data_ = data;
 	charge_ = data_.stats.maxCharge;
+	// ログ用: この武器の弾であること
+	data_.bullet.source = data_.GetDisplayName();
 
 	model_ = std::move(model);
 	shadowModel_ = std::move(shadowModel);

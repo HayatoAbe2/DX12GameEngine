@@ -68,6 +68,10 @@ struct BulletData {
 	BulletTraits traits;
 	// 弾の色
 	Vector4 color;
+
+	// ---- ログ用(データファイルには保存しない) ----
+	std::string source;	// 何による攻撃か(武器名・パッシブ名)
+	std::string owner;	// 撃ったキャラ(敵の種類名)
 };
 
 // 特殊パラメータ

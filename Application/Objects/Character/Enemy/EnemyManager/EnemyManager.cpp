@@ -1,5 +1,6 @@
 #include "EnemyManager.h"
 #include "RunRandom/RunRandom.h"
+#include "RunLogger/RunLogger.h"
 #include "GameCommon.h"
 #include "Objects/Character/Enemy/EnemyStatus.h"
 #include "Objects/Weapon/WeaponManager/WeaponManager.h"
@@ -44,6 +45,7 @@ void EnemyManager::Update(MapCheck* mapCheck, Player* player, BulletManager* bul
 			[&](const std::unique_ptr<Enemy>& enemy) {
 				if (enemy->IsRemovable()) {
 					RunStats::Get().kills++;
+					RunLogger::Get().Kill(enemy->GetLogName(), enemy->HasFallen());
 
 					// 撃破エフェクト(穴に落ちた敵には出さない)
 					if (effectManager_ && !enemy->HasFallen()) {
@@ -52,7 +54,10 @@ void EnemyManager::Update(MapCheck* mapCheck, Player* player, BulletManager* bul
 
 					itemManager->SpawnMoney(enemy->GetTransform().translate, 15);
 
-					if (RunRandom::Get().Int(RandomStream::Loot, 0, 100) >= 95) {
+					// 武器ドロップ(穴に落ちた敵からは出さない)
+					// 抽選は落ちたかどうかに関係なく行う(シードで再現したとき、後の抽選がずれないように)
+					bool dropWeapon = RunRandom::Get().Int(RandomStream::Loot, 0, 100) >= 95;
+					if (dropWeapon && !enemy->HasFallen()) {
 						itemManager->SpawnWeapon(enemy->GetTransform().translate, -1, Rarity::Common, false);
 					}
 
@@ -163,6 +168,7 @@ std::vector<std::unique_ptr<Enemy>> EnemyManager::MakeEnemies(Vector3 pos, Weapo
 		}
 		enemies.push_back(std::make_unique<Enemy>(std::move(model), std::move(shadow), spawnPos, status, std::move(weapons), data.weaponSwitch, enemyAnimations,
 			data.animations[static_cast<int>(EnemyAnimations::Attack)].fireTime));
+		enemies.back()->SetLogName(name);
 	}
 
 	return enemies;

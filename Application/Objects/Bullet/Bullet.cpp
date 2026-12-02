@@ -9,6 +9,11 @@
 Bullet::Bullet(const Vector2& pos, const Vector2& direction, const BulletData& data, Character* from) :
 data_(data), user_(from){
 	auto& ctx = GameContext::GetInstance();
+
+	if (from) {
+		team_ = from->GetTeam();
+		data_.owner = from->GetLogName(); // ログ用
+	}
 	auto& asset = ctx.Asset();
 
 	collider_.center = pos;
@@ -315,6 +320,8 @@ void Bullet::OnHitAnything(EffectManager* effectManager, DamageAreaManager* dama
 		DamageAreaParam param;
 		param.damage = data_.traits.onHitAnything.explode->damage;
 		param.circle = { data_.traits.onHitAnything.explode->radius, collider_.center };
-		damageAreaManager->AddArea(param, user_->GetTeam());
+		param.source = data_.source + "(爆発)";
+		param.owner = data_.owner;
+		damageAreaManager->AddArea(param, team_);
 	}
 }

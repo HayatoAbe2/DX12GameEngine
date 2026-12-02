@@ -38,6 +38,10 @@ public:
 	void CheckPush(Character* characterA, Character* characterB, MapCheck* mapCheck);
 
 private:
+	// ログ: プレイヤーが受けたダメージ・敵に与えたダメージ(当たる前のHPとの差で数える)
+	void LogTaken(Player* player, float hpBefore, const std::string& source, const std::string& attacker);
+	void LogDealt(Enemy* enemy, float hpBefore, const std::string& source);
+
 	EffectManager* effectManager_;
 	DamageAreaManager* damageAreaManager_;
 	Camera* camera_;

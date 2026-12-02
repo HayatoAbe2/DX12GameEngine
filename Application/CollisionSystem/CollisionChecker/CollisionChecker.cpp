@@ -7,6 +7,22 @@
 #include "Effect/EffectManager.h"
 #include "Effect/HitStop/HitStop.h"
 #include "Map/MapCheck.h"
+#include "RunLogger/RunLogger.h"
+#include <algorithm>
+
+void CollisionChecker::LogTaken(Player* player, float hpBefore, const std::string& source, const std::string& attacker) {
+	// 実際に減ったぶん(無敵などで減らなければ記録しない)
+	float lost = hpBefore - (std::max)(player->GetHP(), 0.0f);
+	if (lost > 0.0f) {
+		RunLogger::Get().TakeDamage(source, attacker, lost, player->GetHP(), player->GetMaxHP());
+	}
+}
+
+void CollisionChecker::LogDealt(Enemy* enemy, float hpBefore, const std::string& source) {
+	// 実際に減ったぶん(倒しきったときの余りは数えない)
+	float dealt = hpBefore - (std::max)(enemy->GetStatus().hp, 0.0f);
+	RunLogger::Get().DealDamage(source, dealt);
+}
 
 void CollisionChecker::CheckPlayer(Player* player, Bullet* bullet) {
 	auto& ctx = GameContext::GetInstance();
@@ -28,7 +44,9 @@ void CollisionChecker::CheckPlayer(Player* player, Bullet* bullet) {
 			player->OnDodge();
 		} else {
 			// プレイヤーにヒット
+			float hpBefore = player->GetHP();
 			player->Hit(bullet->GetDamage(), bullet->GetPrePos());
+			LogTaken(player, hpBefore, bullet->GetData().source, bullet->GetData().owner);
 			HitStop::Request(HitStop::kPlayerHit);
 			bullet->Hit();
 			bullet->OnHitAnything(effectManager_, damageAreaManager_);
@@ -66,7 +84,9 @@ void CollisionChecker::CheckPlayer(Player* player, DamageArea* area) {
 			player->OnDodge();
 		} else {
 			// プレイヤーにヒット
+			float hpBefore = player->GetHP();
 			player->Hit(area->GetDamage(), circle.center);
+			LogTaken(player, hpBefore, area->GetSource(), area->GetOwner());
 			HitStop::Request(HitStop::kPlayerHit);
 
 			camera_->StartShake(1.0f, 3);
@@ -89,7 +109,9 @@ void CollisionChecker::CheckEnemy(Enemy* enemy, Bullet* bullet, Player* player) 
 	Circle circle = { enemy->GetRadius() + bullet->GetCollider().radius, ToXZ(enemy->GetTransform().translate) };
 
 	if (CheckCollision(segment, circle)) {
+		float enemyHpBefore = enemy->GetStatus().hp;
 		enemy->Hit(bullet->GetDamage(), bullet->GetPrePos(), bullet->GetKnockback());
+		LogDealt(enemy, enemyHpBefore, bullet->GetData().source);
 
 		// 減速効果
 		if (bullet->GetData().traits.onHitEnemy.slow) {
@@ -128,7 +150,9 @@ void CollisionChecker::CheckEnemy(Enemy* enemy, DamageArea* area, Player* player
 	Circle circle = { enemy->GetRadius(), ToXZ(enemy->GetTransform().translate) };
 
 	if (CheckCollision(circle, area->GetCollider())) {
+		float enemyHpBefore = enemy->GetStatus().hp;
 		enemy->Hit(area->GetDamage(), circle.center, 0);
+		LogDealt(enemy, enemyHpBefore, area->GetSource());
 
 		camera_->StartShake(0.5f, 2);
 
@@ -166,7 +190,9 @@ void CollisionChecker::CheckContactDamage(Player* player, Enemy* enemy) {
 	};
 
 	if (CheckCollision(segment, circle)) {
+		float hpBefore = player->GetHP();
 		player->Hit(enemy->GetStatus().traits.contactDamage->damage, ToXZ(enemy->GetPrePos()));
+		LogTaken(player, hpBefore, enemy->GetLogName() + "(接触)", enemy->GetLogName());
 		HitStop::Request(HitStop::kPlayerHit);
 
 		camera_->StartShake(0.5f, 2);

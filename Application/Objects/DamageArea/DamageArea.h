@@ -22,6 +22,10 @@ struct DamageAreaParam {
 	float delay = 0; // 判定が出るまでの時間
 	float duration = 0;
 	float hitInterval = 0.5f;
+
+	// ログ用
+	std::string source;	// 何による攻撃か
+	std::string owner;	// 出したキャラ(敵の種類名)
 };
 
 /// <summary>
@@ -37,6 +41,8 @@ public:
 	Circle GetCollider() const { return param_.circle; }
 	float GetDamage() const { return param_.damage; }
 	Team GetTeam() const { return team_; };
+	const std::string& GetSource() const { return param_.source; }
+	const std::string& GetOwner() const { return param_.owner; }
 	bool IsDead() const { return isDead_; }
 
 private:

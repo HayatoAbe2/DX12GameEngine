@@ -9,6 +9,27 @@
 #include <numbers>
 
 GameScene::~GameScene() {
+	// ※ ログはここでは閉じない(シーン切り替えでは、次のシーンの Initialize の後にここが呼ばれるため)
+}
+
+RunLogger::Snapshot GameScene::MakeLogSnapshot() const {
+	RunLogger::Snapshot s;
+	if (floorManager_) {
+		s.depth = floorManager_->GetCurrentDepth();
+		s.roomType = floorManager_->GetCurrentType();
+		s.difficulty = floorManager_->GetCurrentPlan().difficulty;
+	}
+	if (player_) {
+		s.hp = player_->GetHP();
+		s.maxHp = player_->GetMaxHP();
+		s.money = player_->GetWallet().GetCurrentMoney();
+		if (Weapon* weapon = player_->GetWeapon()) { s.mainWeapon = weapon->GetData().GetDisplayName(); }
+		if (Weapon* weapon = player_->GetSubWeapon()) { s.subWeapon = weapon->GetData().GetDisplayName(); }
+		for (Passive* passive : player_->GetPassives()) {
+			s.passives.push_back(passive->GetName());
+		}
+	}
+	return s;
 }
 
 void GameScene::Initialize() {
@@ -22,6 +43,8 @@ void GameScene::Initialize() {
 		RunStats::Get().Reset();
 		// 乱数のシードを決める(指定があればそのシード)
 		RunRandom::Get().StartRun();
+		// ログ(1ランで1ファイル)
+		RunLogger::Get().StartRun(RunRandom::Get().GetSeed());
 		isRunStarted_ = true;
 	}
 	isPause_ = false;
@@ -104,6 +127,7 @@ void GameScene::Initialize() {
 	// マップ生成より後
 	SetupFloor();
 	RunStats::Get().EnterRoom(floorManager_->GetCurrentType(), floorManager_->GetCurrentDepth(), floorManager_->GetMaxDepth());
+	RunLogger::Get().EnterRoom(MakeLogSnapshot(), -1);
 
 	isLoaded_ = false;
 
@@ -155,6 +179,7 @@ void GameScene::Update() {
 		if (fade_->GetPhase() == FadePhase::Faded) {
 			// ポーズメニューで選んだシーンへ
 			if (!pendingScene_.empty()) {
+				RunLogger::Get().EndRun(RunLogger::EndReason::Quit, MakeLogSnapshot());
 				scene.SceneChange(pendingScene_);
 				return;
 			}
@@ -162,6 +187,7 @@ void GameScene::Update() {
 			if (isBossExited_ || player_->IsDead() || floorManager_->GetCurrentDepth() == floorManager_->GetMaxDepth()) {
 				// リザルト移行(ボス部屋を出たらクリア)
 				RunStats::Get().isCleared = isBossExited_ || !player_->IsDead();
+				RunLogger::Get().EndRun(RunStats::Get().isCleared ? RunLogger::EndReason::Clear : RunLogger::EndReason::Death, MakeLogSnapshot());
 				isBossExited_ = false;
 				isRoomMoving_ = false;
 				phase_ = Phase::RESULT;
@@ -403,6 +429,9 @@ void GameScene::Reset() {
 }
 
 void GameScene::MoveToNextRoom(Direction direction) {
+	// ログ: 部屋を出る(持っている武器などもここで記録)
+	RunLogger::Get().ExitRoom(MakeLogSnapshot());
+
 	Reset();
 	fade_->StartFadeIn();
 
@@ -412,6 +441,7 @@ void GameScene::MoveToNextRoom(Direction direction) {
 	// 次の部屋ロード
 	floorManager_->LoadNextRoom(direction);
 	RunStats::Get().EnterRoom(floorManager_->GetCurrentType(), floorManager_->GetCurrentDepth(), floorManager_->GetMaxDepth());
+	RunLogger::Get().EnterRoom(MakeLogSnapshot(), int(direction));
 	// その次の部屋内容を用意する
 	floorManager_->PlanNextRooms(randomSettings_.get());
 	if (kSaveFloorPlan) { floorManager_->SaveFloorPlan(kFloorPlanPath); }
@@ -516,6 +546,15 @@ void GameScene::SpawnForDebug() {
 			ImGui::SameLine();
 			if (ImGui::SmallButton("解除")) { random.ClearNextSeed(); }
 		}
+
+		// プレイログ
+		ImGui::SeparatorText("プレイログ");
+		bool logEnabled = RunLogger::Get().IsEnabled();
+		if (ImGui::Checkbox("ログを取る(次のランから)", &logEnabled)) {
+			RunLogger::Get().SetEnabled(logEnabled);
+		}
+		const std::string& logPath = RunLogger::Get().GetFilePath();
+		ImGui::TextWrapped("出力先: %s", logPath.empty() ? "(なし)" : logPath.c_str());
 	}
 	ImGui::End();
 #endif

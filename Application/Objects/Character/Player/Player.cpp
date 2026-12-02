@@ -1,4 +1,5 @@
 #include "Player.h"
+#include "RunLogger/RunLogger.h"
 #include <limits>
 #include "Objects/Character/Player/PlayerActionState/Dodge/PlayerDodge.h"
 #include "Objects/Bullet/BulletManager.h"
@@ -575,7 +576,9 @@ void Player::Trigger(BulletManager* bulletManager, Camera* camera) {
 }
 
 void Player::OnFallEnd() {
+	float hpBefore = hp_;
 	hp_ -= maxHp_ / 8.0f;
+	RunLogger::Get().TakeDamage("落下", "", hpBefore - (std::max)(hp_, 0.0f), hp_, maxHp_);
 	invincibleTimer_.Start(invincibleTimeOnHit_);
 
 	// その前にいた位置に戻す

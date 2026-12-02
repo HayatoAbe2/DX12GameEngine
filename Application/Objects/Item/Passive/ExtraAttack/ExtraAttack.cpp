@@ -15,6 +15,7 @@ void ExtraAttack::OnEliminate(const Vector2& enemyPos, Character* self) {
 	data.speed = 30;
 	data.lifeTime = 60;
 	data.knockback = 0.3f;
+	data.source = GetName(); // ログ用
 	data.color = { 1.0f,0.0f,1.0f,0.8f };
 
 	int count = 5;

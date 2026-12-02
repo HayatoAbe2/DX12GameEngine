@@ -16,6 +16,7 @@
 #include "Map/FloorManager/FloorManager.h"
 #include "Fade/Fade.h"
 #include "RandomSettings/RandomSettings.h"
+#include "RunLogger/RunLogger.h"
 
 #include "Editor/SpawnRateEditor/SpawnRateEditor.h"
 #include <Editor/EnemyEditor/EnemyEditor.h>
@@ -52,6 +53,7 @@ private:
 	void LoadSound();
 	void SpawnForDebug(); // デバッグ用の武器・敵の出現(読み込まれているデータの一覧から作る)
 	Vector3 GetDebugEnemySpawnPos() const; // 敵を出す位置(プレイヤーの近く)
+	RunLogger::Snapshot MakeLogSnapshot() const; // ログ用の今の状態
 	std::vector<Vector3> GetBarrierPositions(); // 戦闘バリアの各タイルの位置
 
 	enum class Phase {
