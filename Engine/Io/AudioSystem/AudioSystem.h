@@ -3,6 +3,7 @@
 #include <wrl.h>
 #include <string>
 #include <unordered_map>
+#include <vector>
 class AudioSystem {
 	// 音声データ
 	struct SoundData {
@@ -45,6 +46,12 @@ public:
 	void SoundPlay(const wchar_t* filename,bool isLoop = false,float volume = 1.0f);
 
 	/// <summary>
+	/// 指定した音を止める(BGMなど、ループ再生を止めたいとき)
+	/// </summary>
+	/// <param name="filename">ファイルパス</param>
+	void SoundStop(const wchar_t* filename);
+
+	/// <summary>
 	/// 止める
 	/// </summary>
 	void StopAll();
@@ -61,7 +68,17 @@ private:
 	// マスターボイス
 	IXAudio2MasteringVoice* masterVoice_;
 
-	std::vector<IXAudio2SourceVoice*> voices_;
+	// 再生中の音(どのファイルの音か覚えておき、そのデータを消す前に止める)
+	struct PlayingVoice {
+		IXAudio2SourceVoice* voice = nullptr;
+		std::wstring filename;
+	};
+	std::vector<PlayingVoice> voices_;
+
+	// 再生し終わった音を片付ける(放っておくと再生のたびに増え続ける)
+	void CleanupFinishedVoices();
+	// 指定したファイルの音を止めて片付ける(filename が空なら全部)
+	void DestroyVoices(const std::wstring& filename);
 
 };
 

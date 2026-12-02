@@ -106,7 +106,41 @@ void AudioSystem::SoundLoad(const wchar_t* filename) {
 }
 
 void AudioSystem::SoundUnload(const wchar_t* filename) {
+	// 再生中の音がこのデータを読んでいるので、先に止める
+	// (止めずに消すと、XAudio2 のスレッドが消えたメモリを読んでクラッシュする)
+	DestroyVoices(filename);
 	soundMap_.erase(filename); // マップから削除
+}
+
+void AudioSystem::SoundStop(const wchar_t* filename) {
+	DestroyVoices(filename);
+}
+
+void AudioSystem::CleanupFinishedVoices() {
+	std::erase_if(voices_, [](const PlayingVoice& v) {
+		if (!v.voice) { return true; }
+		XAUDIO2_VOICE_STATE state{};
+		v.voice->GetState(&state, XAUDIO2_VOICE_NOSAMPLESPLAYED);
+		if (state.BuffersQueued == 0) {
+			// 再生し終わった(ループ再生は終わらないので残る)
+			v.voice->DestroyVoice();
+			return true;
+		}
+		return false;
+		});
+}
+
+void AudioSystem::DestroyVoices(const std::wstring& filename) {
+	std::erase_if(voices_, [&](const PlayingVoice& v) {
+		if (!filename.empty() && v.filename != filename) { return false; }
+		if (v.voice) {
+			v.voice->Stop(0);
+			v.voice->FlushSourceBuffers();
+			// 再生スレッドがこの音の処理を終えるまで待ってから消える
+			v.voice->DestroyVoice();
+		}
+		return true;
+		});
 }
 
 void AudioSystem::SoundPlay(const wchar_t* filename,bool isLoop,float volume) {
@@ -115,10 +149,14 @@ void AudioSystem::SoundPlay(const wchar_t* filename,bool isLoop,float volume) {
 	}
 	HRESULT hr;
 
+	// 再生し終わった音を片付ける
+	CleanupFinishedVoices();
+
 	// 波形フォーマットを元にSourceVoiceの生成
 	IXAudio2SourceVoice* sourceVoice = nullptr;
 	hr = xAudio2_->CreateSourceVoice(&sourceVoice, &soundMap_[filename].wfex);
 	assert(SUCCEEDED(hr));
+	if (FAILED(hr) || !sourceVoice) { return; }
 
 	sourceVoice->SetVolume(volume);
 
@@ -138,22 +176,12 @@ void AudioSystem::SoundPlay(const wchar_t* filename,bool isLoop,float volume) {
 	hr = sourceVoice->Start();
 	assert(SUCCEEDED(hr));
 
-	voices_.push_back(sourceVoice);
+	voices_.push_back({ sourceVoice, filename });
 }
 
 void AudioSystem::StopAll() {
-	for (auto* voice : voices_) {
-		if (!voice) continue;
-
-		// 再生中なら停止
-		voice->Stop(0);
-		voice->FlushSourceBuffers();
-
-		// DestroyVoice は非同期で安全に呼ぶ
-		voice->DestroyVoice();
-		// DestroyVoice 後に voice にアクセスしない
-	}
-	voices_.clear();
+	// 全部止めて片付ける
+	DestroyVoices(L"");
 }
 
 

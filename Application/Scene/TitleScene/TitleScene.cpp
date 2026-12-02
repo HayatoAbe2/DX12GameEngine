@@ -36,7 +36,9 @@ void TitleScene::Initialize() {
 	// フェード
 	fade_ = std::make_unique<Fade>();
 
-	audio.SoundUnload(L"Resources/Sounds/BGM/title.mp3");
+	// 前回のタイトルBGMが鳴り続けていれば止めてから流し直す
+	// (以前は再生中のまま音声データを消していたため、タイトルに戻るとクラッシュしていた)
+	audio.SoundStop(L"Resources/Sounds/BGM/title.mp3");
 	audio.SoundLoad(L"Resources/Sounds/BGM/title.mp3");
 	audio.SoundPlay(L"Resources/Sounds/BGM/title.mp3", true, 0.7f);
 
