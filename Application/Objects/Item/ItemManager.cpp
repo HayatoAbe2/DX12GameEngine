@@ -67,13 +67,23 @@ void ItemManager::Update(Player* player, RoomState roomState) {
 		if (c->CheckDrop()) {
 			// アイテム出現
 			ChestItemDrop(c.get());
+			isRewardFinished_ = true;
 		}
 	}
 
-	// 敵全滅時にチェスト出現
-	if (roomState == RoomState::Cleared && prevRoomState_ == RoomState::InCombat) {
+	// 敵全滅時にチェスト出現(アイテムが出るまで部屋はクリアにならない)
+	if (roomState == RoomState::Rewarding && prevRoomState_ != RoomState::Rewarding) {
 		std::unique_ptr<Chest> chest = std::make_unique<Chest>(ToXZ(player->GetTransform().translate));
 		chests_.push_back(std::move(chest));
+		isRewardFinished_ = false;
+		rewardElapsed_ = 0.0f;
+	}
+	if (roomState == RoomState::Rewarding && !isRewardFinished_) {
+		// 演出が止まってしまっても進めなくならないように
+		rewardElapsed_ += GameContext::GetInstance().GetDeltatime();
+		if (rewardElapsed_ >= kRewardTimeout) {
+			isRewardFinished_ = true;
+		}
 	}
 	prevRoomState_ = roomState;
 

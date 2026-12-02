@@ -75,7 +75,7 @@ bool FloorManager::LoadFloorPlan(const std::string& path, std::vector<DataIssue>
 	return true;
 }
 
-void FloorManager::Update(EnemyManager* enemyManager) {
+void FloorManager::Update(EnemyManager* enemyManager, bool isRewardFinished) {
 	switch (currentRoom_->state) {
 	case RoomState::Entered:
 		if (!enemyManager->GetEnemies().empty()) {
@@ -88,7 +88,13 @@ void FloorManager::Update(EnemyManager* enemyManager) {
 		break;
 	case RoomState::InCombat:
 		if (enemyManager->GetEnemies().empty()) {
-			// 敵がいなくなったら移行
+			// 敵がいなくなったら、宝箱の報酬待ちへ
+			currentRoom_->state = RoomState::Rewarding;
+		}
+		break;
+	case RoomState::Rewarding:
+		if (isRewardFinished) {
+			// 宝箱からアイテムが出たらクリア(バリアが消える)
 			currentRoom_->state = RoomState::Cleared;
 		}
 		break;

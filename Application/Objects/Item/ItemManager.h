@@ -47,13 +47,21 @@ public:
 
 	// 報酬セット
 	void SetReward(const RewardPlan& reward) { reward_ = reward; }
+
+	// 敵全滅後の宝箱からアイテムが出たか
+	bool IsRewardFinished() const { return isRewardFinished_; }
 	
 private:
 	// 宝箱からの出現
 	void ChestItemDrop(Chest* chest);
 
 	// 部屋状態
-	RoomState prevRoomState_;
+	RoomState prevRoomState_ = RoomState::Entered;
+
+	// 宝箱の報酬
+	bool isRewardFinished_ = false;
+	float rewardElapsed_ = 0.0f;
+	const float kRewardTimeout = 5.0f; // 宝箱の演出が終わらなくても、この時間でクリアにする(保険)
 
 	std::unique_ptr<Sprite> controlKey_ = nullptr;
 	std::unique_ptr<Sprite> controlPad_ = nullptr;

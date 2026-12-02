@@ -22,8 +22,14 @@ struct RoomPlan {
 enum class RoomState {
 	Entered,	// 入った直後
 	InCombat,	// 戦闘中
-	Cleared		// 敵を倒した
+	Rewarding,	// 敵を全滅させ、宝箱からアイテムが出るのを待っている(バリアは残る)
+	Cleared		// 報酬が出た(バリアが消える)
 };
+
+// 戦闘用のバリアが張られている状態か
+inline bool IsBarrierActive(RoomState state) {
+	return state == RoomState::InCombat || state == RoomState::Rewarding;
+}
 
 // 部屋タイプ
 enum class RoomType {

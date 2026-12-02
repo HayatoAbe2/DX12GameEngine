@@ -14,7 +14,8 @@ class EnemyManager;
 class FloorManager {
 public:
 	void Initialize();
-	void Update(EnemyManager* enemyManager);
+	// isRewardFinished: 敵全滅後の宝箱からアイテムが出たか(Rewarding→Clearedの条件)
+	void Update(EnemyManager* enemyManager, bool isRewardFinished);
 
 	void LoadNextRoom(Direction exitDir);
 	Vector2 GetStartPos();

@@ -3,6 +3,7 @@
 struct Material {
     float32_t4 color;
     int32_t enableLighting;
+    int32_t lightingGroup;
     float32_t4x4 uvTransform;
     int32_t useTexture;
     float32_t shininess;
@@ -20,7 +21,9 @@ struct PixelShaderOutput {
 };
 
 // スプライトの下にあるアウトライン用マスクを消す
-// rgb=0、α=スプライトの不透明度で出力し、アルファブレンドで「マスク × (1 - α)」にする
+// r=0(マスクを消す)、g=1(UIで覆われた印)で出力する。
+// 半透明の背景(パッシブの説明など)の下にもアウトラインが残らないよう、不透明度を強めてからブレンドする
+// (ほぼ透明なフェードなどで、急にアウトラインが消えないよう0には戻さない)
 // (描画される範囲は、通常のスプライト描画(Object3d.PS.hlsl)と同じになるようにdiscardも揃えている)
 PixelShaderOutput main(VertexShaderOutput input) {
     PixelShaderOutput output;
@@ -46,6 +49,6 @@ PixelShaderOutput main(VertexShaderOutput input) {
         discard;
     }
 
-    output.color = float32_t4(0.0f, 0.0f, 0.0f, baseColor.a);
+    output.color = float32_t4(0.0f, 1.0f, 0.0f, saturate(baseColor.a * 4.0f));
     return output;
 }

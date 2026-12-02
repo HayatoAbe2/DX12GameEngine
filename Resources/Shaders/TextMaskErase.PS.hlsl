@@ -1,6 +1,6 @@
 #include "Object3d.hlsli"
 
-// 文字の下にあるアウトライン用マスクを消す(Text.PS.hlslと同じ範囲に、rgb=0・αのみ出力する)
+// 文字の下にあるアウトライン用マスクを消す(Text.PS.hlslと同じ範囲に、r=0・g=1(UIで覆われた印)で出力する)
 cbuffer TextParams : register(b0) {
     float32_t4 gOutlineColor;
     float32_t gOutlineWidth;
@@ -30,6 +30,6 @@ PixelShaderOutput main(VertexShaderOutput input) {
         a = input.color.a * fillMask;
     }
 
-    output.color = float32_t4(0.0f, 0.0f, 0.0f, a);
+    output.color = float32_t4(0.0f, 1.0f, 0.0f, a);
     return output;
 }

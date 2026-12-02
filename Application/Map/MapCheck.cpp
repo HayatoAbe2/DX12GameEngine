@@ -31,7 +31,7 @@ void MapCheck::Update(const std::vector<std::vector<Tile>>& map) {
 			auto t = model->GetTransforms();
 			for (int i = 0; i < int(t.size()); ++i) {
 				float rate = 0.0f;
-				if (roomState_ == RoomState::InCombat) {
+				if (IsBarrierActive(roomState_)) {
 					rate = 1.0f - barrierAppierTimer_.GetRemaining() / kBarrierAppierTime;
 				} else if(roomState_ == RoomState::Cleared){
 					rate = barrierDisappierTimer_.GetRemaining() / kBarrierDisappierTime;
@@ -89,7 +89,7 @@ bool MapCheck::ResolveCollisionX(Vector2& pos, float radius, bool isFlying) {
 				charMinY = pos.y - radius;
 				charMaxY = pos.y + radius;
 			}
-			if (roomState_ != RoomState::InCombat && map_[y][x] == Tile::CombatWall) continue;
+			if (!IsBarrierActive(roomState_) && map_[y][x] == Tile::CombatWall) continue;
 
 			// タイルAABB
 			float tileCenterX = (x - mapW / 2) * tileSize_;
@@ -163,7 +163,7 @@ bool MapCheck::ResolveCollisionY(Vector2& pos, float radius, bool isFlying) {
 				charMinY = pos.y - radius;
 				charMaxY = pos.y + radius;
 			}
-			if (roomState_ != RoomState::InCombat && map_[y][x] == Tile::CombatWall) continue;
+			if (!IsBarrierActive(roomState_) && map_[y][x] == Tile::CombatWall) continue;
 
 			float tileCenterX = (x - mapW / 2) * tileSize_;
 			float tileCenterY = (y - mapH / 2) * tileSize_;
@@ -225,7 +225,7 @@ bool MapCheck::IsHitWall(const Vector2& pos, float radius) {
 		for (int x = startX; x <= endX; ++x) {
 			if (map_[y][x] == Tile::Floor) continue;
 			if (map_[y][x] == Tile::None) continue;
-			if (roomState_ != RoomState::InCombat && map_[y][x] == Tile::CombatWall) continue;
+			if (!IsBarrierActive(roomState_) && map_[y][x] == Tile::CombatWall) continue;
 
 			// タイルAABB
 			float tileCenterX = (x - mapW / 2) * tileSize_;
@@ -378,11 +378,11 @@ bool MapCheck::EnemyCanSeePlayer(const Vector3& enemyPos, const Vector3& playerP
 }
 
 bool MapCheck::FindPath(const Vector2& start, const Vector2& goal, float radius, bool canFly, std::vector<Vector2>& outPath) const {
-	return PathFinder(map_, tileSize_, roomState_ == RoomState::InCombat).FindPath(start, goal, radius, canFly, outPath);
+	return PathFinder(map_, tileSize_, IsBarrierActive(roomState_)).FindPath(start, goal, radius, canFly, outPath);
 }
 
 bool MapCheck::CanWalkStraight(const Vector2& start, const Vector2& goal, float radius, bool canFly) const {
-	return PathFinder(map_, tileSize_, roomState_ == RoomState::InCombat).CanWalkStraight(start, goal, radius, canFly);
+	return PathFinder(map_, tileSize_, IsBarrierActive(roomState_)).CanWalkStraight(start, goal, radius, canFly);
 }
 
 void MapCheck::SetRoomState(RoomState roomState) {

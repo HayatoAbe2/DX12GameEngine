@@ -171,7 +171,9 @@ void GameScene::Update() {
 
 					// ゴール判定
 					Vector2 pos = { player_->GetTransform().translate.x,player_->GetTransform().translate.z };
-					if (mapCheck_->IsGoal(pos, player_->GetRadius(), enemyManager_->GetEnemies().size() == 0)) {
+					// 報酬が出て部屋がクリアになってから
+					bool canGoal = enemyManager_->GetEnemies().size() == 0 && floorManager_->GetCurrentRoomState() != RoomState::Rewarding;
+					if (mapCheck_->IsGoal(pos, player_->GetRadius(), canGoal)) {
 						fade_->StartFadeOut();
 						audio.SoundPlay(L"Resources/Sounds/SE/warp.mp3", false);
 					}
@@ -212,7 +214,7 @@ void GameScene::Update() {
 				mapTile_->Update(enemyManager_->GetEnemies().size() == 0);
 				mapCheck_->Update(mapTile_->GetMap());
 
-				floorManager_->Update(enemyManager_.get());
+				floorManager_->Update(enemyManager_.get(), itemManager_->IsRewardFinished());
 
 				effectManager_->Update();
 

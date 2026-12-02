@@ -202,8 +202,10 @@ void Enemy::Draw() {
 	render.DrawModel(model_.get());
 
 	// 当たり判定表示
-	hitboxDisplay_->Update(radius_, ToXZ(transform_.translate));
-	hitboxDisplay_->Draw();
+	if (!isDead_) {
+		hitboxDisplay_->Update(radius_, ToXZ(transform_.translate));
+		hitboxDisplay_->Draw();
+	}
 }
 
 void Enemy::StartDeath() {
