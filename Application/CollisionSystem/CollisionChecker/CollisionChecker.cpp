@@ -52,9 +52,8 @@ void CollisionChecker::CheckPlayer(Player* player, Bullet* bullet) {
 			bullet->OnHitAnything(effectManager_, damageAreaManager_);
 
 			camera_->StartShake(1.0f, 3);
-			if (bullet->GetData().traits.onHitAnything.explode) {
-				effectManager_->SpawnExplodeEffect({ bullet->GetCollider().center.x, 0.5f, bullet->GetCollider().center.y });
-			} else {
+			// 爆発のエフェクトは OnHitAnything の中で出す(ここでも出すと2回になる)
+			if (!bullet->GetData().traits.onHitAnything.explode) {
 				effectManager_->SpawnHitEffect({ bullet->GetCollider().center.x, 0.5f, bullet->GetCollider().center.y });
 			}
 
@@ -122,9 +121,8 @@ void CollisionChecker::CheckEnemy(Enemy* enemy, Bullet* bullet, Player* player) 
 		bullet->OnHitAnything(effectManager_, damageAreaManager_);
 
 		camera_->StartShake(0.5f, 2);
-		if (bullet->GetData().traits.onHitAnything.explode) {
-			effectManager_->SpawnExplodeEffect({ bullet->GetCollider().center.x, 0.5f, bullet->GetCollider().center.y });
-		} else {
+		// 爆発のエフェクトは OnHitAnything の中で出す(ここでも出すと2回になる)
+		if (!bullet->GetData().traits.onHitAnything.explode) {
 			effectManager_->SpawnHitEffect({ bullet->GetCollider().center.x, 0.5f, bullet->GetCollider().center.y });
 		}
 

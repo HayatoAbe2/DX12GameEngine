@@ -37,6 +37,16 @@ public:
 	float GetCharge() { return charge_; }
 	bool CanChange() { return canChange_; }
 
+	// 銃口の長さ(モデルの前方向(+Z)の先端まで。武器の位置から、拡大前)
+	float GetMuzzleLength() const { return muzzleLength_; }
+	// 弾を出す位置を外から決める(プレイヤー用)。銃口の位置で、間に壁があれば壁の手前。
+	// blocked: 壁で手前にずらした(弾の半径ぶん前に出さない)。設定しなければ従来どおり pos から計算する
+	void SetMuzzle(const Vector3& muzzle, bool blocked) {
+		muzzle_ = muzzle;
+		isMuzzleBlocked_ = blocked;
+		hasMuzzle_ = true;
+	}
+
 private:
 	// 弾の発射
 	float Fire(const Vector3& pos, const Vector2& dir, BulletManager* bulletManager, Character* from);
@@ -53,8 +63,16 @@ private:
 
 	bool canChange_ = true;
 
+	// 銃口
+	float muzzleLength_ = 0.5f;
+	Vector3 muzzle_{};
+	bool isMuzzleBlocked_ = false;
+	bool hasMuzzle_ = false;
+	// 弾の中心(銃口から弾の半径ぶん前。壁で手前にずらしたときはそのまま)
+	Vector2 ShootPosition(const Vector3& pos, const Vector2& dir, float bulletRadius) const;
+
 	// チャージショット用パーティクル
 	std::unique_ptr<ChargeEffect> chargeEffect_;
-	float chargeRatio_ = 2.0f;
+	float chargeRatio_ = 1.0f;
 };
 

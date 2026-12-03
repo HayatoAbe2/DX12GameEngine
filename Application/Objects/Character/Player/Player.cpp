@@ -222,6 +222,11 @@ void Player::Update(Camera* camera, BulletManager* bulletManager, EnemyManager* 
 		}
 
 		if (weapon_) {
+			// 武器のトランスフォームと銃口(弾・溜めエフェクトの位置)。武器の更新より先に決める
+			weaponTransform_ = transform_;
+			weaponTransform_.translate += {std::sin(transform_.rotate.y), 0.5f, std::cos(transform_.rotate.y)}; // 前方に配置
+			UpdateMuzzle(weapon_.get());
+			if (subWeapon_) { UpdateMuzzle(subWeapon_.get()); }
 
 			bool isFiring = input.mouse.IsPress(MouseButton::Left) || input.gamepad.GetRTrigger() > kTriggerThreshold;
 			weapon_->Update(transform_.translate, attackDirection_, bulletManager, this, isFiring);
@@ -234,10 +239,6 @@ void Player::Update(Camera* camera, BulletManager* bulletManager, EnemyManager* 
 					weapon_.swap(subWeapon_);
 				}
 			}
-
-			// 武器のトランスフォーム
-			weaponTransform_ = transform_;
-			weaponTransform_.translate += {std::sin(transform_.rotate.y), 0.5f, std::cos(transform_.rotate.y)}; // 前方に配置
 
 			if (!shootCooldownTimer_.IsActive()) {
 				// 射撃
@@ -296,6 +297,10 @@ void Player::Update(Camera* camera, BulletManager* bulletManager, EnemyManager* 
 		}
 		float danger = std::clamp((kHitboxFarDistance - nearest) / (kHitboxFarDistance - kHitboxNearDistance), 0.0f, 1.0f);
 		float target = kHitboxMinAlpha + (1.0f - kHitboxMinAlpha) * danger;
+		// 戦闘中(敵がいる間)は、弾が遠くても一定の濃さを保つ
+		if (enemyManager && !enemyManager->GetEnemies().empty()) {
+			target = (std::max)(target, kHitboxCombatAlpha);
+		}
 		hitboxAlpha_ += (target - hitboxAlpha_) * (std::min)(1.0f, ctx.GetDeltatime() * 10.0f);
 	}
 
@@ -631,6 +636,34 @@ Vector2 Player::ApplyAutoAim(const Vector2& aimDirection, MapCheck* mapCheck, En
 	}
 	targetId_ = nullptr;
 	return aimDirection;
+}
+
+void Player::UpdateMuzzle(Weapon* weapon) {
+	if (!weapon) { return; }
+
+	// 銃口: 武器の位置から、向いている方向へモデルの先端まで
+	const Vector2 forward = { std::sin(weaponTransform_.rotate.y), std::cos(weaponTransform_.rotate.y) };
+	const float length = weapon->GetMuzzleLength() * weaponTransform_.scale.z;
+	Vector3 muzzle = weaponTransform_.translate + Vector3{ forward.x, 0.0f, forward.y } * length;
+
+	// プレイヤーの中心から銃口までの間に壁があれば、壁の手前に出す(壁の向こうに弾を出さない)
+	bool blocked = false;
+	if (mapCheck_) {
+		const Vector2 start = ToXZ(transform_.translate);
+		const Vector2 end = ToXZ(muzzle);
+		const float t = mapCheck_->LineHitWall(start, end);
+		if (t <= 1.0f) {
+			const Vector2 toMuzzle = end - start;
+			const float distance = Length(toMuzzle);
+			// 壁の少し手前(弾はそこからすぐ壁に当たる)
+			const float safe = (std::max)(distance * t - kMuzzleWallMargin, 0.0f);
+			const Vector2 pos = distance > 0.0001f ? start + toMuzzle / distance * safe : start;
+			muzzle.x = pos.x;
+			muzzle.z = pos.y;
+			blocked = true;
+		}
+	}
+	weapon->SetMuzzle(muzzle, blocked);
 }
 
 void Player::Trigger(BulletManager* bulletManager, Camera* camera) {

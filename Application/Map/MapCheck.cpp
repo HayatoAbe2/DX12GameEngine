@@ -317,13 +317,18 @@ bool MapCheck::IsGoal(const Vector2& pos, float radius, bool canGoal) {
 }
 
 bool MapCheck::EnemyCanSeePlayer(const Vector3& enemyPos, const Vector3& playerPos) {
-	if (map_.empty() || map_[0].empty()) { return true; }
+	return LineHitWall(ToXZ(enemyPos), ToXZ(playerPos)) > 1.0f;
+}
 
-	// XZ平面上の線分(t=0 が enemyPos、t=1 が playerPos)と、遮るタイルの四角が交わるか調べる
-	const float ox = enemyPos.x;
-	const float oz = enemyPos.z;
-	const float dx = playerPos.x - enemyPos.x;
-	const float dz = playerPos.z - enemyPos.z;
+float MapCheck::LineHitWall(const Vector2& start, const Vector2& end) const {
+	constexpr float kNoHit = 2.0f;
+	if (map_.empty() || map_[0].empty()) { return kNoHit; }
+
+	// XZ平面上の線分(t=0 が start、t=1 が end)と、遮るタイルの四角が交わるか調べる
+	const float ox = start.x;
+	const float oz = start.y;
+	const float dx = end.x - start.x;
+	const float dz = end.y - start.y;
 
 	const int mapH = static_cast<int>(map_.size());
 	const int mapW = static_cast<int>(map_[0].size());
@@ -349,6 +354,7 @@ bool MapCheck::EnemyCanSeePlayer(const Vector3& enemyPos, const Vector3& playerP
 		return tEnter <= tExit;
 		};
 
+	float nearest = kNoHit;
 	for (int y = minY; y <= maxY; ++y) {
 		for (int x = minX; x <= maxX; ++x) {
 			// 視線を遮るのは壁と、戦闘中のバリアだけ(床・穴・ゴールは見通せる)
@@ -364,11 +370,11 @@ bool MapCheck::EnemyCanSeePlayer(const Vector3& enemyPos, const Vector3& playerP
 			float tExit = 1.0f;
 			if (clipAxis(ox, dx, centerX - half, centerX + half, tEnter, tExit) &&
 				clipAxis(oz, dz, centerZ - half, centerZ + half, tEnter, tExit)) {
-				return false;
+				nearest = (std::min)(nearest, tEnter);
 			}
 		}
 	}
-	return true;
+	return nearest;
 }
 
 bool MapCheck::FindPath(const Vector2& start, const Vector2& goal, float radius, bool canFly, std::vector<Vector2>& outPath) const {

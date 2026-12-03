@@ -40,6 +40,9 @@ public:
 
 	void Move();
 	void Trigger(BulletManager* bulletManager, Camera* camera);
+	// 武器の銃口の位置を決める(壁の向こうに出ないようにする)
+	void UpdateMuzzle(Weapon* weapon);
+	static constexpr float kMuzzleWallMargin = 0.1f; // 壁で止めるとき、壁からどれだけ手前に出すか
 
 	// 状態
 	void OnStunEnd() override;
@@ -142,6 +145,7 @@ private:
 	// 当たり判定表示の濃さ(敵の弾が近いほど濃くする)
 	float hitboxAlpha_ = 0.0f;
 	static constexpr float kHitboxMinAlpha = 0.15f;		// 敵の弾が遠いとき
+	static constexpr float kHitboxCombatAlpha = 0.6f;	// 戦闘中(敵がいる間)の最低の濃さ
 	static constexpr float kHitboxNearDistance = 2.5f;	// これより近いと最も濃い
 	static constexpr float kHitboxFarDistance = 7.0f;	// これより遠いと最も薄い
 

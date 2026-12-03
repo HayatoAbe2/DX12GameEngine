@@ -119,7 +119,7 @@ void EffectManager::SpawnAppearEffect(const Vector3& pos, float radius, float du
 	appear_.push_back(std::make_unique<AppearEffect>(Vector3{ pos.x, 0.0f, pos.z }, size, duration, kAppearColor));
 }
 
-void EffectManager::SpawnExplodeBurst(const Vector3& pos) {
+void EffectManager::SpawnExplodeBurst(const Vector3& pos, float scale) {
 	auto& ctx = GameContext::GetInstance();
 	const float pi2 = std::numbers::pi_v<float> * 2.0f;
 	auto burst = std::make_unique<ParticleBurst>(96, 64);
@@ -127,7 +127,8 @@ void EffectManager::SpawnExplodeBurst(const Vector3& pos) {
 	// 光
 	{
 		ParticleEmitParam p;
-		p.transform = { Vector3{ 7.0f, 7.0f, 7.0f }, {}, pos };
+		const float s = 7.0f * scale;
+		p.transform = { Vector3{ s, s, s }, {}, pos };
 		p.color = MixWhite(kExplodeColor, 0.6f);
 		p.lifeTime = 7;
 		p.endScale = 1.5f;
@@ -139,7 +140,7 @@ void EffectManager::SpawnExplodeBurst(const Vector3& pos) {
 		float angle = pi2 * float(i) / float(ringCount);
 		ParticleEmitParam p;
 		p.transform = { Vector3{ 0.8f, 0.8f, 0.8f }, {}, Vector3{ pos.x, 0.3f, pos.z } };
-		p.velocity = Vector3{ std::cos(angle) * 16.0f, 0.0f, std::sin(angle) * 16.0f } * kFrameTime;
+		p.velocity = Vector3{ std::cos(angle) * 16.0f, 0.0f, std::sin(angle) * 16.0f } * (kFrameTime * scale);
 		p.drag = 0.86f;
 		p.color = MixWhite(kExplodeColor, 0.4f);
 		p.lifeTime = 18;
@@ -149,7 +150,7 @@ void EffectManager::SpawnExplodeBurst(const Vector3& pos) {
 	// 火花(上に飛んで落ちる)
 	for (int i = 0; i < 26; ++i) {
 		float angle = ctx.RandomFloat(0.0f, pi2);
-		float speed = ctx.RandomFloat(5.0f, 13.0f);
+		float speed = ctx.RandomFloat(5.0f, 13.0f) * scale;
 		ParticleEmitParam p;
 		float s = ctx.RandomFloat(0.2f, 0.45f);
 		p.transform = { Vector3{ s, s, s }, {}, pos };
@@ -164,7 +165,7 @@ void EffectManager::SpawnExplodeBurst(const Vector3& pos) {
 	// 残り火(ゆっくり昇る)
 	for (int i = 0; i < 10; ++i) {
 		float angle = ctx.RandomFloat(0.0f, pi2);
-		float dist = ctx.RandomFloat(0.0f, 1.5f);
+		float dist = ctx.RandomFloat(0.0f, 1.5f) * scale;
 		ParticleEmitParam p;
 		float s = ctx.RandomFloat(0.12f, 0.25f);
 		p.transform = { Vector3{ s, s, s }, {}, pos + Vector3{ std::cos(angle) * dist, 0.0f, std::sin(angle) * dist } };
@@ -291,10 +292,12 @@ void EffectManager::SpawnHitEffect(const Vector3& pos) {
 	hitSpark_.push_back(std::move(spark));
 }
 
-void EffectManager::SpawnExplodeEffect(const Vector3 pos) {
-	auto explode = std::make_unique<ExplodeEffect>(pos, Vector4{ 1,1,1,1 }, 3.0f);
+void EffectManager::SpawnExplodeEffect(const Vector3 pos, float radius) {
+	// ドームのモデルは半径1なので、最大の大きさ = 爆発の半径
+	auto explode = std::make_unique<ExplodeEffect>(pos, Vector4{ 1,1,1,1 }, radius);
 	explode_.push_back(std::move(explode));
 
 	// 火花と衝撃の輪
-	SpawnExplodeBurst(pos);
+	// 小さすぎる・大きすぎる爆発でも見えるように、演出の倍率は範囲を決めておく
+	SpawnExplodeBurst(pos, std::clamp(radius / kExplodeBaseRadius, 0.4f, 2.0f));
 }

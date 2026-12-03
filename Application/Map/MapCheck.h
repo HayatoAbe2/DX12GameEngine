@@ -30,6 +30,8 @@ public:
 	bool IsGoal(const Vector2& pos, float radius, bool canGoal);
 	// 敵からの視認
 	bool EnemyCanSeePlayer(const Vector3& enemyPos, const Vector3& playerPos);
+	// start から end への線分が、壁(戦闘中はバリアも)に最初に入る位置の割合(0〜1)。当たらなければ 1 より大きい値
+	float LineHitWall(const Vector2& start, const Vector2& end) const;
 
 	// start から goal まで、壁(戦闘中はバリアも)と、飛行しないなら穴を避けた経路を探す(A*)
 	// outPath には start の次の点から goal までの点(ワールドXZ)が入る。見つからなければ false

@@ -1,6 +1,8 @@
 #include "Weapon.h"
 #include "Objects/Character/Enemy/Enemy.h"
 #include "Objects/Character/Player/Player.h"
+#include <algorithm>
+#include <cfloat>
 
 Weapon::Weapon(const WeaponData& data, std::unique_ptr<Model> model, std::unique_ptr<Model> shadowModel) {
 	data_ = data;
@@ -10,6 +12,26 @@ Weapon::Weapon(const WeaponData& data, std::unique_ptr<Model> model, std::unique
 
 	model_ = std::move(model);
 	shadowModel_ = std::move(shadowModel);
+
+	// 銃口の長さ: モデルの前方向(+Z)のいちばん先
+	if (model_ && model_->GetData()) {
+		float tip = -FLT_MAX;
+		for (const auto& mesh : model_->GetData()->meshes) {
+			for (const auto& sub : mesh.subMeshes) {
+				for (const auto& v : sub.vertices_) { tip = (std::max)(tip, v.position.z); }
+			}
+		}
+		if (tip > 0.0f) { muzzleLength_ = tip; }
+	}
+}
+
+Vector2 Weapon::ShootPosition(const Vector3& pos, const Vector2& dir, float bulletRadius) const {
+	if (hasMuzzle_) {
+		// プレイヤー: 銃口から(壁で手前にずらしたときは、そこから動かさない)
+		return ToXZ(muzzle_) + (isMuzzleBlocked_ ? Vector2{ 0.0f,0.0f } : dir * bulletRadius);
+	}
+	// 敵など: 従来どおり
+	return ToXZ(pos) + dir * (model_->GetTransform().scale.x + bulletRadius);
 }
 
 float Weapon::Trigger(const Vector3& pos, const Vector2& dir, BulletManager* bulletManager, Character* from) {
@@ -68,9 +90,13 @@ void Weapon::Update(const Vector3& pos, const Vector2& dir, BulletManager* bulle
 		}
 
 		if (chargeEffect_) {
+			// 発射される弾と同じ大きさ・位置に出す
+			// 位置は溜める前の弾の大きさで決める(大きくなっても中心が前にずれないように)
 			float rate = data_.traits.charge->currentTime / data_.traits.charge->time;
-			Vector2 shootPos = ToXZ(pos) + dir * (model_->GetTransform().scale.x) + Vector2{ data_.bullet.radius, data_.bullet.radius };
-			chargeEffect_->Update(shootPos, rate * chargeRatio_);
+			float radius = data_.bullet.radius + rate * chargeRatio_;
+			Vector2 center = ShootPosition(pos, dir, data_.bullet.radius);
+			float height = hasMuzzle_ ? muzzle_.y : 0.5f;
+			chargeEffect_->Update({ center.x, height, center.y }, radius, rate);
 		}
 	}
 
@@ -107,7 +133,8 @@ float Weapon::Fire(const Vector3& pos, const Vector2& dir, BulletManager* bullet
 		}
 	}
 
-	Vector2 shootPos = ToXZ(pos) + dir * (model_->GetTransform().scale.x + data_.bullet.radius);
+	// 位置は溜める前の弾の大きさで決める(溜めエフェクトと同じ中心。溜めても前にずれない)
+	Vector2 shootPos = ShootPosition(pos, dir, data_.bullet.radius);
 
 	// 複数弾
 	if (data_.traits.multiShot && data_.traits.multiShot->count > 1) {

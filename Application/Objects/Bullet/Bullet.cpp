@@ -315,7 +315,7 @@ void Bullet::OnHitWall(EffectManager* effectManager, DamageAreaManager* damageAr
 
 void Bullet::OnHitAnything(EffectManager* effectManager, DamageAreaManager* damageAreaManager) {
 	if (data_.traits.onHitAnything.explode) {
-		effectManager->SpawnExplodeEffect({ collider_.center.x, 0.5f, collider_.center.y });
+		effectManager->SpawnExplodeEffect({ collider_.center.x, 0.5f, collider_.center.y }, data_.traits.onHitAnything.explode->radius);
 
 		DamageAreaParam param;
 		param.damage = data_.traits.onHitAnything.explode->damage;

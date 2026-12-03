@@ -20,7 +20,8 @@ public:
 	void Draw(Camera*camera);
 
 	void SpawnHitEffect(const Vector3& pos);
-	void SpawnExplodeEffect(const Vector3 pos);
+	// radius: 爆発の範囲(ダメージの半径)。見た目の大きさをこれに合わせる
+	void SpawnExplodeEffect(const Vector3 pos, float radius);
 	void SpawnChargeEffect(const Vector3 pos, const float radius);
 	// 敵の撃破(pos: 足元 radius: 敵の半径)
 	void SpawnDeathEffect(const Vector3& pos, float radius);
@@ -40,7 +41,9 @@ public:
 	static constexpr Vector4 kMoneyColor = { 1.0f, 0.85f, 0.3f, 1.0f };		// お金(金)
 private:
 	// 爆発の火花と衝撃の輪
-	void SpawnExplodeBurst(const Vector3& pos);
+	// scale: 基準(半径 kExplodeBaseRadius)に対する大きさ
+	void SpawnExplodeBurst(const Vector3& pos, float scale);
+	static constexpr float kExplodeBaseRadius = 3.0f; // 演出の数値を決めたときの爆発の半径
 
 	std::vector<std::unique_ptr<ParticleBurst>> bursts_;
 	std::vector<std::unique_ptr<AppearEffect>> appear_;
