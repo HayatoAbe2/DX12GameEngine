@@ -101,12 +101,14 @@ private:
 	// ターゲット半径
 	static constexpr float kAutoAimRange = 30.0f;
 
-	// スタン時間
-	float stunTime_ = 0.6f;
+	// 被弾時のスタン時間(動けない時間)
+	float stunTime_ = 0.25f;
+	// 被弾時、スタンが終わってからの無敵時間(動けるが、ダメージを受けない)
+	float invincibleTimeAfterStun_ = 0.75f;
 
 	Vector3 landPos_{};
 	Timer hitColorTimer_;
-	float invincibleTimeOnHit_ = 1.0f;
+	float invincibleTimeOnHit_ = 1.0f; // 落下から戻ったときの無敵時間
 	float invincibleTimeOnDodge_ = 0.32f; // 回避の時間(PlayerDodge::kDuration)に合わせる
 
 	// モデル

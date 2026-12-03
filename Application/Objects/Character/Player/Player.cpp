@@ -446,7 +446,8 @@ void Player::Hit(float damage, const Vector2& from) {
 
 		if (damage > 0) {
 			hp_ -= damage;
-			invincibleTimer_.Start(invincibleTimeOnHit_);
+			// 無敵時間 = スタン + スタン後の無敵
+			invincibleTimer_.Start(stunTime_ + invincibleTimeAfterStun_);
 
 			// 受けたダメージを表示
 			DamagePopupUI::Spawn(transform_.translate, damage, DamagePopupUI::Kind::Taken);
