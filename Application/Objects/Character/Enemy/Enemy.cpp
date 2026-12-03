@@ -1,5 +1,6 @@
 #include "Enemy.h"
 #include "RunRandom/RunRandom.h"
+#include "UI/UISettings.h"
 #include "Map/MapCheck.h"
 #include "EnemyStatus.h"
 #include "Objects/Character/Player/Player.h"
@@ -231,7 +232,7 @@ void Enemy::Draw() {
 	render.DrawModel(model_.get());
 
 	// 当たり判定表示(体当たりしてくる敵だけ)
-	if (status_.traits.contactDamage && appierTimer_.GetState() != TimerState::Running) {
+	if (status_.traits.contactDamage && appierTimer_.GetState() != TimerState::Running && UISettings::ShowMarkers()) {
 		hitboxDisplay_->Update(radius_, ToXZ(transform_.translate));
 		hitboxDisplay_->Draw();
 	}

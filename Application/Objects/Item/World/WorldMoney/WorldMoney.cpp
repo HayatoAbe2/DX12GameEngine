@@ -1,4 +1,7 @@
 #include "WorldMoney.h"
+#include <algorithm>
+#include <cmath>
+#include <numbers>
 
 WorldMoney::WorldMoney(Vector3 pos, int amount) :
 	WorldItem(pos, Rarity::None) {
@@ -6,6 +9,9 @@ WorldMoney::WorldMoney(Vector3 pos, int amount) :
 	money_ = amount;
 	canInteract_ = false;
 	canAutoGet_ = true;
+	// 敵を倒したらすぐ(少し跳ねてから)吸い寄せる
+	attractAnytime_ = true;
+	attractDelay_ = kHopTime;
 
 	// コインのモデルはここで生成
 	auto& ctx = GameContext::GetInstance();
@@ -21,7 +27,14 @@ WorldMoney::WorldMoney(Vector3 pos, int amount) :
 }
 
 void WorldMoney::Update() {
-	model_->SetTranslate({ position_.x, 0.5f, position_.y });
+	// 出現直後は小さく跳ねる(その間は吸い寄せない)
+	float height = 0.5f;
+	if (attractDelay_ > 0.0f) {
+		attractDelay_ -= GameContext::GetInstance().GetDeltatime();
+		float t = 1.0f - (std::max)(attractDelay_, 0.0f) / kHopTime; // 0→1
+		height += std::sin(t * std::numbers::pi_v<float>) * kHopHeight;
+	}
+	model_->SetTranslate({ position_.x, height, position_.y });
 	model_->SetRotate(model_->GetTransform().rotate + Vector3(0, 0.05f, 0));
 }
 

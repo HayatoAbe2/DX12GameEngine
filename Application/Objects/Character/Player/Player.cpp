@@ -1,5 +1,6 @@
 #include "Player.h"
 #include "RunLogger/RunLogger.h"
+#include "UI/UISettings.h"
 #include <limits>
 #include "Objects/Character/Player/PlayerActionState/Dodge/PlayerDodge.h"
 #include "Objects/Bullet/BulletManager.h"
@@ -348,7 +349,7 @@ void Player::Draw(Camera* camera) {
 		render.DrawModel(weapon_->GetModel());
 
 		// クールダウン表示
-		if (shootCooldownTimer_.IsActive()) {
+		if (shootCooldownTimer_.IsActive() && UISettings::ShowUI()) {
 			render.DrawSprite(shootCooldownSprite_.get());
 		}
 	}
@@ -360,10 +361,12 @@ void Player::Draw(Camera* camera) {
 	// 当たり判定表示(敵の弾が近いときだけ濃く)
 	hitboxDisplay_->SetAlpha(hitboxAlpha_);
 	hitboxDisplay_->Update(radius_, ToXZ(transform_.translate));
-	hitboxDisplay_->Draw();
+	if (UISettings::ShowMarkers()) {
+		hitboxDisplay_->Draw();
+	}
 
 	// ターゲット中の敵の足元
-	if (!IsDead()) {
+	if (!IsDead() && UISettings::ShowMarkers()) {
 		targetMarker_->Draw();
 	}
 

@@ -1,5 +1,6 @@
 #include "WorldItem.h"
 #include "GameCommon.h"
+#include "UI/UISettings.h"
 
 WorldItem::WorldItem(Vector3 pos, Rarity rarity, bool isForSale) {
 	position_ = ToXZ(pos);
@@ -67,7 +68,8 @@ void WorldItem::Update() {
 }
 
 void WorldItem::Draw() {
-	if (isForSale_) {
+	// 値段(UIを消しているときは出さない)
+	if (isForSale_ && UISettings::ShowUI()) {
 		auto& ctx = GameContext::GetInstance();
 		auto& render = ctx.Render();
 		auto camera = render.GetCamera();

@@ -1,5 +1,6 @@
 #include "ItemManager.h"
 #include "RunRandom/RunRandom.h"
+#include "UI/UISettings.h"
 #include "Objects/Character/Player/Player.h"
 #include "Objects/Weapon/WeaponManager/WeaponManager.h"
 #include "Objects/Weapon/Weapon.h"
@@ -65,7 +66,8 @@ void ItemManager::Update(Player* player, RoomState roomState) {
 	for (auto& i : items_) {
 		i->Update();
 		// 自動取得アイテムの移動
-		if (i->CanAutoGet() && roomState == RoomState::Cleared) {
+		// (お金は戦闘中でも、出現の演出が終わったら吸い寄せる)
+		if (i->CanAutoGet() && (roomState == RoomState::Cleared || i->CanAttractAnytime())) {
 			i->MoveToPlayer(ToXZ(player->GetTransform().translate));
 		}
 	}
@@ -126,8 +128,8 @@ void ItemManager::Draw() {
 		c->Draw();
 	}
 	
-	// インタラクト可能状態の表示
-	if (interactive_) {
+	// インタラクト可能状態の表示(UIを消しているときは出さない)
+	if (interactive_ && UISettings::ShowUI()) {
 		// アイテム説明
 		if (WorldPassive* passive = dynamic_cast<WorldPassive*>(interactive_)) {
 			passive->DrawDescription();

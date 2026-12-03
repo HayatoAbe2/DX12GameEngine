@@ -663,6 +663,7 @@
     <ClInclude Include="Application\Effect\TargetMarker\TargetMarker.h" />
     <ClInclude Include="Application\RunRandom\RunRandom.h" />
     <ClInclude Include="Application\RunLogger\RunLogger.h" />
+    <ClInclude Include="Application\UI\UISettings.h" />
     <ClInclude Include="Application\Effect\Ambient\AmbientParticles.h" />
     <ClInclude Include="Editor\EditHistory.h" />
     <ClInclude Include="Editor\EditorFile.h" />

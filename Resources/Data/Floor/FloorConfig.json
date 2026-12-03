@@ -1,0 +1,120 @@
+{
+    "goalDepth": 11,
+    "fixedRooms": [
+        {
+            "depth": 1,
+            "type": "Combat"
+        },
+        {
+            "depth": 5,
+            "type": "Shop"
+        },
+        {
+            "depth": 10,
+            "type": "Boss"
+        }
+    ],
+    "roomRates": {
+        "Combat": {
+            "weight": 81.0,
+            "repeatMultiplier": 1.0,
+            "minDepth": 1
+        },
+        "Elite": {
+            "weight": 9.0,
+            "repeatMultiplier": 0.3,
+            "minDepth": 4
+        },
+        "Shop": {
+            "weight": 10.0,
+            "repeatMultiplier": 0.35,
+            "minDepth": 3
+        },
+        "Event": {
+            "weight": 0.0,
+            "repeatMultiplier": 0.7,
+            "minDepth": 3
+        }
+    },
+    "rewards": {
+        "Combat": {
+            "kind": {
+                "Money": 40.0,
+                "Weapon": 40.0,
+                "Passive": 20.0
+            },
+            "rarity": {
+                "Common": 70.0,
+                "Rare": 25.0,
+                "Epic": 5.0,
+                "Legendary": 0.0
+            },
+            "moneyAmount": 30
+        },
+        "Elite": {
+            "kind": {
+                "Money": 20.0,
+                "Weapon": 40.0,
+                "Passive": 40.0
+            },
+            "rarity": {
+                "Common": 10.0,
+                "Rare": 50.0,
+                "Epic": 30.0,
+                "Legendary": 10.0
+            },
+            "moneyAmount": 70
+        },
+        "Boss": {
+            "kind": {
+                "Money": 0.0,
+                "Weapon": 0.0,
+                "Passive": 1.0
+            },
+            "rarity": {
+                "Common": 0.0,
+                "Rare": 0.0,
+                "Epic": 0.0,
+                "Legendary": 0.0
+            },
+            "moneyAmount": 30
+        }
+    },
+    "difficulties": [
+        {
+            "level": 1,
+            "weight": 10.0,
+            "enemyCountRate": 0.6,
+            "damageRate": 0.8,
+            "hpRate": 0.5
+        },
+        {
+            "level": 2,
+            "weight": 20.0,
+            "enemyCountRate": 0.8,
+            "damageRate": 0.9,
+            "hpRate": 0.75
+        },
+        {
+            "level": 3,
+            "weight": 40.0,
+            "enemyCountRate": 1.0,
+            "damageRate": 1.0,
+            "hpRate": 1.0
+        },
+        {
+            "level": 4,
+            "weight": 20.0,
+            "enemyCountRate": 1.2,
+            "damageRate": 1.1,
+            "hpRate": 1.25
+        },
+        {
+            "level": 5,
+            "weight": 10.0,
+            "enemyCountRate": 1.4,
+            "damageRate": 1.25,
+            "hpRate": 1.5
+        }
+    ]
+}

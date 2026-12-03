@@ -23,6 +23,8 @@ public:
 	Vector2 GetPosition() { return position_; }
 	bool CanInteract() { return canInteract_; }
 	bool CanAutoGet() { return canAutoGet_; }
+	// 部屋のクリアを待たずにプレイヤーへ吸い寄せるか(出現の演出が終わってから)
+	bool CanAttractAnytime() const { return attractAnytime_ && attractDelay_ <= 0.0f; }
 
 	bool IsDead() { return isDead_; }
 	void Erase();
@@ -43,6 +45,10 @@ protected:
 
 	// 触れたら自動取得
 	bool canAutoGet_ = false;
+	// 戦闘中でも吸い寄せる(お金など)
+	bool attractAnytime_ = false;
+	// 吸い寄せ始めるまでの時間(秒)
+	float attractDelay_ = 0.0f;
 
 	// 売り物フラグ
 	bool isForSale_ = false;

@@ -3,6 +3,7 @@
 #include "Effect/HitStop/HitStop.h"
 #include "RunStats/RunStats.h"
 #include "RunRandom/RunRandom.h"
+#include "UI/UISettings.h"
 #include "UI/Icons/MenuInput.h"
 #include "Map/FloorSetting.h"
 #include "Data/RoomPlanSerializer.h"
@@ -166,6 +167,11 @@ void GameScene::Update() {
 	auto& input = ctx.Input();
 	auto& audio = ctx.Audio();
 	auto& scene = ctx.Scene();
+
+	// UIの表示切り替え(動画撮影用)
+	if (input.keyboard.IsTrigger(DIK_F1)) {
+		UISettings::Cycle();
+	}
 
 	// フロアエディタからの作り直し
 	if (regenerateFloorRequested_ && phase_ == Phase::GAME) {
@@ -382,7 +388,7 @@ void GameScene::Draw() {
 	}
 
 	// ui(ポーズ中・リザルト中は出さない)
-	if (!enableEditMode_ && phase_ == Phase::GAME && !isPause_) {
+	if (!enableEditMode_ && phase_ == Phase::GAME && !isPause_ && UISettings::ShowUI()) {
 		uiDrawer_->Draw();
 	}
 
@@ -546,6 +552,15 @@ void GameScene::SpawnForDebug() {
 			ImGui::SameLine();
 			if (ImGui::SmallButton("解除")) { random.ClearNextSeed(); }
 		}
+
+		// 表示(動画撮影用)
+		ImGui::SeparatorText("表示(F1で切り替え)");
+		int mode = int(UISettings::CurrentMode());
+		for (int i = 0; i < int(UISettings::Mode::Count); ++i) {
+			if (i > 0) { ImGui::SameLine(); }
+			ImGui::RadioButton(UISettings::ModeName(UISettings::Mode(i)), &mode, i);
+		}
+		UISettings::CurrentMode() = UISettings::Mode(mode);
 
 		// プレイログ
 		ImGui::SeparatorText("プレイログ");
