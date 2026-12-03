@@ -66,7 +66,7 @@ RoomPlan RandomSettings::PlanRoom(RoomType type, int depth, const FloorConfig& c
 	RoomPlan plan;
 	plan.planned = true;
 
-	// 戦闘のない部屋(ショップ・ゴールなど)は空の予定
+	// 戦闘のない部屋(ショップなど)は空の予定
 	if (type != RoomType::Combat && type != RoomType::Elite && type != RoomType::Boss) {
 		return plan;
 	}

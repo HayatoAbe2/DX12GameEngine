@@ -10,8 +10,8 @@
 // フロア設定ファイル(FloorEditorが編集)
 constexpr const char* kFloorConfigPath = "Resources/Data/Floor/FloorConfig.json";
 
-// ゴールまでの移動回数の上限
-constexpr int kMaxGoalDepth = 20;
+// ボス部屋(最後の部屋)の階層の上限
+constexpr int kMaxBossDepth = 20;
 
 // 階層で種類を固定する部屋(ボスや確定ショップなど)
 struct FixedRoom {
@@ -57,14 +57,13 @@ struct DifficultyLevel {
 /// フロアの構成と確率の設定。生成・抽選のロジックもここに置く(乱数は呼び出し側から渡す)
 /// </summary>
 struct FloorConfig {
-	// ゴールまでの移動回数(この階層の部屋がゴール)
-	int goalDepth = 10;
+	// ボス部屋の階層(この階層の部屋がボスで、フロアの最後の部屋。倒して出口に入るとクリア)
+	int bossDepth = 10;
 
-	// 階層で種類を固定する部屋(既定値は、FloorGenerator の従来の挙動と同じ)
+	// 階層で種類を固定する部屋(ボスは bossDepth で決まるので入れない)
 	std::vector<FixedRoom> fixedRooms = {
 		{ 1, RoomType::Combat },
 		{ 5, RoomType::Shop },
-		{ 9, RoomType::Boss },
 	};
 
 	// 部屋タイプの確率
@@ -103,7 +102,7 @@ struct FloorConfig {
 	// depth: これから決める部屋の階層 / parent: 直前の部屋のタイプ
 	std::vector<float> RoomTypeProbabilities(int depth, RoomType parent) const;
 
-	// 階層 depth の部屋のタイプを決める。ゴール → 固定 → ランダムの順。roll は 0以上1未満
+	// 階層 depth の部屋のタイプを決める。ボス(最後の部屋) → 固定 → ランダムの順。roll は 0以上1未満
 	RoomType RoomTypeAt(int depth, RoomType parent, float roll) const;
 
 	// 報酬を決める。rollKind: 種類用 / rollRarity: レアリティ用(どちらも 0以上1未満)

@@ -3,7 +3,11 @@
 #include "Objects/Item/Passive/Passive.h"
 #include "Controller.h"
 
-PassiveUI::PassiveUI(Player* player) : player_(player) {}
+PassiveUI::PassiveUI(Player* player) : player_(player) {
+	dpadIcon_ = GameContext::GetInstance().Asset().LoadSprite("Resources/Images/Control/XboxController.png");
+	dpadIcon_->SetPivot({ 0.5f,0.5f });
+	dpadIcon_->SetSize(kDpadIconSize);
+}
 
 void PassiveUI::Draw() {
 	auto& ctx = GameContext::GetInstance();
@@ -35,6 +39,19 @@ void PassiveUI::Draw() {
 		}
 
 		select_ = std::clamp(select_, 0, int(equip.size()) - 1);
+
+		// 十字キー左右のアイコン(押している方向を赤くする)
+		if (input.gamepad.IsPress(XINPUT_GAMEPAD_DPAD_LEFT)) {
+			dpadIcon_->SetTextureRect(64 * 0, 64 * 5, 64, 64);
+		} else if (input.gamepad.IsPress(XINPUT_GAMEPAD_DPAD_RIGHT)) {
+			dpadIcon_->SetTextureRect(64 * 3, 64 * 5, 64, 64);
+		} else {
+			dpadIcon_->SetTextureRect(64 * 8, 64 * 6, 64, 64);
+		}
+		dpadIcon_->SetSize(kDpadIconSize);
+		dpadIcon_->SetPosition(equip.back()->GetSprite()->GetPosition() + Vector2{ kDpadIconGap, 0.0f });
+		ctx.Render().DrawSprite(dpadIcon_.get());
+
 		if (isSelectShow_ && equip[select_]->HasDescription()) {
 			Vector2 pos = equip[select_]->GetSprite()->GetPosition();
 			equip[select_]->SetDescriptionPosition(pos + kDescriptionOffset);

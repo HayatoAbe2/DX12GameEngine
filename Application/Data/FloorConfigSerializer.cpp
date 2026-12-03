@@ -68,7 +68,12 @@ FloorConfig FromJson(const json& j) {
 	FloorConfig c{};
 	if (!j.is_object()) { return c; }
 
-	c.goalDepth = Get(j, "goalDepth", c.goalDepth);
+	if (j.contains("bossDepth")) {
+		c.bossDepth = Get(j, "bossDepth", c.bossDepth);
+	} else if (j.contains("goalDepth")) {
+		// 古い形式: ゴールの1つ前をボス(最後の部屋)にする
+		c.bossDepth = Get(j, "goalDepth", c.bossDepth + 1) - 1;
+	}
 
 	// 固定の部屋(ファイルに書かれていれば、既定の内容は置き換える)
 	const auto fixed = j.find("fixedRooms");
@@ -81,6 +86,8 @@ FloorConfig FromJson(const json& j) {
 			room.depth = Get(item, "depth", 1);
 			room.type = RoomType::Shop;
 			ParseRoomType(Get<std::string>(item, "type", ""), room.type);
+			// ボス・ゴールの固定は古い形式(ボスは bossDepth で決まる)。読み飛ばす
+			if (room.type == RoomType::Boss || room.type == RoomType::Goal) { continue; }
 			c.fixedRooms.push_back(room);
 		}
 	}
@@ -127,7 +134,7 @@ FloorConfig FromJson(const json& j) {
 
 ojson ToJson(const FloorConfig& c) {
 	ojson j = ojson::object();
-	j["goalDepth"] = c.goalDepth;
+	j["bossDepth"] = c.bossDepth;
 
 	std::vector<FixedRoom> fixed = c.fixedRooms;
 	std::stable_sort(fixed.begin(), fixed.end(), [](const FixedRoom& a, const FixedRoom& b) { return a.depth < b.depth; });
@@ -168,11 +175,11 @@ std::vector<DataIssue> Validate(const FloorConfig& c) {
 	auto error = [&](std::string m) { issues.push_back({ true, std::move(m) }); };
 	auto warn = [&](std::string m) { issues.push_back({ false, std::move(m) }); };
 
-	// ゴールまでの移動回数
-	if (c.goalDepth < 1) {
-		error("ゴールまでの移動回数は1以上にしてください");
-	} else if (c.goalDepth > kMaxGoalDepth) {
-		error("ゴールまでの移動回数は" + std::to_string(kMaxGoalDepth) + "以下にしてください");
+	// ボス部屋(最後の部屋)の階層
+	if (c.bossDepth < 1) {
+		error("ボス部屋の階層は1以上にしてください");
+	} else if (c.bossDepth > kMaxBossDepth) {
+		error("ボス部屋の階層は" + std::to_string(kMaxBossDepth) + "以下にしてください");
 	}
 
 	// 固定の部屋
@@ -180,11 +187,11 @@ std::vector<DataIssue> Validate(const FloorConfig& c) {
 		const FixedRoom& room = c.fixedRooms[i];
 		const std::string name = std::to_string(room.depth) + "階層の固定";
 
-		if (room.depth < 1 || room.depth >= c.goalDepth) {
-			error(name + ": 階層は 1 〜 " + std::to_string(max(c.goalDepth - 1, 1)) + " にしてください(ゴールの階層は移動回数で決まります)");
+		if (room.depth < 1 || room.depth >= c.bossDepth) {
+			error(name + ": 階層は 1 〜 " + std::to_string(max(c.bossDepth - 1, 1)) + " にしてください(最後の階層はボスです)");
 		}
-		if (room.type == RoomType::Start || room.type == RoomType::Goal) {
-			error(name + ": スタートとゴールは固定できません");
+		if (room.type == RoomType::Start || room.type == RoomType::Boss || room.type == RoomType::Goal) {
+			error(name + ": スタートとボスは固定できません(ボスはボス部屋の階層で決まります)");
 		}
 		for (size_t k = 0; k < i; ++k) {
 			if (c.fixedRooms[k].depth == room.depth) {

@@ -107,7 +107,7 @@ private:
 	Vector3 landPos_{};
 	Timer hitColorTimer_;
 	float invincibleTimeOnHit_ = 1.0f;
-	float invincibleTimeOnDodge_ = 0.25f;
+	float invincibleTimeOnDodge_ = 0.32f; // 回避の時間(PlayerDodge::kDuration)に合わせる
 
 	// モデル
 	std::unique_ptr<Model> model_;
@@ -177,7 +177,7 @@ private:
 	static constexpr int kAnimHit = 9;		// RecieveHit
 	static constexpr int kAnimDeath = 3;	// Death
 	static constexpr float kAnimBlendTime = 0.12f;	// 切り替えにかける時間(秒)
-	static constexpr float kRollPlayTime = 0.3f;	// 回避(0.25秒)に合わせた転がりの長さ
+	static constexpr float kRollPlayTime = 0.38f;	// 回避(0.32秒)に合わせた転がりの長さ
 	// モデルの大きさ・向き(モデルの高さ約2.9 → 以前の人型(約1.7)に合わせる)
 	static constexpr float kModelScale = 0.6f;
 	static constexpr float kModelRotateY = 0.0f;

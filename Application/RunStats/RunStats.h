@@ -29,5 +29,5 @@ public:
 	std::vector<RoomType> route;	// 通った部屋(順番)
 	int deepest = 0;				// 到達した深さ
 	int maxDepth = 0;				// フロアの最大の深さ
-	bool isCleared = false;			// ゴールまで行けた
+	bool isCleared = false;			// ボスを倒してクリアした
 };

@@ -102,17 +102,24 @@ void NextRoomUI::Update() {
 	for (size_t i = 0; i < connectors.size(); ++i) {
 		Marker& m = markers_[i];
 		const Room* room = connectors[i].connectedRoom;
-		const RoomPlan& plan = room->plan;
+		static const RoomPlan kNoPlan;
+		const RoomPlan& plan = room ? room->plan : kNoPlan;
 
 		// ---- アイコン ----
+		// つながる部屋がない = 最後の部屋(ボス)の出口。旗のアイコンで「クリア」と出す
 		std::string roomIconName;
 		Vector4 roomColor;
-		RoomIconOf(room->type, roomIconName, roomColor);
+		if (room) {
+			RoomIconOf(room->type, roomIconName, roomColor);
+		} else {
+			roomIconName = "flag_triangle";
+			roomColor = { 1,1,1,1 };
+		}
 		SetIcon(m.roomIcon, m.roomIconName, roomIconName);
 		m.roomIcon->SetColor(roomColor);
 
 		// 報酬の表示(ボス部屋は出さない)
-		m.hasReward = plan.planned && plan.reward.type != RewardType::None && room->type != RoomType::Boss;
+		m.hasReward = room && plan.planned && plan.reward.type != RewardType::None && room->type != RoomType::Boss;
 		if (m.hasReward) {
 			std::string rewardIconName = "item";
 			switch (plan.reward.type) {
@@ -126,9 +133,9 @@ void NextRoomUI::Update() {
 		}
 
 		// ---- 文字 ----
-		m.roomLabel = RoomTypeLabel(room->type);
+		m.roomLabel = room ? RoomTypeLabel(room->type) : "クリア";
 		m.rewardLabel = m.hasReward ? RewardLabelOf(plan.reward) : std::string();
-		m.difficulty = (room->type == RoomType::Combat && plan.planned) ? plan.difficulty : kNoDifficulty;
+		m.difficulty = (room && room->type == RoomType::Combat && plan.planned) ? plan.difficulty : kNoDifficulty;
 
 		// ---- 画面上の位置 ----
 		Vector2 worldPos = (connectors[i].collider.min + connectors[i].collider.max) / 2.0f;

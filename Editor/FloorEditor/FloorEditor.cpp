@@ -57,7 +57,7 @@ std::vector<DataIssue> FloorEditor::CollectIssues() const {
 	std::vector<DataIssue> issues = FloorConfigSerializer::Validate(config_);
 
 	// 使われる可能性のある部屋タイプの、部屋ファイルがあるか
-	std::set<int> used = { int(RoomType::Start), int(RoomType::Goal) };
+	std::set<int> used = { int(RoomType::Start), int(RoomType::Boss) };
 	for (const auto& fixed : config_.fixedRooms) { used.insert(int(fixed.type)); }
 	for (const auto& rate : config_.roomRates) {
 		if (rate.weight > 0.0f) { used.insert(int(rate.type)); }
@@ -75,7 +75,7 @@ std::vector<DataIssue> FloorEditor::CollectIssues() const {
 void FloorEditor::AddFixedRoom() {
 	// まだ固定されていない、いちばん小さい階層
 	int depth = 1;
-	for (int d = 1; d < config_.goalDepth; ++d) {
+	for (int d = 1; d < config_.bossDepth; ++d) {
 		if (!config_.FixedTypeAt(d)) { depth = d; break; }
 	}
 	config_.fixedRooms.push_back({ depth, RoomType::Shop });
@@ -85,11 +85,11 @@ void FloorEditor::AddFixedRoom() {
 
 namespace {
 
-// 固定できる種類(スタートとゴールは移動回数で決まるので除く)
-constexpr RoomType kFixedTypes[] = { RoomType::Combat, RoomType::Elite, RoomType::Boss, RoomType::Shop, RoomType::Event };
+// 固定できる種類(スタートと、最後の部屋のボスは除く)
+constexpr RoomType kFixedTypes[] = { RoomType::Combat, RoomType::Elite, RoomType::Shop, RoomType::Event };
 
 // 確率プレビューで選べる「直前の部屋」
-constexpr RoomType kParentTypes[] = { RoomType::Start, RoomType::Combat, RoomType::Elite, RoomType::Shop, RoomType::Event, RoomType::Boss };
+constexpr RoomType kParentTypes[] = { RoomType::Start, RoomType::Combat, RoomType::Elite, RoomType::Shop, RoomType::Event };
 
 const ImVec4 kErrorColor(1.0f, 0.4f, 0.4f, 1.0f);
 const ImVec4 kWarnColor(1.0f, 0.85f, 0.3f, 1.0f);
@@ -172,11 +172,12 @@ void FloorEditor::Draw() {
 }
 
 void FloorEditor::DrawFixedTab() {
-	// ゴールまでの移動回数
-	ImGui::SeparatorText("ゴール");
+	// ボス部屋(最後の部屋)の階層
+	ImGui::SeparatorText("ボス部屋(最後の部屋)");
 	ImGui::SetNextItemWidth(140.0f);
-	ImGui::InputInt("ゴールまでの移動回数", &config_.goalDepth);
-	config_.goalDepth = std::clamp(config_.goalDepth, 1, kMaxGoalDepth);
+	ImGui::InputInt("ボス部屋の階層", &config_.bossDepth);
+	config_.bossDepth = std::clamp(config_.bossDepth, 1, kMaxBossDepth);
+	ImGui::TextDisabled("ボスを倒して出口に入るとクリアです");
 	ImGui::TextDisabled("部屋は、入る直前に次の分だけ作られます");
 
 	// 階層ごとの固定
@@ -222,10 +223,10 @@ void FloorEditor::DrawFixedTab() {
 
 	// 階層ごとの内訳
 	if (ImGui::TreeNodeEx("階層ごとの内訳", ImGuiTreeNodeFlags_DefaultOpen)) {
-		const int last = (std::min)(config_.goalDepth, kMaxGoalDepth);
+		const int last = (std::min)(config_.bossDepth, kMaxBossDepth);
 		for (int depth = 1; depth <= last; ++depth) {
-			if (depth >= config_.goalDepth) {
-				ImGui::TextColored(kFixedColor, "%2d  %s", depth, RoomTypeLabel(RoomType::Goal));
+			if (depth >= config_.bossDepth) {
+				ImGui::TextColored(kFixedColor, "%2d  %s(最後の部屋)", depth, RoomTypeLabel(RoomType::Boss));
 			} else if (const auto fixed = config_.FixedTypeAt(depth)) {
 				ImGui::TextColored(kFixedColor, "%2d  %s(固定)", depth, RoomTypeLabel(*fixed));
 			} else {
@@ -239,7 +240,7 @@ void FloorEditor::DrawFixedTab() {
 void FloorEditor::DrawRateTab() {
 	// 部屋タイプの確率
 	ImGui::SeparatorText("部屋タイプの確率");
-	Note("ランダムに選ばれる部屋の重みです。固定した階層とゴールには使われません。");
+	Note("ランダムに選ばれる部屋の重みです。固定した階層とボス部屋には使われません。");
 
 	float total = 0.0f;
 	for (const auto& rate : config_.roomRates) { total += (std::max)(rate.weight, 0.0f); }
@@ -302,8 +303,8 @@ void FloorEditor::DrawRateTab() {
 			ImGui::EndCombo();
 		}
 
-		if (previewDepth_ >= config_.goalDepth) {
-			ImGui::TextColored(kFixedColor, "%s(移動回数で決まります)", RoomTypeLabel(RoomType::Goal));
+		if (previewDepth_ >= config_.bossDepth) {
+			ImGui::TextColored(kFixedColor, "%s(最後の部屋)", RoomTypeLabel(RoomType::Boss));
 		} else if (const auto fixed = config_.FixedTypeAt(previewDepth_)) {
 			ImGui::TextColored(kFixedColor, "%s(固定)", RoomTypeLabel(*fixed));
 		} else {

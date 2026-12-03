@@ -634,7 +634,11 @@ Vector2 Player::ApplyAutoAim(const Vector2& aimDirection, MapCheck* mapCheck, En
 
 void Player::Trigger(BulletManager* bulletManager, Camera* camera) {
 	if (weapon_) {
-		shootCooldownTimer_.Start(weapon_->Trigger(weaponTransform_.translate, attackDirection_, bulletManager, this));
+		// 撃てなかった(弾切れ・溜め中)ときは0が返る。そのときはタイマーを動かさない(連射間隔バーが点滅するため)
+		const float coolTime = weapon_->Trigger(weaponTransform_.translate, attackDirection_, bulletManager, this);
+		if (coolTime > 0.0f) {
+			shootCooldownTimer_.Start(coolTime);
+		}
 	}
 }
 

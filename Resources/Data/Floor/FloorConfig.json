@@ -1,5 +1,5 @@
 {
-    "goalDepth": 11,
+    "bossDepth": 10,
     "fixedRooms": [
         {
             "depth": 1,
@@ -8,10 +8,6 @@
         {
             "depth": 5,
             "type": "Shop"
-        },
-        {
-            "depth": 10,
-            "type": "Boss"
         }
     ],
     "roomRates": {

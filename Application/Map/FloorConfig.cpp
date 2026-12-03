@@ -52,7 +52,7 @@ std::vector<float> FloorConfig::RoomTypeProbabilities(int depth, RoomType parent
 }
 
 RoomType FloorConfig::RoomTypeAt(int depth, RoomType parent, float roll) const {
-	if (depth >= goalDepth) { return RoomType::Goal; }
+	if (depth >= bossDepth) { return RoomType::Boss; } // 最後の部屋はボス
 
 	if (const auto fixed = FixedTypeAt(depth)) { return *fixed; }
 

@@ -190,7 +190,7 @@ void GameScene::Update() {
 				return;
 			}
 
-			if (isBossExited_ || player_->IsDead() || floorManager_->GetCurrentDepth() == floorManager_->GetMaxDepth()) {
+			if (isBossExited_ || player_->IsDead()) {
 				// リザルト移行(ボス部屋を出たらクリア)
 				RunStats::Get().isCleared = isBossExited_ || !player_->IsDead();
 				RunLogger::Get().EndRun(RunStats::Get().isCleared ? RunLogger::EndReason::Clear : RunLogger::EndReason::Death, MakeLogSnapshot());
@@ -260,9 +260,8 @@ void GameScene::Update() {
 					// 次の部屋移動判定
 					for (auto& connector : floorManager_->GetConnector()) {
 						if (CheckCollision(ToXZ(player_->GetTransform().translate), connector.collider)) {
-							// ボス部屋を出る(=ゴールの部屋へ進む)ならクリア
-							bool toGoal = floorManager_->GetCurrentType() == RoomType::Boss ||
-								(connector.connectedRoom && connector.connectedRoom->type == RoomType::Goal);
+							// 最後の部屋(ボス)の出口(つながる部屋がない)に入ったらクリア
+							bool toGoal = connector.connectedRoom == nullptr;
 							if (toGoal) {
 								if (!isBossExited_) {
 									audio.SoundPlay(L"Resources/Sounds/SE/warp.mp3", false);

@@ -13,8 +13,8 @@ Room* FloorGenerator::GenerateFloor(const FloorConfig& config) {
 
 void FloorGenerator::EnsureNextRooms(Room& room, int depth, const FloorConfig& config) {
 	const int nextDepth = depth + 1;
-	if (nextDepth > config.goalDepth) {
-		return;
+	if (nextDepth > config.bossDepth) {
+		return; // ボス部屋(最後の部屋)の先は作らない
 	}
 
 	while (room.nextRooms.size() < 3) { // 3部屋接続
@@ -109,10 +109,12 @@ void FloorGenerator::LoadRoom(Room* room, Direction enterDir) {
 			}
 
 			// 出入口を作成
-			if (room->connector.size() < room->nextRooms.size()) {
+			// 最後の部屋(ボス)は次の部屋がないので、出口は全てクリア用(つながる部屋なし)にする
+			const bool isLastRoom = room->nextRooms.empty();
+			if (isLastRoom || room->connector.size() < room->nextRooms.size()) {
 				RoomConnector connector;
 				connector.collider = { ToXZ(transform.translate - transform.scale * 0.5f), ToXZ(transform.translate + transform.scale * 0.5f) };
-				connector.connectedRoom = &room->nextRooms[room->connector.size()];
+				connector.connectedRoom = isLastRoom ? nullptr : &room->nextRooms[room->connector.size()];
 				connector.direction = dir;
 				room->connector.push_back(connector);
 			}

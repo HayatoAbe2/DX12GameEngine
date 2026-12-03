@@ -108,7 +108,7 @@ void ApplyNode(Room& room, int depth, int maxDepth, bool canGrow, const json& j,
 
 	const auto next = j.find("next");
 	if (next != j.end() && next->is_array()) {
-		// まだ次の部屋がなければ、ファイルの分を作る(ゴールの先と、4つ目以降は作らない)
+		// まだ次の部屋がなければ、ファイルの分を作る(最後の部屋(ボス)の先と、4つ目以降は作らない)
 		if (canGrow && room.nextRooms.empty() && depth < maxDepth) {
 			const size_t count = std::min<size_t>(next->size(), 3);
 			for (size_t i = 0; i < count; ++i) {

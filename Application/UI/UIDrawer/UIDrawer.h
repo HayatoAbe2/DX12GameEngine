@@ -29,7 +29,17 @@ public:
 
 private:
 	Player* player_;
+	FloorManager* floorManager_;
 	ItemManager* itemManager_;
+
+	// 部屋数(右上)・武器名(右下)
+	void DrawRoomCount();
+	void DrawWeaponName();
+	const float kScreenMargin = 16.0f;		// 右上の部屋数の、画面の端からの距離
+	const float kRoomCountSize = 30.0f;
+	const float kRoomLabelSize = 22.0f;
+	const Vector2 kWeaponNameRightBottom = { 1250.0f, 712.0f }; // 武器名の右下(武器アイコンの右端にそろえる)
+	const float kWeaponNameSize = 24.0f;
 
 	struct SpriteData {
 		Vector2 pos;

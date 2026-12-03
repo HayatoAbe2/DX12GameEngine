@@ -15,7 +15,7 @@ void FloorManager::Initialize() {
 		OutputDebugStringA(((issue.isError ? "[FloorConfig error] " : "[FloorConfig warn] ") + issue.message + "\n").c_str());
 	}
 
-	maxDepth_ = config_.goalDepth; // 作る木に合わせて固定する
+	maxDepth_ = config_.bossDepth; // 作る木に合わせて固定する
 	currentDepth_ = 0;
 	generator_ = std::make_unique<FloorGenerator>();
 	currentRoom_ = generator_->GenerateFloor(config_);
@@ -105,6 +105,7 @@ void FloorManager::LoadNextRoom(Direction enterDir) {
 	for (auto& connector : currentRoom_->connector) {
 		if (connector.direction == enterDir) {
 			Room* next = connector.connectedRoom;
+			if (!next) { return; } // 最後の部屋の出口(クリア)
 
 			// 入る部屋の次の部屋を作る(出入口を作る LoadRoom より先)
 			generator_->EnsureNextRooms(*next, currentDepth_ + 1, config_);

@@ -1,13 +1,15 @@
 #include "UIDrawer.h"
 #include "Objects/Character/Player/Player.h"
 #include "Objects/Item/ItemManager.h"
+#include "Map/FloorManager/FloorManager.h"
+#include "UI/Icons/UIIcons.h"
 #include <Objects/Item/World/WorldWeapon/WorldWeapon.h>
 #include "Controller.h"
 #include <algorithm>
 #include <cmath>
 #include <format>
 
-UIDrawer::UIDrawer(Player* player, FloorManager* floorManager, ItemManager* itemManager) : player_(player), itemManager_(itemManager) {
+UIDrawer::UIDrawer(Player* player, FloorManager* floorManager, ItemManager* itemManager) : player_(player), floorManager_(floorManager), itemManager_(itemManager) {
 	money_ = std::make_unique<MoneyUI>(player_->GetWallet());
 	nextRoom_ = std::make_unique<NextRoomUI>(floorManager, player_);
 	passive_ = std::make_unique<PassiveUI>(player);
@@ -180,10 +182,56 @@ void UIDrawer::Draw() {
 #pragma endregion
 
 	equipment_->Draw();
+	DrawWeaponName();
 	money_->Draw();
 	passive_->Draw();
+	DrawRoomCount();
 	weaponSummary_->Draw();
 
+}
+
+void UIDrawer::DrawRoomCount() {
+	if (!floorManager_) { return; }
+	auto& ctx = GameContext::GetInstance();
+	auto& render = ctx.Render();
+
+	TextStyle labelStyle;
+	labelStyle.size = kRoomLabelSize;
+	labelStyle.color = { 0.85f,0.85f,0.85f,1 };
+	labelStyle.outlineWidth = 3.0f;
+	TextStyle valueStyle = labelStyle;
+	valueStyle.size = kRoomCountSize;
+	valueStyle.color = { 1,1,1,1 };
+
+	// 「部屋 現在/最終」(スタートの部屋は0。最後の部屋はボス)
+	const int maxDepth = floorManager_->GetMaxDepth();
+	const int depth = std::clamp(floorManager_->GetCurrentDepth(), 0, maxDepth);
+	std::string label = "部屋";
+	std::string value = std::format("{} / {}", depth, maxDepth);
+	Vector2 labelSize = render.MeasureString(label, labelStyle);
+	Vector2 valueSize = render.MeasureString(value, valueStyle);
+
+	// 右上にそろえる(下をそろえる)
+	const float right = ctx.GetRenderWindowSize().x - kScreenMargin;
+	const float top = kScreenMargin * 0.5f;
+	const float bottom = top + valueSize.y;
+	render.DrawString(value, { right - valueSize.x, top }, valueStyle);
+	render.DrawString(label, { right - valueSize.x - 8.0f - labelSize.x, bottom - labelSize.y }, labelStyle);
+}
+
+void UIDrawer::DrawWeaponName() {
+	Weapon* weapon = player_->GetWeapon();
+	if (!weapon) { return; }
+	auto& render = GameContext::GetInstance().Render();
+
+	TextStyle style;
+	style.size = kWeaponNameSize;
+	style.color = UIIcons::RarityColor(weapon->GetData().rarity);
+	style.outlineWidth = 3.0f;
+
+	const std::string& name = weapon->GetData().GetDisplayName();
+	Vector2 size = render.MeasureString(name, style);
+	render.DrawString(name, kWeaponNameRightBottom - size, style);
 }
 
 void UIDrawer::UpdatePlayerUI() {

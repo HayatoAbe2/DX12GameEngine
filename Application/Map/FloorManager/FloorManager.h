@@ -21,7 +21,7 @@ public:
 	Vector2 GetStartPos();
 
 	int GetCurrentDepth() { return currentDepth_; }
-	// 今フロアのゴール階層
+	// 今フロアの最後(ボス)の階層
 	int GetMaxDepth() const { return maxDepth_; }
 	RoomType GetCurrentType() const { return currentRoom_ ? currentRoom_->type : RoomType::Start; }
 	std::vector<RoomConnector> GetConnector();
