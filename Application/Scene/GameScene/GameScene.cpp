@@ -407,6 +407,16 @@ void GameScene::Draw() {
 	spawnEditor_->Draw(enemyManager_->GetEnemyNames());
 	floorEditor_->Draw();
 	weaponEditor_->Draw();
+	// 編集中のモデルの補正を、プレイヤーが持っている同じ武器にすぐ反映する(保存前に見た目を確認できる)
+	{
+		std::string name;
+		WeaponModelOffset offset;
+		if (weaponEditor_->GetEditingModelOffset(name, offset)) {
+			for (Weapon* weapon : { player_->GetWeapon(), player_->GetSubWeapon() }) {
+				if (weapon && weapon->GetData().name == name) { weapon->SetModelOffset(offset); }
+			}
+		}
+	}
 	enemyEditor_->Draw(
 		weaponManager_->GetEnemyAttackNames(),
 		[this](const std::string& name) {

@@ -234,8 +234,9 @@ void Player::Update(Camera* camera, BulletManager* bulletManager, EnemyManager* 
 			if (subWeapon_) {
 				subWeapon_->Update(transform_.translate, attackDirection_, bulletManager, this);
 
-				// 入れ替え
-				if ((input.keyboard.IsTrigger(DIK_TAB) || input.gamepad.IsTrigger(XINPUT_GAMEPAD_LEFT_SHOULDER)) && weapon_->CanChange()) {
+				// 入れ替え(コントローラーは RB・LB のどちらでも。表示は RB)
+				const bool swapPad = input.gamepad.IsTrigger(XINPUT_GAMEPAD_RIGHT_SHOULDER) || input.gamepad.IsTrigger(XINPUT_GAMEPAD_LEFT_SHOULDER);
+				if ((input.keyboard.IsTrigger(DIK_TAB) || swapPad) && weapon_->CanChange()) {
 					weapon_.swap(subWeapon_);
 				}
 			}
@@ -641,10 +642,15 @@ Vector2 Player::ApplyAutoAim(const Vector2& aimDirection, MapCheck* mapCheck, En
 void Player::UpdateMuzzle(Weapon* weapon) {
 	if (!weapon) { return; }
 
-	// 銃口: 武器の位置から、向いている方向へモデルの先端まで
-	const Vector2 forward = { std::sin(weaponTransform_.rotate.y), std::cos(weaponTransform_.rotate.y) };
-	const float length = weapon->GetMuzzleLength() * weaponTransform_.scale.z;
-	Vector3 muzzle = weaponTransform_.translate + Vector3{ forward.x, 0.0f, forward.y } * length;
+	// 銃口: 武器の位置から、武器の向きで銃口の位置(補正後の武器の座標)へ
+	const float yaw = weaponTransform_.rotate.y;
+	const Vector3 forward = { std::sin(yaw), 0.0f, std::cos(yaw) };
+	const Vector3 right = { std::cos(yaw), 0.0f, -std::sin(yaw) };
+	const Vector3& local = weapon->GetMuzzleLocal();
+	Vector3 muzzle = weaponTransform_.translate +
+		right * (local.x * weaponTransform_.scale.x) +
+		Vector3{ 0.0f, local.y * weaponTransform_.scale.y, 0.0f } +
+		forward * (local.z * weaponTransform_.scale.z);
 
 	// プレイヤーの中心から銃口までの間に壁があれば、壁の手前に出す(壁の向こうに弾を出さない)
 	bool blocked = false;

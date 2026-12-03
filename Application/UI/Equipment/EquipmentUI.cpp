@@ -40,7 +40,7 @@ void EquipmentUI::Initialize(Player* player) {
 	swapUIPad = asset.LoadSprite("Resources/Images/Control/XboxController.png");
 	swapUIPad->SetSize(swapUIData_.size);
 	swapUIPad->SetPosition(swapUIData_.pos);
-	swapUIPad->SetTextureRect(64 * 4, 64 * 8, 64, 64);
+	swapUIPad->SetTextureRect(64 * 4, 64 * 2, 64, 64); // RB
 
 	ammo_ = asset.LoadSprite("Resources/Debug/White1x1.png");
 	ammo_->SetSize({150, 150});
@@ -153,10 +153,11 @@ void EquipmentUI::Draw() {
 	auto subWeapon = player_->GetSubWeapon();
 	if (subWeapon != nullptr) {
 		if (input.gamepad.IsConnected()) {
-			if (input.gamepad.IsPress(XINPUT_GAMEPAD_LEFT_SHOULDER)) {
-				swapUIPad->SetTextureRect(64 * 7, 64 * 3, 64, 64);
+			// RB の表示(LB でも切り替えられるので、どちらを押しても押した表示にする)
+			if (input.gamepad.IsPress(XINPUT_GAMEPAD_RIGHT_SHOULDER) || input.gamepad.IsPress(XINPUT_GAMEPAD_LEFT_SHOULDER)) {
+				swapUIPad->SetTextureRect(64 * 3, 64 * 2, 64, 64);
 			} else {
-				swapUIPad->SetTextureRect(64 * 8, 64 * 3, 64, 64);
+				swapUIPad->SetTextureRect(64 * 4, 64 * 2, 64, 64);
 			}
 			render.DrawSprite(swapUIPad.get());
 		} else {

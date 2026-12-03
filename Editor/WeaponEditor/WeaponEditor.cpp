@@ -39,6 +39,13 @@ std::string WeaponEditor::MakeKey(const std::string& name, bool isEnemy) {
 	return isEnemy ? name + kEnemySuffix : name;
 }
 
+bool WeaponEditor::GetEditingModelOffset(std::string& name, WeaponModelOffset& offset) const {
+	if (selected_ < 0 || selected_ >= int(entries_.size())) { return false; }
+	name = entries_[selected_].key;
+	offset = entries_[selected_].data.modelOffset;
+	return true;
+}
+
 WeaponEditor::Entry* WeaponEditor::Selected() {
 	if (selected_ < 0 || selected_ >= int(entries_.size())) { return nullptr; }
 	return &entries_[selected_];
@@ -521,6 +528,12 @@ void WeaponEditor::DrawEditor(Entry& entry) {
 			ImGui::TextColored(ImVec4(1.0f, 0.4f, 0.4f, 1.0f), "%s にモデルが見つかりません", kModelDir);
 		}
 
+		// モデルの補正
+		if (ImGui::TreeNodeEx("モデルの補正", w.modelOffset.IsDefault() ? 0 : ImGuiTreeNodeFlags_DefaultOpen)) {
+			DrawModelOffset(w.modelOffset);
+			ImGui::TreePop();
+		}
+
 		// レア度
 		static const char* kRarityNames[] = { "Common", "Rare", "Epic", "Legendary" };
 		int rarity = std::clamp(int(w.rarity) - 1, 0, 3);
@@ -657,6 +670,46 @@ void WeaponEditor::DrawEditor(Entry& entry) {
 	if (!ImGui::IsAnyItemActive()) {
 		entry.history.Commit(Snapshot(w));
 	}
+#endif
+}
+
+void WeaponEditor::DrawModelOffset(WeaponModelOffset& o) {
+#ifdef USE_IMGUI
+	ImGui::PushID("modelOffset");
+	ImGui::PushTextWrapPos(0.0f);
+	ImGui::TextDisabled("前が +Z、持ち手が原点付近になるように合わせます。プレイヤーが同じ武器を持っていれば、保存しなくてもすぐ見た目に反映されます");
+	ImGui::PopTextWrapPos();
+
+	EditorUtil::DragFloat("大きさ(倍)", &o.scale, 0.01f, 0.001f, 100.0f, "%.3f");
+
+	// 回転(度)。90度ずつ回すボタン付き
+	ImGui::DragFloat3("回転(度) X/Y/Z", &o.rotate.x, 0.5f, -360.0f, 360.0f, "%.1f");
+	auto turn = [](float& angle, float add) {
+		angle = std::fmod(angle + add, 360.0f);
+		if (angle > 180.0f) { angle -= 360.0f; }
+		if (angle <= -180.0f) { angle += 360.0f; }
+		};
+	if (ImGui::SmallButton("X +90")) { turn(o.rotate.x, 90.0f); }
+	ImGui::SameLine();
+	if (ImGui::SmallButton("Y +90")) { turn(o.rotate.y, 90.0f); }
+	ImGui::SameLine();
+	if (ImGui::SmallButton("Z +90")) { turn(o.rotate.z, 90.0f); }
+	ImGui::SameLine();
+	if (ImGui::SmallButton("Y 180(前後反転)")) { turn(o.rotate.y, 180.0f); }
+
+	ImGui::DragFloat3("位置のずれ X/Y/Z", &o.translate.x, 0.01f, -10.0f, 10.0f, "%.2f");
+
+	// 銃口
+	ImGui::Checkbox("銃口を手で指定する", &o.useMuzzle);
+	if (o.useMuzzle) {
+		ImGui::DragFloat3("銃口 X/Y/Z", &o.muzzle.x, 0.01f, -10.0f, 10.0f, "%.2f");
+		ImGui::TextDisabled("補正後の武器の座標です(前が +Z)");
+	} else {
+		ImGui::TextDisabled("銃口: 補正後のモデルの +Z のいちばん先(自動)");
+	}
+
+	if (ImGui::Button("補正をリセット")) { o = WeaponModelOffset{}; }
+	ImGui::PopID();
 #endif
 }
 

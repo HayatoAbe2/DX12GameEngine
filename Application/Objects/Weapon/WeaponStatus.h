@@ -100,11 +100,33 @@ struct ModifierValue {
 	bool isPermanent = true;
 };
 
+// 武器モデルの補正(モデルごとに大きさ・向きが違うのを、ゲーム内で合わせる)
+// 補正後のモデルは「前が +Z、持ち手が原点付近」になるようにする
+struct WeaponModelOffset {
+	float scale = 1.0f;			// 大きさの倍率
+	Vector3 rotate = {};		// 回転(度。X→Y→Z)
+	Vector3 translate = {};		// 位置のずれ(補正後の武器の座標)
+	bool useMuzzle = false;		// 銃口を手で指定する(しなければ、補正後のモデルの +Z の先端)
+	Vector3 muzzle = { 0.0f, 0.0f, 0.5f }; // 銃口(補正後の武器の座標。前が +Z)
+
+	bool operator==(const WeaponModelOffset& o) const {
+		return scale == o.scale && rotate == o.rotate && translate == o.translate &&
+			useMuzzle == o.useMuzzle && muzzle == o.muzzle;
+	}
+
+	bool IsDefault() const {
+		return scale == 1.0f && rotate.x == 0.0f && rotate.y == 0.0f && rotate.z == 0.0f &&
+			translate.x == 0.0f && translate.y == 0.0f && translate.z == 0.0f && !useMuzzle;
+	}
+};
+
 struct WeaponData {
 	std::string name;
 	// 画面に出す名前(日本語)。空なら name を使う
 	std::string displayName;
 	std::string modelName;
+	// モデルの補正
+	WeaponModelOffset modelOffset;
 	// 説明文(拾う前の概要に表示。改行は\n)
 	std::string description;
 

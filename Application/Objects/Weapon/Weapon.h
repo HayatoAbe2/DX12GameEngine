@@ -37,8 +37,11 @@ public:
 	float GetCharge() { return charge_; }
 	bool CanChange() { return canChange_; }
 
-	// 銃口の長さ(モデルの前方向(+Z)の先端まで。武器の位置から、拡大前)
-	float GetMuzzleLength() const { return muzzleLength_; }
+	// 銃口の位置(補正後の武器の座標。前が +Z。武器の拡大前)
+	const Vector3& GetMuzzleLocal() const { return muzzleLocal_; }
+
+	// モデルの補正を変える(エディタのプレビュー用。モデルと銃口に反映する)
+	void SetModelOffset(const WeaponModelOffset& offset);
 	// 弾を出す位置を外から決める(プレイヤー用)。銃口の位置で、間に壁があれば壁の手前。
 	// blocked: 壁で手前にずらした(弾の半径ぶん前に出さない)。設定しなければ従来どおり pos から計算する
 	void SetMuzzle(const Vector3& muzzle, bool blocked) {
@@ -63,8 +66,11 @@ private:
 
 	bool canChange_ = true;
 
+	// モデルの補正を、モデル(と影)のいちばん上のノードに入れる。銃口も求め直す
+	void ApplyModelOffset();
+
 	// 銃口
-	float muzzleLength_ = 0.5f;
+	Vector3 muzzleLocal_ = { 0.0f, 0.0f, 0.5f };
 	Vector3 muzzle_{};
 	bool isMuzzleBlocked_ = false;
 	bool hasMuzzle_ = false;

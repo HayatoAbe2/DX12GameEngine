@@ -38,6 +38,18 @@ const json* Obj(const json& j, const char* key) {
 	return (it != j.end() && it->is_object()) ? &(*it) : nullptr;
 }
 
+// [x, y, z] の配列(無い・形が違うときは既定値)
+Vector3 GetVec3(const json& j, const char* key, const Vector3& defaultValue) {
+	const auto it = j.find(key);
+	if (it == j.end() || !it->is_array() || it->size() != 3) { return defaultValue; }
+	try {
+		return { (*it)[0].get<float>(), (*it)[1].get<float>(), (*it)[2].get<float>() };
+	} catch (...) {
+		return defaultValue;
+	}
+}
+ojson Vec3(const Vector3& v) { return ojson::array({ F(v.x), F(v.y), F(v.z) }); }
+
 } // namespace
 
 namespace WeaponSerializer {
@@ -65,6 +77,17 @@ WeaponData FromJson(const std::string& name, const json& j) {
 
 	w.displayName = Get<std::string>(j, "displayName", "");
 	w.modelName = Get<std::string>(j, "modelName", "");
+	// モデルの補正(書かれていなければ補正なし)
+	if (const json* m = Obj(j, "modelOffset")) {
+		auto& o = w.modelOffset;
+		o.scale = Get(*m, "scale", o.scale);
+		o.rotate = GetVec3(*m, "rotate", o.rotate);
+		o.translate = GetVec3(*m, "translate", o.translate);
+		if (m->contains("muzzle")) {
+			o.useMuzzle = true;
+			o.muzzle = GetVec3(*m, "muzzle", o.muzzle);
+		}
+	}
 	w.description = Get<std::string>(j, "description", "");
 	w.rarity = Get<Rarity>(j, "rarity", Rarity::Common);
 
@@ -201,6 +224,15 @@ ojson ToJson(const WeaponData& w) {
 
 	if (!w.displayName.empty()) { j["displayName"] = w.displayName; }
 	j["modelName"] = w.modelName;
+	if (!w.modelOffset.IsDefault()) {
+		const auto& o = w.modelOffset;
+		ojson m = ojson::object();
+		m["scale"] = F(o.scale);
+		m["rotate"] = Vec3(o.rotate);
+		m["translate"] = Vec3(o.translate);
+		if (o.useMuzzle) { m["muzzle"] = Vec3(o.muzzle); }
+		j["modelOffset"] = m;
+	}
 	if (!w.description.empty()) { j["description"] = w.description; }
 	j["weight"] = F(w.stats.weight);
 	j["shootCoolTime"] = F(w.stats.shootCoolTime);
@@ -307,6 +339,7 @@ std::vector<DataIssue> Validate(const WeaponData& w) {
 	const auto& t = b.traits;
 
 	if (w.modelName.empty()) { error("モデルが選ばれていません"); }
+	if (w.modelOffset.scale <= 0.0f) { error("モデルの大きさの倍率は0より大きくしてください"); }
 	if (b.speed <= 0.0f) { error("弾速は0より大きくしてください"); }
 	if (b.lifeTime <= 0) { error("弾の寿命は1フレーム以上にしてください"); }
 	if (b.radius <= 0.0f) { error("弾の大きさは0より大きくしてください"); }

@@ -3,6 +3,7 @@
 #include "Objects/Character/Player/Player.h"
 #include <algorithm>
 #include <cfloat>
+#include <numbers>
 
 Weapon::Weapon(const WeaponData& data, std::unique_ptr<Model> model, std::unique_ptr<Model> shadowModel) {
 	data_ = data;
@@ -13,16 +14,66 @@ Weapon::Weapon(const WeaponData& data, std::unique_ptr<Model> model, std::unique
 	model_ = std::move(model);
 	shadowModel_ = std::move(shadowModel);
 
-	// 銃口の長さ: モデルの前方向(+Z)のいちばん先
-	if (model_ && model_->GetData()) {
-		float tip = -FLT_MAX;
-		for (const auto& mesh : model_->GetData()->meshes) {
-			for (const auto& sub : mesh.subMeshes) {
-				for (const auto& v : sub.vertices_) { tip = (std::max)(tip, v.position.z); }
+	ApplyModelOffset();
+}
+
+void Weapon::SetModelOffset(const WeaponModelOffset& offset) {
+	if (data_.modelOffset == offset) { return; } // 変わっていなければ何もしない
+	data_.modelOffset = offset;
+	ApplyModelOffset();
+}
+
+void Weapon::ApplyModelOffset() {
+	const WeaponModelOffset& o = data_.modelOffset;
+	constexpr float kDegToRad = std::numbers::pi_v<float> / 180.0f;
+	Transform correction;
+	correction.scale = { o.scale, o.scale, o.scale };
+	correction.rotate = o.rotate * kDegToRad;
+	correction.translate = o.translate;
+	const Matrix4x4 correctionMatrix = MakeAffineMatrix(correction);
+
+	// 静的なモデルは「ノード → モデルのトランスフォーム」の順に掛けて描画されるので、
+	// いちばん上のノードに補正を入れると、持っているとき・床に落ちているときの全てに効く
+	Matrix4x4 rootMatrix = MakeIdentity4x4();
+	for (Model* model : { model_.get(), shadowModel_.get() }) {
+		if (!model || !model->GetRootNode()) { continue; }
+		ModelNode* root = model->GetRootNode();
+		const Matrix4x4 base = MakeAffineMatrix(root->transform.scale, root->transform.rotate, root->transform.translate);
+		root->localMatrix = base * correctionMatrix;
+		if (model == model_.get()) { rootMatrix = root->localMatrix; }
+	}
+
+	// 銃口
+	if (o.useMuzzle) {
+		muzzleLocal_ = o.muzzle;
+		return;
+	}
+	// 自動: 補正後のモデルで +Z のいちばん先。先端付近の頂点の中心を銃口にする
+	muzzleLocal_ = { 0.0f, 0.0f, 0.5f };
+	if (!model_ || !model_->GetData()) { return; }
+	std::vector<Vector3> points;
+	float tip = -FLT_MAX;
+	for (const auto& mesh : model_->GetData()->meshes) {
+		for (const auto& sub : mesh.subMeshes) {
+			for (const auto& v : sub.vertices_) {
+				Vector3 p = TransformVector(Vector3{ v.position.x, v.position.y, v.position.z }, rootMatrix);
+				points.push_back(p);
+				tip = (std::max)(tip, p.z);
 			}
 		}
-		if (tip > 0.0f) { muzzleLength_ = tip; }
 	}
+	if (points.empty()) { return; }
+
+	constexpr float kTipRange = 0.03f; // 先端からこの距離までの頂点を使う
+	Vector3 sum = {};
+	int count = 0;
+	for (const Vector3& p : points) {
+		if (p.z >= tip - kTipRange) {
+			sum = sum + p;
+			++count;
+		}
+	}
+	muzzleLocal_ = { sum.x / float(count), sum.y / float(count), tip };
 }
 
 Vector2 Weapon::ShootPosition(const Vector3& pos, const Vector2& dir, float bulletRadius) const {
