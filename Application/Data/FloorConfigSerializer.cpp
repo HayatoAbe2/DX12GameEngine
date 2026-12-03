@@ -118,6 +118,7 @@ FloorConfig FromJson(const json& j) {
 			d.enemyCountRate = Get(item, "enemyCountRate", d.enemyCountRate);
 			d.damageRate = Get(item, "damageRate", d.damageRate);
 			d.hpRate = Get(item, "hpRate", d.hpRate);
+			d.moneyRate = Get(item, "moneyRate", d.moneyRate);
 		}
 	}
 
@@ -156,7 +157,8 @@ ojson ToJson(const FloorConfig& c) {
 			{ "weight", F(d.weight) },
 			{ "enemyCountRate", F(d.enemyCountRate) },
 			{ "damageRate", F(d.damageRate) },
-			{ "hpRate", F(d.hpRate) } });
+			{ "hpRate", F(d.hpRate) },
+			{ "moneyRate", F(d.moneyRate) } });
 	}
 	return j;
 }
@@ -233,6 +235,7 @@ std::vector<DataIssue> Validate(const FloorConfig& c) {
 		if (d.enemyCountRate <= 0.0f) { error(name + ": 出現数の倍率は0より大きくしてください"); }
 		if (d.damageRate < 0.0f) { error(name + ": 攻撃力の倍率は0以上にしてください"); }
 		if (d.hpRate <= 0.0f) { error(name + ": HPの倍率は0より大きくしてください"); }
+		if (d.moneyRate < 0.0f) { error(name + ": お金の倍率は0以上にしてください"); }
 		if (d.weight > 0.0f) { anyDifficulty = true; }
 	}
 	if (!anyDifficulty) {

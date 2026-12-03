@@ -214,6 +214,7 @@ void Enemy::Draw() {
 
 	model_->SetTransform(transform_);
 	model_->Update();
+	shadowModel_->Update(); // 影も同じアニメーションで動かす
 	// 影描画
 	if (GetCurrentReaction() != CharacterReactionState::Fall) {
 		Transform shadowTransform = model_->GetTransform();

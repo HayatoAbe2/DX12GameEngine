@@ -55,6 +55,10 @@ public:
 	bool IsRemovable() { return isDead_ && !animator_.IsDying(); }
 	// 穴に落ちて消えた
 	bool HasFallen() const { return hasFallen_; }
+	float moneyRate_ = 1.0f;
+	// 倒したときに落とすお金の倍率(難易度による)
+	void SetMoneyRate(float rate) { moneyRate_ = rate; }
+	float GetMoneyRate() const { return moneyRate_; }
 	// 出現にかかる時間(秒)
 	float GetAppearTime() const { return kAppierTime; }
 

@@ -326,13 +326,14 @@ void FloorEditor::DrawRateTab() {
 		float difficultyTotal = 0.0f;
 		for (const auto& d : config_.difficulties) { difficultyTotal += (std::max)(d.weight, 0.0f); }
 
-		if (ImGui::BeginTable("difficulties", 6, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) {
+		if (ImGui::BeginTable("difficulties", 7, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) {
 			ImGui::TableSetupColumn("難易度");
 			ImGui::TableSetupColumn("重み");
 			ImGui::TableSetupColumn("確率");
 			ImGui::TableSetupColumn("出現数(倍)");
 			ImGui::TableSetupColumn("攻撃力(倍)");
 			ImGui::TableSetupColumn("HP(倍)");
+			ImGui::TableSetupColumn("お金(倍)");
 			ImGui::TableHeadersRow();
 
 			for (int i = 0; i < int(config_.difficulties.size()); ++i) {
@@ -369,11 +370,17 @@ void FloorEditor::DrawRateTab() {
 				ImGui::InputFloat("##hp", &d.hpRate, 0.0f, 0.0f, "%.2f");
 				d.hpRate = (std::max)(d.hpRate, 0.01f);
 
+				ImGui::TableSetColumnIndex(6);
+				ImGui::SetNextItemWidth(-FLT_MIN);
+				ImGui::InputFloat("##money", &d.moneyRate, 0.0f, 0.0f, "%.2f");
+				d.moneyRate = (std::max)(d.moneyRate, 0.0f);
+
 				ImGui::PopID();
 			}
 			ImGui::EndTable();
 		}
 		Note("出現数: 部屋で出る敵の種類の数に掛けて四捨五入します(最低1)。群れで出る敵は、それぞれの出現数のままです。");
+		Note("お金: 敵が落とすお金と、部屋の報酬がお金のときの額に掛けて四捨五入します。");
 	}
 
 	// 報酬の確率

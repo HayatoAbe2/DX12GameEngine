@@ -1,6 +1,7 @@
 #include "EnemyManager.h"
 #include "RunRandom/RunRandom.h"
 #include "RunLogger/RunLogger.h"
+#include <cmath>
 #include "GameCommon.h"
 #include "Objects/Character/Enemy/EnemyStatus.h"
 #include "Objects/Weapon/WeaponManager/WeaponManager.h"
@@ -52,7 +53,11 @@ void EnemyManager::Update(MapCheck* mapCheck, Player* player, BulletManager* bul
 						effectManager_->SpawnDeathEffect(enemy->GetTransform().translate, enemy->GetRadius());
 					}
 
-					itemManager->SpawnMoney(enemy->GetTransform().translate, 15);
+					// お金(難易度で額が変わる)
+					int money = int(std::lround(float(kDropMoney) * enemy->GetMoneyRate()));
+					if (money > 0) {
+						itemManager->SpawnMoney(enemy->GetTransform().translate, money);
+					}
 
 					// 武器ドロップ(穴に落ちた敵からは出さない)
 					// 抽選は落ちたかどうかに関係なく行う(シードで再現したとき、後の抽選がずれないように)
@@ -169,6 +174,7 @@ std::vector<std::unique_ptr<Enemy>> EnemyManager::MakeEnemies(Vector3 pos, Weapo
 		enemies.push_back(std::make_unique<Enemy>(std::move(model), std::move(shadow), spawnPos, status, std::move(weapons), data.weaponSwitch, enemyAnimations,
 			data.animations[static_cast<int>(EnemyAnimations::Attack)].fireTime));
 		enemies.back()->SetLogName(name);
+		enemies.back()->SetMoneyRate(difficulty.moneyRate);
 	}
 
 	return enemies;

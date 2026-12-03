@@ -41,33 +41,49 @@ void Player::Initialize(ItemManager* itemManager, MapCheck* mapCheck) {
 	pointLight.decay = 1.0f;
 	pointLight.intensity = 0.5f;
 
-	model_ = asset.LoadModel("Resources/Debug/human", "walk.gltf");
-	auto matData = model_->GetMaterial(0)->GetData();
-	matData.color = { 0.5f,0.5f,1,1 };
-	matData.useEnvironmentMap = true;
-	matData.environmentIntensity = 1.0f;
-	model_->GetMaterial(0)->SetData(matData);
+	model_ = asset.LoadModel(kModelDir, kModelFile);
 	model_->SetLightingGroup(LightingGroup::Character); // 暗い中でも見えるように
 
-	shadowModel_ = asset.LoadModel("Resources/Debug/human", "walk.gltf");
-	matData = shadowModel_->GetMaterial(0)->GetData();
-	matData.color = { 0,0,0,1 };
-	shadowModel_->GetMaterial(0)->SetData(matData);
+	// 影(同じモデルを黒くつぶして描く)
+	shadowModel_ = asset.LoadModel(kModelDir, kModelFile);
+	for (auto& mat : shadowModel_->GetMaterials()) {
+		MaterialData matData = mat->GetData();
+		matData.color = { 0,0,0,1 };
+		mat->SetData(matData);
+	}
 
-	walk_ = asset.LoadAnimation("Resources/Debug/human", "walk.gltf")[0];
-	walk_->isLoop = true;
-	sneak_ = asset.LoadAnimation("Resources/Debug/human", "sneakWalk.gltf")[0];
-	sneak_->isLoop = true;
-	model_->SetAnimation(walk_);
+	// アニメーション
+	{
+		std::vector<std::shared_ptr<Animation>> loaded = asset.LoadAnimation(kModelDir, kModelFile);
+		auto get = [&](int index) -> std::shared_ptr<Animation> {
+			return (index >= 0 && index < int(loaded.size())) ? loaded[index] : nullptr;
+			};
+		animations_[size_t(Anim::Idle)] = get(kAnimIdle);
+		animations_[size_t(Anim::Run)] = get(kAnimRun);
+		animations_[size_t(Anim::Roll)] = get(kAnimRoll);
+		animations_[size_t(Anim::Hit)] = get(kAnimHit);
+		animations_[size_t(Anim::Death)] = get(kAnimDeath);
+		for (Anim loop : { Anim::Idle, Anim::Run }) {
+			if (auto& a = animations_[size_t(loop)]) { a->isLoop = true; }
+		}
+		if (auto& roll = animations_[size_t(Anim::Roll)]) { roll->SetTotalDuration(kRollPlayTime); }
+	}
+	currentAnim_ = Anim::Idle;
+	if (auto& idle = animations_[size_t(Anim::Idle)]) {
+		model_->SetAnimation(idle);
+		shadowModel_->SetAnimation(idle);
+	}
 
-	// 残像
+	// 残像(転がっている姿)
 	for (int i = 0; i < 2; ++i) {
-		instancing_[i] = asset.LoadModel("Resources/Debug/human", "walk.gltf");
-		instancing_[i]->SetAnimation(asset.LoadAnimation("Resources/Debug/human", "walk.gltf")[0]);
-		MaterialData data = instancing_[i]->GetMaterial(0)->GetData();
-		data.color = { 0.5f,0.5f,0.5f, 1.0f - (i + 1) * 0.25f };
-		data.enableLighting = false;
-		instancing_[i]->GetMaterial(0)->SetData(data);
+		instancing_[i] = asset.LoadModel(kModelDir, kModelFile);
+		if (auto& roll = animations_[size_t(Anim::Roll)]) { instancing_[i]->SetAnimation(roll); }
+		for (auto& mat : instancing_[i]->GetMaterials()) {
+			MaterialData data = mat->GetData();
+			data.color = { 0.5f,0.5f,0.5f, 1.0f - (i + 1) * 0.25f };
+			data.enableLighting = false;
+			mat->SetData(data);
+		}
 	}
 
 	// 方向線
@@ -289,8 +305,8 @@ void Player::Update(Camera* camera, BulletManager* bulletManager, EnemyManager* 
 	instancingTransforms[1] = instancingTransforms[0];
 	instancingTransforms[0] = transform_;
 
-	instancing_[0]->SetTransform(instancingTransforms[1]);
-	instancing_[1]->SetTransform(instancingTransforms[2]);
+	instancing_[0]->SetTransform(ModelTransform(instancingTransforms[1]));
+	instancing_[1]->SetTransform(ModelTransform(instancingTransforms[2]));
 	for (int i = 0; i < 2; ++i) {
 		instancing_[i]->Update();
 	}
@@ -298,6 +314,50 @@ void Player::Update(Camera* camera, BulletManager* bulletManager, EnemyManager* 
 	if (hp_ <= 0.0f) {
 		isDead_ = true;
 	}
+
+	// アニメーション
+	UpdateAnimation();
+	shadowModel_->Update();
+}
+
+Transform Player::ModelTransform(const Transform& transform) const {
+	Transform t = transform;
+	t.scale = t.scale * kModelScale;
+	t.rotate.y += kModelRotateY;
+	return t;
+}
+
+void Player::PlayAnimation(Anim anim, bool restart) {
+	const auto& animation = animations_[size_t(anim)];
+	if (!animation) { return; }
+	if (anim == currentAnim_ && !restart) { return; }
+	for (Model* model : { model_.get(), shadowModel_.get() }) {
+		if (model->IsUseAnimation()) {
+			model->ChangeAnimation(animation, kAnimBlendTime, 0.0f, restart);
+		} else {
+			model->SetAnimation(animation);
+		}
+	}
+	currentAnim_ = anim;
+}
+
+void Player::UpdateAnimation() {
+	// 優先順: 死亡 > 回避 > 被弾(のけぞり中) > 走る > 待機
+	if (isDead_) {
+		PlayAnimation(Anim::Death);
+		return;
+	}
+	if (GetCurrentState() == PlayerState::Dodge) {
+		// 回避を始めたときは最初から転がる
+		PlayAnimation(Anim::Roll, currentAnim_ != Anim::Roll);
+		return;
+	}
+	if (GetCurrentReaction() == CharacterReactionState::Stun) {
+		PlayAnimation(Anim::Hit, currentAnim_ != Anim::Hit);
+		return;
+	}
+	bool moving = Length(Vector2{ velocity_.x, velocity_.z }) > 0.0001f;
+	PlayAnimation(moving ? Anim::Run : Anim::Idle);
 }
 
 void Player::DrawOutline() {
@@ -314,7 +374,7 @@ void Player::Draw(Camera* camera) {
 	// 影描画
 	Transform shadowTransform;
 	if (GetCurrentReaction() != CharacterReactionState::Fall) {
-		shadowTransform = transform_;
+		shadowTransform = ModelTransform(transform_);
 		shadowTransform.scale.y = 0.0f;
 		shadowTransform.translate.y = 0.01f;
 		shadowModel_->SetTransform(shadowTransform);
@@ -332,7 +392,7 @@ void Player::Draw(Camera* camera) {
 		p->Draw();
 	}
 
-	model_->SetTransform(transform_);
+	model_->SetTransform(ModelTransform(transform_));
 	render.DrawModel(model_.get());
 
 	if (weapon_) {

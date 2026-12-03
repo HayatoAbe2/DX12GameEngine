@@ -1,5 +1,6 @@
 #pragma once
 #include "Objects/Weapon/Weapon.h"
+#include <array>
 #include "Objects/Character/Character.h"
 #include "Effect/TargetMarker/TargetMarker.h"
 #include "Objects/Item/Passive/Passive.h"
@@ -157,9 +158,29 @@ private:
 
 	ItemManager* itemManager_ = nullptr;
 
-	// アニメーション
-	std::shared_ptr<Animation> walk_;
-	std::shared_ptr<Animation> sneak_;
+	// ---- モデルとアニメーション ----
+	enum class Anim { Idle, Run, Roll, Hit, Death, Count };
+	std::array<std::shared_ptr<Animation>, size_t(Anim::Count)> animations_{};
+	Anim currentAnim_ = Anim::Idle;
+	// 状態に合わせてアニメーションを切り替える
+	void UpdateAnimation();
+	void PlayAnimation(Anim anim, bool restart = false);
+	// 描画用のトランスフォーム(モデルの大きさ・向きを合わせる)
+	Transform ModelTransform(const Transform& transform) const;
+
+	static constexpr const char* kModelDir = "Resources/Models/Player";
+	static constexpr const char* kModelFile = "Player.glb";
+	// Player.glb の中のアニメーション番号
+	static constexpr int kAnimIdle = 6;		// Idle_Weapon
+	static constexpr int kAnimRun = 13;		// Run_Holding
+	static constexpr int kAnimRoll = 11;	// Roll
+	static constexpr int kAnimHit = 9;		// RecieveHit
+	static constexpr int kAnimDeath = 3;	// Death
+	static constexpr float kAnimBlendTime = 0.12f;	// 切り替えにかける時間(秒)
+	static constexpr float kRollPlayTime = 0.3f;	// 回避(0.25秒)に合わせた転がりの長さ
+	// モデルの大きさ・向き(モデルの高さ約2.9 → 以前の人型(約1.7)に合わせる)
+	static constexpr float kModelScale = 0.6f;
+	static constexpr float kModelRotateY = 0.0f;
 
 	// ライト
 	int lightNumber_ = -1;

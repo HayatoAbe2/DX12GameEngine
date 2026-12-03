@@ -87,5 +87,9 @@ RoomPlan RandomSettings::PlanRoom(RoomType type, int depth, const FloorConfig& c
 
 	// 報酬(種類・レアリティ・額は FloorConfig の確率から。ボスも同じ)
 	plan.reward = config.ChooseReward(type, RunRandom::Get().Float(RandomStream::Map, 0.0f, 1.0f), RunRandom::Get().Float(RandomStream::Map, 0.0f, 1.0f));
+	if (plan.reward.type == RewardType::Money) {
+		// 難易度でお金の額を変える
+		plan.reward.amount = int(std::lround(float(plan.reward.amount) * config.DifficultyOf(plan.difficulty).moneyRate));
+	}
 	return plan;
 }

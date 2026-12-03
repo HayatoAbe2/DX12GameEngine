@@ -111,7 +111,8 @@ void NextRoomUI::Update() {
 		SetIcon(m.roomIcon, m.roomIconName, roomIconName);
 		m.roomIcon->SetColor(roomColor);
 
-		m.hasReward = plan.planned && plan.reward.type != RewardType::None;
+		// 報酬の表示(ボス部屋は出さない)
+		m.hasReward = plan.planned && plan.reward.type != RewardType::None && room->type != RoomType::Boss;
 		if (m.hasReward) {
 			std::string rewardIconName = "item";
 			switch (plan.reward.type) {
