@@ -35,6 +35,9 @@ public:
 	FadePhase GetPhase() { return fadePhase_; }
 
 private:
+	// 画面全体より少し大きく覆う(端に隙間が出ないように)
+	static constexpr Vector2 kOverscan = { 20.0f, 80.0f };
+
 	Timer timer_;
 	float maxTime_ = kMaxFadeinTimer_;
 

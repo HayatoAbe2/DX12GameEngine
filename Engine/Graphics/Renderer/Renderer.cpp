@@ -1,5 +1,6 @@
 #include <Windows.h>
 #include "Renderer.h"
+#include "Engine/App/WindowConfig.h"
 #include "Engine/Graphics/Core/CommandListManager/CommandListManager.h"
 #include "Engine/Graphics/Pipeline/PipelineStateManager/PipelineStateManager.h"
 #include "Engine/Graphics/Pipeline/RootSignatureManager/RootSignatureManager.h"
@@ -78,22 +79,29 @@ void Renderer::Initialize(DirectXContext* dxContext) {
 	perFrameResource_->Map(0, nullptr, reinterpret_cast<void**>(&perFrameData_));
 }
 
+Matrix4x4 Renderer::UIProjection() {
+	// UIは仮想画面(WindowConfig::kSize)の座標。実際のウィンドウ全体に映る範囲を正射影する
+	// (縦横比を保って拡大・縮小し、縦横比が違うときは中央に寄せる)
+	RECT rect = dxContext_->GetWindowRect();
+	const WindowConfig::UIRect visible = WindowConfig::VisibleUIRect({ float(rect.right), float(rect.bottom) });
+	return MakeOrthographicMatrix(
+		visible.origin.x, visible.origin.y,
+		visible.origin.x + visible.size.x, visible.origin.y + visible.size.y,
+		0.0f, 100.0f);
+}
+
 void Renderer::UpdateSpriteTransform(Sprite* sprite) {
 	Transform transform{};
 	Vector2 size = sprite->GetSize();
 	Vector2 pos = sprite->GetPosition();
 	float rot = sprite->GetRotation();
-	RECT rect = dxContext_->GetWindowRect();
-	Vector2 windowSize = { float(rect.right),float(rect.bottom) };
-
 	transform.scale = { size.x, size.y, 1.0f };
 	transform.translate = { pos.x,pos.y, 0.0f };
 	transform.rotate = { 0.0f,0.0f,rot };
 	// トランスフォーム
 	TransformationMatrix data;
 	data.World = MakeAffineMatrix(transform);
-	Matrix4x4 projectionMatrix = MakeOrthographicMatrix(0.0f, 0.0f, windowSize.x, windowSize.y, 0.0f, 100.0f);
-	data.WVP = Multiply(data.World, projectionMatrix);
+	data.WVP = Multiply(data.World, UIProjection());
 	data.WorldInverseTranspose = Transpose(Inverse(data.World));
 
 	auto cbAddress = dxContext_->GetConstantBufferManager()->UploadTransform(data); // gpu送信
@@ -367,12 +375,10 @@ void Renderer::DrawString(const std::string& utf8, const Vector2& pos, const Tex
 	cmdList->SetGraphicsRootSignature(shaderLibrary->GetRootSignature(textShader_));
 	cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
-	// 頂点はピクセル座標で作っているので、スプライトと同じ正射影だけ掛ける
-	RECT rect = dxContext_->GetWindowRect();
-	Vector2 windowSize = { float(rect.right),float(rect.bottom) };
+	// 頂点はUI座標で作っているので、スプライトと同じ正射影だけ掛ける
 	TransformationMatrix data;
 	data.World = MakeIdentity4x4();
-	data.WVP = MakeOrthographicMatrix(0.0f, 0.0f, windowSize.x, windowSize.y, 0.0f, 100.0f);
+	data.WVP = UIProjection();
 	data.WorldInverseTranspose = MakeIdentity4x4();
 	auto cbAddress = dxContext_->GetConstantBufferManager()->UploadTransform(data);
 

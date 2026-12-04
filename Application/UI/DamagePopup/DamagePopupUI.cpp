@@ -56,16 +56,12 @@ void DamagePopupUI::Draw() {
 	auto& render = ctx.Render();
 	auto camera = render.GetCamera();
 	const Matrix4x4 viewProjection = camera->viewMatrix_ * camera->projectionMatrix_;
-	const Vector2 window = ctx.GetRenderWindowSize();
 
 	for (auto& popup : popups) {
 		// 画面座標
 		Vector4 clipPos = TransformVector(Vector4(popup.worldPos.x, popup.worldPos.y, popup.worldPos.z, 1.0f), viewProjection);
 		if (clipPos.w <= 0.0f) { continue; }
-		Vector2 pos = {
-			(clipPos.x / clipPos.w + 1.0f) * 0.5f * window.x,
-			(1.0f - clipPos.y / clipPos.w) * 0.5f * window.y
-		};
+		Vector2 pos = ctx.NdcToUI({ clipPos.x / clipPos.w, clipPos.y / clipPos.w });
 
 		// 飛び上がって少し落ちる
 		float t = popup.timer;

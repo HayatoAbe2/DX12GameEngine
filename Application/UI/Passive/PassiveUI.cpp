@@ -66,7 +66,7 @@ void PassiveUI::Draw() {
 			Vector2 itemSize = equip[i]->GetSprite()->GetSize();
 			AABB2D itemArea = { itemPos - itemSize / 2.0f, itemPos + itemSize / 2.0f };
 
-			if (CheckCollision(itemArea, ctx.Input().mouse.GetPosition())) {
+			if (CheckCollision(itemArea, ctx.GetMouseUIPosition())) {
 				// マウスが重なっている間表示
 				if (equip[i]->HasDescription()) {
 					equip[i]->SetDescriptionPosition(itemPos + kDescriptionOffset);

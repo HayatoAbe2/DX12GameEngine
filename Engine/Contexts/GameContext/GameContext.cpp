@@ -38,6 +38,18 @@ Vector2 GameContext::GetRenderWindowSize() const {
 	return { float(rect.right),float(rect.bottom) };
 }
 
+WindowConfig::UIRect GameContext::GetUIVisibleRect() const {
+	return WindowConfig::VisibleUIRect(GetRenderWindowSize());
+}
+
+Vector2 GameContext::GetMouseUIPosition() {
+	return WindowConfig::PixelToUI(Input().mouse.GetPosition(), GetRenderWindowSize());
+}
+
+Vector2 GameContext::NdcToUI(const Vector2& ndc) const {
+	return WindowConfig::NdcToUI(ndc, GetRenderWindowSize());
+}
+
 #ifdef USE_IMGUI
 bool GameContext::IsSceneWindowHovered() const {
 	return renderer_->GetSceneWindowHovered();

@@ -5,6 +5,7 @@
 #include "Engine/Contexts/LightContext/LightContext.h"
 #include "Engine/Contexts/RenderContext/RenderContext.h"
 #include "Engine/Contexts/SceneContext/SceneContext.h"
+#include "Engine/App/WindowConfig.h"
 #include <random>
 #include <memory>
 
@@ -54,7 +55,21 @@ public:
 	///
 
 	Vector2 GetWindowSize() const;
+	// 実際のクライアント領域の大きさ(ピクセル)
 	Vector2 GetRenderWindowSize() const;
+
+	///
+	/// UI座標(WindowConfig::kSize = 1280x720 の仮想画面。ウィンドウの大きさに合わせて拡大・縮小される)
+	///
+
+	// UIの配置の基準になる大きさ(常に WindowConfig::kSize)
+	Vector2 GetUISize() const { return WindowConfig::kSize; }
+	// ウィンドウ全体が映っている範囲(UI座標)。画面全体を覆うときに使う(縦横比が違うときは kSize より広い)
+	WindowConfig::UIRect GetUIVisibleRect() const;
+	// マウスの位置(UI座標)
+	Vector2 GetMouseUIPosition();
+	// 正規化デバイス座標(-1~1) → UI座標
+	Vector2 NdcToUI(const Vector2& ndc) const;
 
 #ifdef USE_IMGUI
 	bool IsSceneWindowHovered() const;

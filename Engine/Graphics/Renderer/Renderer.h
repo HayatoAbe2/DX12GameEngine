@@ -41,6 +41,8 @@ public:
 	void UpdateModelTransforms(Model* model);
 
 	void UpdateSpriteTransform(Sprite* sprite);
+	// UI(スプライト・文字)の正射影。UI座標(WindowConfig::kSize 基準)を、実際のウィンドウに合わせて拡大・縮小する
+	Matrix4x4 UIProjection();
 
 	/// <summary>
 	/// モデル描画

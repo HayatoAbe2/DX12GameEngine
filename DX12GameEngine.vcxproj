@@ -709,6 +709,9 @@ if exist "$(WindowsSdkDir)bin\$(WindowsSdkVersion)\x64\dxil.dll" copy "$(Windows
     <ClInclude Include="Application\UI\PauseMenu\PauseMenu.h" />
     <ClInclude Include="Application\UI\Icons\UIIcons.h" />
     <ClInclude Include="Application\UI\Icons\MenuInput.h" />
+    <ClInclude Include="Application\UI\Icons\ControlIcons.h" />
+    <ClInclude Include="Application\UI\UIStyle.h" />
+    <ClInclude Include="Application\Effect\CameraShake\CameraShake.h" />
     <ClInclude Include="Application\RunStats\RunStats.h" />
     <ClInclude Include="Application\Effect\HitStop\HitStop.h" />
     <ClInclude Include="Application\Effect\ParticleBurst\ParticleBurst.h" />

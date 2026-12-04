@@ -134,7 +134,10 @@ void UIDrawer::Draw() {
 
 	// 画面の縁の赤
 	if (vignetteAlpha_ > kVignetteMinAlpha) {
-		lowHpVignette_->SetSize(ctx.GetRenderWindowSize());
+		// ウィンドウ全体の縁(縦横比が違うときの余白も含めて)
+		const WindowConfig::UIRect screen = ctx.GetUIVisibleRect();
+		lowHpVignette_->SetPosition(screen.origin);
+		lowHpVignette_->SetSize(screen.size);
 		lowHpVignette_->SetColor({ 1.0f, 1.0f, 1.0f, vignetteAlpha_ });
 		render.DrawSprite(lowHpVignette_.get());
 	}
@@ -211,7 +214,7 @@ void UIDrawer::DrawRoomCount() {
 	Vector2 valueSize = render.MeasureString(value, valueStyle);
 
 	// 右上にそろえる(下をそろえる)
-	const float right = ctx.GetRenderWindowSize().x - kScreenMargin;
+	const float right = ctx.GetUISize().x - kScreenMargin;
 	const float top = kScreenMargin * 0.5f;
 	const float bottom = top + valueSize.y;
 	render.DrawString(value, { right - valueSize.x, top }, valueStyle);

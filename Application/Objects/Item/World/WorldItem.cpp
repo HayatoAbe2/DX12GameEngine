@@ -82,10 +82,7 @@ void WorldItem::Draw() {
 		ndc.y = clipPos.y / clipPos.w;
 		ndc.z = clipPos.z / clipPos.w;
 
-		Vector2 window = ctx.GetRenderWindowSize();
-		Vector2 pos;
-		pos.x = (ndc.x + 1.0f) * 0.5f * window.x;
-		pos.y = (1.0f - ndc.y) * 0.5f * window.y;
+		Vector2 pos = ctx.NdcToUI({ ndc.x, ndc.y });
 
 		int price = price_;
 

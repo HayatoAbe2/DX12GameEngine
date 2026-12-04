@@ -76,7 +76,7 @@ namespace MenuInput {
 
 	// マウスが矩形(左上・大きさ)の中にあるか
 	inline bool MouseIn(const Vector2& leftTop, const Vector2& size) {
-		Vector2 m = GameContext::GetInstance().Input().mouse.GetPosition();
+		Vector2 m = GameContext::GetInstance().GetMouseUIPosition(); // UI座標(ウィンドウの大きさを変えても合う)
 		return m.x >= leftTop.x && m.x <= leftTop.x + size.x && m.y >= leftTop.y && m.y <= leftTop.y + size.y;
 	}
 

@@ -173,7 +173,8 @@ void PauseMenu::Draw() {
 	rectIndex_ = 0;
 
 	// 画面を暗くする
-	DrawRect({ 0.0f, 0.0f }, GameContext::GetInstance().GetRenderWindowSize(), kOverlayColor);
+	const WindowConfig::UIRect screen = GameContext::GetInstance().GetUIVisibleRect();
+	DrawRect(screen.origin, screen.size, kOverlayColor);
 
 	DrawMenu();
 	DrawInfo();
@@ -296,7 +297,8 @@ void PauseMenu::DrawInfo() {
 
 void PauseMenu::DrawConfirm() {
 	// 後ろをさらに暗くする
-	DrawRect({ 0.0f, 0.0f }, GameContext::GetInstance().GetRenderWindowSize(), kConfirmDimColor);
+	const WindowConfig::UIRect screen = GameContext::GetInstance().GetUIVisibleRect();
+	DrawRect(screen.origin, screen.size, kConfirmDimColor);
 
 	const Vector2 boxPos = kConfirmPos;
 	DrawRect(boxPos, kConfirmSize, kConfirmBoxColor);

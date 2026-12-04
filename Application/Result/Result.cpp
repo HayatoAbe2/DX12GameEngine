@@ -166,7 +166,8 @@ void Result::Draw() {
 	rectIndex_ = 0;
 
 	// 画面を暗くする(少しずつ)
-	DrawRect({ 0.0f, 0.0f }, GameContext::GetInstance().GetRenderWindowSize(),
+	const WindowConfig::UIRect screen = GameContext::GetInstance().GetUIVisibleRect();
+	DrawRect(screen.origin, screen.size,
 		{ 0.02f, 0.02f, 0.06f, 0.75f * EaseOutCubic(Progress(0.0f, 0.4f)) });
 
 	DrawTitle();

@@ -22,11 +22,11 @@ void TitleScene::Initialize() {
 	logo_ = asset.LoadSprite("Resources/Images/Text/logo_ai.png");
 	logo_->SetPivot({ 0.5f,0.5f });
 	logo_->SetSize(kLogoSize);
-	logo_->SetPosition(ctx.GetRenderWindowSize() / 2.0f + kLogoOffset);
+	logo_->SetPosition(ctx.GetUISize() / 2.0f + kLogoOffset);
 	control_ = asset.LoadSprite("Resources/Images/Text/pressAny.png");
 	control_->SetPivot({ 0.5f,0.5f });
 	control_->SetSize(kControlSize);
-	control_->SetPosition(ctx.GetRenderWindowSize() / 2.0f + kControlOffset);
+	control_->SetPosition(ctx.GetUISize() / 2.0f + kControlOffset);
 
 	// Skybox
 	skybox_ = asset.LoadTexture("Resources/Debug/Sky/skybox.dds");
@@ -45,7 +45,7 @@ void TitleScene::Initialize() {
 	video_ = asset.LoadVideo("Resources/Debug/videoTest.mp4", true);
 	if (video_->IsOpen()) {
 		videoSprite_ = asset.LoadSprite(video_->GetTexture());
-		videoSprite_->SetSize(ctx.GetRenderWindowSize());
+		videoSprite_->SetSize(ctx.GetUISize());
 		video_->Play();
 	}
 }

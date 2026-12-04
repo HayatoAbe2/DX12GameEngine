@@ -37,7 +37,10 @@ void Fade::Draw() {
 			break;
 		}
 		sprite_->SetColor({ 0,0,0,alpha });
-		sprite_->SetSize(ctx.GetRenderWindowSize() + Vector2{ 20,80 });
+		// ウィンドウ全体を覆う(縦横比が違うときの余白も含めて)
+		const WindowConfig::UIRect screen = ctx.GetUIVisibleRect();
+		sprite_->SetPosition(screen.origin);
+		sprite_->SetSize(screen.size + kOverscan);
 		render.DrawSprite(sprite_.get());
 	}
 }

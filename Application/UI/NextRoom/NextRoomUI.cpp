@@ -87,7 +87,9 @@ void NextRoomUI::Update() {
 	auto& render = ctx.Render();
 	auto camera = render.GetCamera();
 	const Matrix4x4 viewProjection = camera->viewMatrix_ * camera->projectionMatrix_;
-	const Vector2 window = ctx.GetRenderWindowSize();
+	// ウィンドウ全体が映っている範囲(UI座標)。位置はこの範囲の左上からで計算し、最後に左上を足す
+	const WindowConfig::UIRect screen = ctx.GetUIVisibleRect();
+	const Vector2 window = screen.size;
 	const Vector2 center = window * 0.5f;
 
 	auto connectors = floorManager_->GetConnector();
@@ -182,10 +184,13 @@ void NextRoomUI::Update() {
 		float scaleY = limitY / (std::max)(std::abs(direction.y), kEpsilon);
 		float fit = (std::min)({ scaleX, scaleY, 1.0f });
 		pos = center + direction * fit;
-		m.pos = pos;
 
 		// 画面の右寄りなら文字はアイコンの左に出す
 		m.textOnLeft = pos.x > window.x * kTextOnLeftRate;
+
+		// UI座標へ
+		pos = pos + screen.origin;
+		m.pos = pos;
 
 		// ---- スプライトに反映 ----
 		float roomSize = kIconSize * m.scale;

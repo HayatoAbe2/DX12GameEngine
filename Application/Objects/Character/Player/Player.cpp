@@ -170,7 +170,7 @@ void Player::Initialize(ItemManager* itemManager, MapCheck* mapCheck) {
 	shootCooldownSprite_ = asset.LoadSprite("Resources/Debug/White1x1.png");
 	shootCooldownSprite_->SetPivot({ 0.0f,0.5f });
 	shootCooldownSprite_->SetSize(kCooldownBarSize);
-	Vector2 windowSize = ctx.GetRenderWindowSize();
+	Vector2 windowSize = ctx.GetUISize();
 	shootCooldownSprite_->SetPosition({ (windowSize.x - kCooldownBarSize.x) / 2.0f, windowSize.y / 2.0f - kCooldownBarSize.y * kCooldownBarOffsetY });
 
 	attackDirection_ = Normalize(Vector2(1, 0));
