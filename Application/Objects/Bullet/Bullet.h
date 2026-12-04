@@ -29,7 +29,10 @@ public:
 	bool IsDead() { return isDead_; }
 	bool CanErase() { return canErase_; }
 	Vector2 GetPrePos() { return prePos_; }
-	bool CanHit() { return !noHitTimer_.IsActive(); }
+	// この敵に当たれるか(貫通弾は、同じ敵には間隔を空けないと当たらない)
+	bool CanHit(const Character* target) const;
+	// 当たった敵を記録する(貫通弾の、同じ敵への連続ヒットの間隔用)
+	void RecordHit(const Character* target);
 
 	void OnHitWall(EffectManager* effectManager, DamageAreaManager* damageAreaManager);
 	void OnHitAnything(EffectManager* effectManager, DamageAreaManager* damageAreaManager);
@@ -71,10 +74,13 @@ private:
 	// 弾リストから削除可能
 	bool canErase_ = false;
 
-	// 無敵時間(ヒットした敵に一定時間当たらないリストに変更予定)
-	std::vector<Character*> hitTargets_;
-	Timer noHitTimer_;
-	float invinsibleTime_ = 0.15f;
+	// 当たった敵と、次に当たれるまでの残り時間(秒)。時間が来たら消す
+	// (消えた敵のアドレスは比べるだけで、中身には触らない)
+	struct HitRecord {
+		const Character* target = nullptr;
+		float remaining = 0.0f;
+	};
+	std::vector<HitRecord> hitRecords_;
 
 	// 射撃者
 	Character* user_ = nullptr;

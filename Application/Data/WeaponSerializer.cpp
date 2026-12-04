@@ -163,6 +163,7 @@ WeaponData FromJson(const std::string& name, const json& j) {
 				if (const json* v = Obj(*enemy, "piercing")) {
 					Piercing o{};
 					o.count = Get(*v, "count", 1);
+					o.hitInterval = Get(*v, "hitInterval", o.hitInterval);
 					t.onHitEnemy.piercing = o;
 				}
 				if (const json* v = Obj(*enemy, "slow")) {
@@ -275,7 +276,7 @@ ojson ToJson(const WeaponData& w) {
 
 	ojson onHitEnemy = ojson::object();
 	if (t.onHitEnemy.piercing) {
-		onHitEnemy["piercing"] = { { "count", t.onHitEnemy.piercing->count } };
+		onHitEnemy["piercing"] = { { "count", t.onHitEnemy.piercing->count }, { "hitInterval", F(t.onHitEnemy.piercing->hitInterval) } };
 	}
 	if (t.onHitEnemy.slow) {
 		onHitEnemy["slow"] = { { "rate", F(t.onHitEnemy.slow->rate) }, { "time", F(t.onHitEnemy.slow->time) } };
@@ -386,6 +387,7 @@ std::vector<DataIssue> Validate(const WeaponData& w) {
 	}
 	if (t.onHitWall.ricochet && t.onHitWall.ricochet->count < 1) { warn("跳弾の回数が0以下です"); }
 	if (t.onHitEnemy.piercing && t.onHitEnemy.piercing->count < 0) { error("貫通回数は0以上にしてください"); }
+	if (t.onHitEnemy.piercing && t.onHitEnemy.piercing->hitInterval < 0.0f) { error("貫通弾の同じ敵へのヒット間隔は0以上にしてください"); }
 
 	return issues;
 }

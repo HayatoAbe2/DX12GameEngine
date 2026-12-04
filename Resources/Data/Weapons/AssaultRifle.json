@@ -17,7 +17,8 @@
             "traits": {
                 "onHitEnemy": {
                     "piercing": {
-                        "count": 2
+                        "count": 2,
+                        "hitInterval": 0.5
                     }
                 }
             }

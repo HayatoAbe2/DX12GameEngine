@@ -5,6 +5,8 @@ struct Piercing {
 	// 回数
 	int count;
 	int current = 0;
+	// 同じ敵に続けて当たるまでの間隔(秒)。別の敵にはすぐ当たる
+	float hitInterval = 0.5f;
 };
 
 // 跳弾

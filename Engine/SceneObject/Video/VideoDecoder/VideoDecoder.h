@@ -47,7 +47,7 @@ private:
 	bool CopySample(IMFSample* sample, VideoFrame& out);
 	void ReleaseReader();
 
-	IMFSourceReader* reader_;
+	IMFSourceReader* reader_ = nullptr;
 	std::thread thread_;
 	mutable std::mutex mutex_;
 	std::condition_variable cv_;

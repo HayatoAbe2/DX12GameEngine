@@ -102,7 +102,7 @@ void CollisionChecker::CheckEnemy(Enemy* enemy, Bullet* bullet, Player* player) 
 	auto& audio = ctx.Audio();
 
 	// 死亡演出中の敵・敵の弾は判定しない
-	if (enemy->IsDead() || bullet->GetTeam() == Team::Enemy || bullet->IsDead() || !bullet->CanHit()) { return; }
+	if (enemy->IsDead() || bullet->GetTeam() == Team::Enemy || bullet->IsDead() || !bullet->CanHit(enemy)) { return; }
 
 	Segment2D segment = { bullet->GetPrePos(), bullet->GetCollider().center };
 	Circle circle = { enemy->GetRadius() + bullet->GetCollider().radius, ToXZ(enemy->GetTransform().translate) };
@@ -117,6 +117,7 @@ void CollisionChecker::CheckEnemy(Enemy* enemy, Bullet* bullet, Player* player) 
 			enemy->Slow();
 		}
 
+		bullet->RecordHit(enemy); // 貫通弾は、この敵にはしばらく当たらない(別の敵にはすぐ当たる)
 		bullet->Hit();
 		bullet->OnHitAnything(effectManager_, damageAreaManager_);
 

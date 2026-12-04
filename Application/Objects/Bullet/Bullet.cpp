@@ -173,8 +173,36 @@ void Bullet::EmitVanish() {
 	hitParticle_->Emit(p);
 }
 
+bool Bullet::CanHit(const Character* target) const {
+	return std::none_of(hitRecords_.begin(), hitRecords_.end(),
+		[target](const HitRecord& r) { return r.target == target; });
+}
+
+void Bullet::RecordHit(const Character* target) {
+	// 貫通弾の場合記録する
+	if (!data_.traits.onHitEnemy.piercing) { return; }
+
+	const float interval = data_.traits.onHitEnemy.piercing->hitInterval;
+	if (interval <= 0.0f) { return; } // 0なら毎フレーム当たれる
+
+	for (HitRecord& r : hitRecords_) {
+		if (r.target == target) {
+			r.remaining = interval;
+			return;
+		}
+	}
+	hitRecords_.push_back({ target, interval });
+}
+
 void Bullet::Update(MapCheck* mapCheck, EffectManager* effectManager, DamageAreaManager* damageAreaManager) {
 	auto& ctx = GameContext::GetInstance();
+
+	// 同じ敵に当たれない時間を進める
+	if (!hitRecords_.empty()) {
+		const float dt = ctx.GetDeltatime();
+		for (HitRecord& r : hitRecords_) { r.remaining -= dt; }
+		std::erase_if(hitRecords_, [](const HitRecord& r) { return r.remaining <= 0.0f; });
+	}
 
 	if (!isDead_) {
 		Move(mapCheck, effectManager, damageAreaManager);
@@ -198,7 +226,7 @@ void Bullet::Draw(Camera* camera) {
 	auto& ctx = GameContext::GetInstance();
 	auto& render = ctx.Render();
 
-	// パーティクル(古いものを進めてから新しいものを出す)
+	// パーティクル
 	particle_->Update();
 	hitParticle_->Update();
 	if (!isDead_) {
@@ -207,8 +235,6 @@ void Bullet::Draw(Camera* camera) {
 
 	render.DrawParticle(particle_.get(), BlendMode::Add);
 	render.DrawParticle(hitParticle_.get(), BlendMode::Add);
-
-	// 当たり判定は弾の光(中心の明るい玉)で分かるので、足元の円は出さない
 }
 
 void Bullet::Hit() {

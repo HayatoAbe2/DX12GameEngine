@@ -650,6 +650,8 @@ void WeaponEditor::DrawEditor(Entry& entry) {
 		piercingDefault.count = 1;
 		EditorUtil::Section("貫通(piercing)", t.onHitEnemy.piercing, piercingDefault, [](Piercing& p) {
 			EditorUtil::DragInt("貫通回数", &p.count, 0.1f, 0, 100);
+			EditorUtil::DragFloat("同じ敵へのヒット間隔(秒)", &p.hitInterval, 0.01f, 0.0f, 10.0f);
+			ImGui::TextDisabled("別の敵にはすぐ当たります。0なら、重なっている間毎フレーム当たります");
 		});
 		Slow slowDefault{};
 		slowDefault.rate = 50.0f;
