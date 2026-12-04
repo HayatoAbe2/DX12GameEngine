@@ -537,6 +537,11 @@ void DirectXContext::InitializeSwapChain(HWND hwnd) {
 	// コマンドキュー、ウィンドウハンドル、設定を渡して生成する
 	hr = dxgiFactory_->CreateSwapChainForHwnd(commandListManager_->GetCommandQueue().Get(), hwnd, &swapChainDesc_, nullptr, nullptr, reinterpret_cast<IDXGISwapChain1**>(swapChain_.GetAddressOf()));
 	assert(SUCCEEDED(hr));
+
+	// DXGI 標準の Alt+Enter(排他的フルスクリーンへの切り替え)を止める
+	// Alt+Enter は Window 側で枠なし全画面の切り替えに使う
+	hr = dxgiFactory_->MakeWindowAssociation(hwnd, DXGI_MWA_NO_ALT_ENTER);
+	assert(SUCCEEDED(hr));
 }
 
 Microsoft::WRL::ComPtr<ID3D12Resource> DirectXContext::CreateRenderTextureResource() {
