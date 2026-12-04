@@ -46,7 +46,7 @@ public:
 
 		// 速度を変えたあとの、残りの再生時間だけ待つ
 		const float remaining = (animation->speed > 0.0f) ? (animation->duration - startTime) / animation->speed : animation->GetPlayDuration();
-		timer_.Start((std::max)(remaining, 0.01f));
+		timer_.Start((std::max)(remaining, kMinPlayTime));
 		if (type == EnemyAnimations::Dead) { isDying_ = true; }
 	}
 
@@ -104,4 +104,5 @@ private:
 	EnemyAnimations current_ = EnemyAnimations::Idle;
 	Timer timer_;
 	bool isDying_ = false;
+	static constexpr float kMinPlayTime = 0.01f; // 再生時間の最小(0秒で終わらないように)
 };

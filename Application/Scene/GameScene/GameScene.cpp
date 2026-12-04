@@ -7,7 +7,14 @@
 #include "UI/Icons/MenuInput.h"
 #include "Map/FloorSetting.h"
 #include "Data/RoomPlanSerializer.h"
+#include "Tuning/CharacterTuning.h"
+#include "Tuning/TuningParams.h"
 #include <numbers>
+
+namespace {
+	// カメラのプレイヤーからの位置
+	constexpr Vector3 kCameraFollowOffset = { 0.0f, 30.0f, -19.0f };
+}
 
 GameScene::~GameScene() {
 	// ※ ログはここでは閉じない(シーン切り替えでは、次のシーンの Initialize の後にここが呼ばれるため)
@@ -50,6 +57,9 @@ void GameScene::Initialize() {
 	}
 	isPause_ = false;
 	pendingScene_.clear();
+
+	// プレイヤー・キャラクターの調整値(JSON から読み込み、ImGui の Tuning ウィンドウに出す)
+	RegisterCharacterTuning();
 
 	DirectionalLight directionalLight;
 	directionalLight.direction = { 0,-1,0 };
@@ -277,7 +287,7 @@ void GameScene::Update() {
 				}
 
 				// カメラ追従
-				camera_->transform_.translate = player_->GetTransform().translate + Vector3{ 0,30,-19 };
+				camera_->transform_.translate = player_->GetTransform().translate + kCameraFollowOffset;
 
 				// 敵
 				if (!enableEditMode_) {
@@ -403,6 +413,7 @@ void GameScene::Draw() {
 	fade_->Draw();
 
 #ifdef USE_IMGUI
+	TuningParams::Get().DrawImGui();
 	spawnEditor_->Draw(enemyManager_->GetEnemyNames());
 	floorEditor_->Draw();
 	weaponEditor_->Draw();

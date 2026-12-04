@@ -1,15 +1,14 @@
 #pragma once
 #include "Objects/Character/Reaction/CharacterReaction.h"
-
-constexpr float kCharacterFallSpeed = 0.7f;
-constexpr float kCharacterFallTime = 0.5f;
+#include "Tuning/CharacterTuning.h"
 
 /// <summary>
 /// 落下中
 /// </summary>
 class CharacterFall : public CharacterReaction {
 public:
-	CharacterFall() { timer_.Start(kCharacterFallTime); }
+	// 落下の速さ・時間は CharacterTuning(調整値)
+	CharacterFall() { timer_.Start(CharacterTuning::Get().fallTime); }
 	bool Update(Character* self) override;
 	CharacterReactionState GetCurrentState() const override { return CharacterReactionState::Fall; }
 };

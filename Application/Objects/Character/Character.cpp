@@ -3,6 +3,11 @@
 #include "Reaction/Stun/CharacterStun.h"
 #include "Reaction/Fall/CharacterFall.h"
 
+namespace {
+	// 1フレームの移動を何回に分けて壁判定するか(速いときに壁を抜けないように)
+	constexpr int kMoveSubSteps = 3;
+}
+
 void Character::Hit(float damage, const Vector2& from) {
 }
 
@@ -22,10 +27,10 @@ void Character::Fall() {
 void Character::MovePos(const Vector2& velocity) {
 	// 速度をもとに移動
 	Vector2 pos = ToXZ(transform_.translate);
-	for (int i = 0; i < 3; ++i) { // 3回に分ける
-		pos.x += velocity.x / 3.0f;
+	for (int i = 0; i < kMoveSubSteps; ++i) {
+		pos.x += velocity.x / float(kMoveSubSteps);
 		mapCheck_->ResolveCollisionX(pos, radius_, true);
-		pos.y += velocity.y / 3.0f;
+		pos.y += velocity.y / float(kMoveSubSteps);
 		mapCheck_->ResolveCollisionY(pos, radius_, true);
 	}
 

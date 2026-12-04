@@ -3,6 +3,7 @@
 #include "Objects/Character/Enemy/EnemyActionState/EnemyAttack/EnemyAttack.h"
 #include "Objects/Character/Player/Player.h"
 #include "Map/MapCheck.h"
+#include "Tuning/CharacterTuning.h"
 
 #include <algorithm>
 #include <cmath>
@@ -12,7 +13,7 @@ void EnemyApproach::Update(Enemy* enemy, Player* player, MapCheck* mapCheck, Bul
 
 	if (rotateTimer_.GetState() != TimerState::Running) {
 		// 方向転換の間隔(迂回路の組み直しもこの間隔で行う)
-		rotateTimer_.Start(RunRandom::Get().Float(RandomStream::AI, minRotateTimer_, maxRotateTimer_));
+		rotateTimer_.Start(RunRandom::Get().Float(RandomStream::AI, EnemyTuning::Get().approachTurnIntervalMin, EnemyTuning::Get().approachTurnIntervalMax));
 
 		const Vector3 enemyPos = enemy->GetTransform().translate;
 		const Vector3 playerPos = player->GetTransform().translate;
@@ -99,8 +100,8 @@ void EnemyApproach::FollowRoute(Enemy* enemy) {
 	const float deltaTime = GameContext::GetInstance().GetDeltatime();
 	const Vector2 pos = ToXZ(enemy->GetTransform().translate);
 
-	// 点に着いたら次の点へ。1フレームに動く距離の2倍までは着いたとみなす(通り過ぎて点の周りを回らないため)
-	const float reach = (std::max)(kReachDistance, enemy->GetStatus().moveSpeed * deltaTime * 2.0f);
+	// 点に着いたら次の点へ。1フレームに動く距離の kReachFrameRate 倍までは着いたとみなす
+	const float reach = (std::max)(kReachDistance, enemy->GetStatus().moveSpeed * deltaTime * kReachFrameRate);
 	while (pathIndex_ < path_.size() && Length(path_[pathIndex_] - pos) <= reach) {
 		++pathIndex_;
 	}

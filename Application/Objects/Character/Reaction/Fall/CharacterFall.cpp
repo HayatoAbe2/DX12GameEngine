@@ -10,7 +10,7 @@ bool CharacterFall::Update(Character* self) {
 
 	// 落下
 	Transform t = self->GetTransform();
-	t.translate -= Vector3{ 0, kCharacterFallSpeed, 0 };
+	t.translate -= Vector3{ 0, CharacterTuning::Get().fallSpeed, 0 };
 	self->SetTransform(t);
 	return false;
 }

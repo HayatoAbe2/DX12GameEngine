@@ -17,6 +17,66 @@
 #include "Objects/Item/Passive/Lightning/Lightning.h"
 #include "UI/Money/MoneyUI.h"
 #include "Controller.h"
+#include "Tuning/CharacterTuning.h"
+
+namespace {
+	// ---- ライト ----
+	constexpr float kLightDecay = 1.0f;
+	constexpr float kLightIntensity = 0.5f;
+
+	// ---- 残像(回避中) ----
+	constexpr int kAfterimageCount = 2;
+	constexpr float kAfterimageGray = 0.5f;			// 色の明るさ
+	constexpr float kAfterimageAlphaStep = 0.25f;	// 1つ後ろになるごとに薄くする量
+
+	// ---- 移動・回避の砂ぼこり ----
+	constexpr int kMoveParticleLifeTime = 10;
+	constexpr Vector4 kMoveParticleColor = { 0.6f, 0.6f, 0.6f, 1.0f };
+	constexpr int kMoveParticleCountOnWalk = 3;		// 歩いているときに1回で出す数
+	constexpr int kMoveParticleCountOnDodge = 5;	// 回避を始めたときに出す数
+	constexpr float kMoveParticleOffsetY = -0.5f;	// 出す高さ(モデルの位置から)
+	constexpr float kMoveParticleBackSpeed = 0.4f;	// 移動と逆向きに飛ばす速さ(移動の速さに対する倍率)
+
+	// ---- 回避中の光の粒 ----
+	constexpr int kDodgeParticleLifeTime = 16;
+	constexpr int kDodgeParticlePerFrame = 2;
+	constexpr float kDodgeParticleSizeMin = 0.25f;
+	constexpr float kDodgeParticleSizeMax = 0.45f;
+	constexpr float kDodgeParticleSpread = 0.3f;		// 横に散らす範囲
+	constexpr float kDodgeParticleHeightMin = 0.3f;
+	constexpr float kDodgeParticleHeightMax = 1.4f;
+	constexpr float kDodgeParticleRiseSpeed = 0.02f;	// 昇る速さ(1フレームあたり)
+	constexpr Vector4 kDodgeParticleColor = { 0.5f, 0.85f, 1.0f, 0.8f };
+
+	// ---- 無敵中の点滅 ----
+	constexpr float kInvincibleBlinkSpeed = 10.0f;		// 点滅の速さ
+	constexpr float kInvincibleBrightnessMax = 2.0f;	// 最も明るいときの色(1 = 通常)
+	constexpr float kInvincibleAlphaBase = 2.5f;		// アルファ = これ - 明るさ
+
+	// ---- 被弾 ----
+	constexpr Vector4 kHitFlashColor = { 3.0f, 3.0f, 3.0f, 1.0f };
+
+	// ---- 連射間隔バー ----
+	constexpr float kCooldownBarOffsetY = 2.5f;	// 画面中央からの高さ(バーの高さの何倍か)
+
+	// ---- 当たり判定表示 ----
+	constexpr float kHitboxAlphaFollowSpeed = 10.0f;	// 目標の濃さに近づく速さ
+
+	// ---- パッシブアイテムのアイコン ----
+	constexpr float kPassiveIconStartX = 500.0f;
+	constexpr float kPassiveIconSpacing = 80.0f;
+
+	// ---- その他 ----
+	constexpr int kWalkSubSteps = 4;				// 1フレームの移動を何回に分けて壁判定するか
+	constexpr float kMovingThreshold = 0.0001f;		// これより遅ければ止まっている(アニメーション)
+	constexpr float kDodgeInputThreshold = 0.1f;	// 回避に必要な移動入力の大きさ
+	constexpr float kAutoAimMinDistance = 0.001f;	// 重なっている敵は狙わない
+	constexpr float kDegToRad = std::numbers::pi_v<float> / 180.0f;
+}
+
+float Player::GetInteractRadius() const {
+	return PlayerTuning::Get().interactRadius;
+}
 
 Player::~Player() {
 
@@ -31,6 +91,14 @@ void Player::Initialize(ItemManager* itemManager, MapCheck* mapCheck) {
 	mapCheck_ = mapCheck;
 	team_ = Team::Player;
 
+	// 調整値
+	const PlayerTuning& tuning = PlayerTuning::Get();
+	maxHp_ = tuning.maxHp;
+	hp_ = tuning.maxHp;
+	radius_ = tuning.radius;
+	weight_ = tuning.weight;
+	moveSpeed_ = tuning.moveSpeed;
+
 	auto& ctx = GameContext::GetInstance();
 	auto& asset = ctx.Asset();
 	auto& light = ctx.Light();
@@ -38,8 +106,8 @@ void Player::Initialize(ItemManager* itemManager, MapCheck* mapCheck) {
 	// ライト
 	lightNumber_ = light.AddPointLight();
 	PointLight& pointLight = light.GetPointLight(lightNumber_);
-	pointLight.decay = 1.0f;
-	pointLight.intensity = 0.5f;
+	pointLight.decay = kLightDecay;
+	pointLight.intensity = kLightIntensity;
 
 	model_ = asset.LoadModel(kModelDir, kModelFile);
 	model_->SetLightingGroup(LightingGroup::Character); // 暗い中でも見えるように
@@ -66,7 +134,7 @@ void Player::Initialize(ItemManager* itemManager, MapCheck* mapCheck) {
 		for (Anim loop : { Anim::Idle, Anim::Run }) {
 			if (auto& a = animations_[size_t(loop)]) { a->isLoop = true; }
 		}
-		if (auto& roll = animations_[size_t(Anim::Roll)]) { roll->SetTotalDuration(kRollPlayTime); }
+		if (auto& roll = animations_[size_t(Anim::Roll)]) { roll->SetTotalDuration(tuning.rollAnimTime); }
 	}
 	currentAnim_ = Anim::Idle;
 	if (auto& idle = animations_[size_t(Anim::Idle)]) {
@@ -75,12 +143,12 @@ void Player::Initialize(ItemManager* itemManager, MapCheck* mapCheck) {
 	}
 
 	// 残像(転がっている姿)
-	for (int i = 0; i < 2; ++i) {
+	for (int i = 0; i < kAfterimageCount; ++i) {
 		instancing_[i] = asset.LoadModel(kModelDir, kModelFile);
 		if (auto& roll = animations_[size_t(Anim::Roll)]) { instancing_[i]->SetAnimation(roll); }
 		for (auto& mat : instancing_[i]->GetMaterials()) {
 			MaterialData data = mat->GetData();
-			data.color = { 0.5f,0.5f,0.5f, 1.0f - (i + 1) * 0.25f };
+			data.color = { kAfterimageGray, kAfterimageGray, kAfterimageGray, 1.0f - (i + 1) * kAfterimageAlphaStep };
 			data.enableLighting = false;
 			mat->SetData(data);
 		}
@@ -91,19 +159,19 @@ void Player::Initialize(ItemManager* itemManager, MapCheck* mapCheck) {
 	targetMarker_ = std::make_unique<TargetMarker>();
 
 	// 移動時パーティクル
-	moveParticle_ = asset.CreateParticleSystem(asset.CreateMaterial(asset.LoadTexture("Resources/Particle/Fire/circle.png")), moveParticleNum_);
-	moveParticle_->SetLifeTime(10);
-	moveParticle_->SetColor({ 0.6f, 0.6f, 0.6f, 1.0f });
+	moveParticle_ = asset.CreateParticleSystem(asset.CreateMaterial(asset.LoadTexture("Resources/Particle/Fire/circle.png")), kMoveParticleNum);
+	moveParticle_->SetLifeTime(kMoveParticleLifeTime);
+	moveParticle_->SetColor(kMoveParticleColor);
 
 	dodgeParticle_ = asset.CreateParticleSystem(asset.CreateMaterial(asset.LoadTexture("Resources/Particle/Fire/circle.png")), kDodgeParticleNum);
-	dodgeParticle_->SetLifeTime(16);
+	dodgeParticle_->SetLifeTime(kDodgeParticleLifeTime);
 	dodgeParticle_->SetColor({ 1,1,1,1 });
 
 	shootCooldownSprite_ = asset.LoadSprite("Resources/Debug/White1x1.png");
 	shootCooldownSprite_->SetPivot({ 0.0f,0.5f });
-	shootCooldownSprite_->SetSize(scSize_);
+	shootCooldownSprite_->SetSize(kCooldownBarSize);
 	Vector2 windowSize = ctx.GetRenderWindowSize();
-	shootCooldownSprite_->SetPosition({ (windowSize.x - scSize_.x) / 2.0f, windowSize.y / 2.0f - scSize_.y * 2.5f });
+	shootCooldownSprite_->SetPosition({ (windowSize.x - kCooldownBarSize.x) / 2.0f, windowSize.y / 2.0f - kCooldownBarSize.y * kCooldownBarOffsetY });
 
 	attackDirection_ = Normalize(Vector2(1, 0));
 	rawAimDirection_ = attackDirection_;
@@ -118,21 +186,26 @@ void Player::Update(Camera* camera, BulletManager* bulletManager, EnemyManager* 
 	auto& audio = ctx.Audio();
 	auto& input = ctx.Input();
 	auto& light = ctx.Light();
+	const PlayerTuning& tuning = PlayerTuning::Get();
+
+	// 調整値の変更をすぐ反映する(HPは途中で変えない)
+	radius_ = tuning.radius;
+	weight_ = tuning.weight;
 
 	prePos_ = transform_.translate;
 	model_->Update();
-	Vector2 d = attackDirection_ * directionFactor;
+	Vector2 d = attackDirection_ * kLightForward;
 	light.GetPointLight(lightNumber_).position = prePos_ + Vector3{ d.x, kLightHeight, d.y };
 
 	invincibleTimer_.Update();
 	if (invincibleTimer_.IsActive() && GetCurrentState() != PlayerState::Dodge) {
 		// 無敵表示
-		float t = invincibleTimer_.GetRemaining() * 10.0f;
+		float t = invincibleTimer_.GetRemaining() * kInvincibleBlinkSpeed;
 		float strength = (std::sin(t) + 1.0f) * 0.5f; // 0~1
-		float c = Lerp(1.0f, 2.0f, strength);
+		float c = Lerp(1.0f, kInvincibleBrightnessMax, strength);
 		for (auto& mat : model_->GetMaterials()) {
 			MaterialData matD = mat->GetData();
-			matD.color = Vector4{ c,c,c,2.5f - c };
+			matD.color = Vector4{ c,c,c,kInvincibleAlphaBase - c };
 			mat->SetData(matD);
 		}
 	} else {
@@ -216,15 +289,18 @@ void Player::Update(Camera* camera, BulletManager* bulletManager, EnemyManager* 
 		// 減速
 		if (weapon_) {
 			float weight = weapon_->GetData().stats.weight;
-			moveSpeed_ = defaultMoveSpeed_ * (1.0f - weight);
+			moveSpeed_ = tuning.moveSpeed * (1.0f - weight);
 		} else {
-			moveSpeed_ = defaultMoveSpeed_;
+			moveSpeed_ = tuning.moveSpeed;
 		}
 
 		if (weapon_) {
 			// 武器のトランスフォームと銃口(弾・溜めエフェクトの位置)。武器の更新より先に決める
 			weaponTransform_ = transform_;
-			weaponTransform_.translate += {std::sin(transform_.rotate.y), 0.5f, std::cos(transform_.rotate.y)}; // 前方に配置
+			weaponTransform_.translate += {
+				std::sin(transform_.rotate.y) * tuning.weaponHoldDistance,
+				tuning.weaponHoldHeight,
+				std::cos(transform_.rotate.y) * tuning.weaponHoldDistance }; // 前方に配置
 			UpdateMuzzle(weapon_.get());
 			if (subWeapon_) { UpdateMuzzle(subWeapon_.get()); }
 
@@ -264,7 +340,7 @@ void Player::Update(Camera* camera, BulletManager* bulletManager, EnemyManager* 
 			const float cooldownProgress = startTime > 0.0f
 				? 1.0f - shootCooldownTimer_.GetRemaining() / startTime
 				: 1.0f;
-			shootCooldownSprite_->SetSize({ scSize_.x * cooldownProgress, scSize_.y });
+			shootCooldownSprite_->SetSize({ kCooldownBarSize.x * cooldownProgress, kCooldownBarSize.y });
 		}
 	}
 
@@ -273,14 +349,16 @@ void Player::Update(Camera* camera, BulletManager* bulletManager, EnemyManager* 
 	// 回避中は光の粒を残す
 	dodgeParticle_->Update();
 	if (IsDodging()) {
-		for (int i = 0; i < 2; ++i) {
+		for (int i = 0; i < kDodgeParticlePerFrame; ++i) {
 			ParticleEmitParam p;
-			float s = ctx.RandomFloat(0.25f, 0.45f);
+			float s = ctx.RandomFloat(kDodgeParticleSizeMin, kDodgeParticleSizeMax);
 			p.transform = { Vector3{ s, s, s }, {}, transform_.translate + Vector3{
-				ctx.RandomFloat(-0.3f, 0.3f), ctx.RandomFloat(0.3f, 1.4f), ctx.RandomFloat(-0.3f, 0.3f) } };
-			p.velocity = { 0.0f, 0.02f, 0.0f };
-			p.color = { 0.5f, 0.85f, 1.0f, 0.8f };
-			p.lifeTime = 16;
+				ctx.RandomFloat(-kDodgeParticleSpread, kDodgeParticleSpread),
+				ctx.RandomFloat(kDodgeParticleHeightMin, kDodgeParticleHeightMax),
+				ctx.RandomFloat(-kDodgeParticleSpread, kDodgeParticleSpread) } };
+			p.velocity = { 0.0f, kDodgeParticleRiseSpeed, 0.0f };
+			p.color = kDodgeParticleColor;
+			p.lifeTime = kDodgeParticleLifeTime;
 			p.endScale = 0.0f;
 			dodgeParticle_->Emit(p);
 		}
@@ -302,7 +380,7 @@ void Player::Update(Camera* camera, BulletManager* bulletManager, EnemyManager* 
 		if (enemyManager && !enemyManager->GetEnemies().empty()) {
 			target = (std::max)(target, kHitboxCombatAlpha);
 		}
-		hitboxAlpha_ += (target - hitboxAlpha_) * (std::min)(1.0f, ctx.GetDeltatime() * 10.0f);
+		hitboxAlpha_ += (target - hitboxAlpha_) * (std::min)(1.0f, ctx.GetDeltatime() * kHitboxAlphaFollowSpeed);
 	}
 
 	// 残像
@@ -313,7 +391,7 @@ void Player::Update(Camera* camera, BulletManager* bulletManager, EnemyManager* 
 
 	instancing_[0]->SetTransform(ModelTransform(instancingTransforms[1]));
 	instancing_[1]->SetTransform(ModelTransform(instancingTransforms[2]));
-	for (int i = 0; i < 2; ++i) {
+	for (int i = 0; i < kAfterimageCount; ++i) {
 		instancing_[i]->Update();
 	}
 
@@ -354,7 +432,10 @@ void Player::UpdateAnimation() {
 		return;
 	}
 	if (GetCurrentState() == PlayerState::Dodge) {
-		// 回避を始めたときは最初から転がる
+		// 回避を始めたときは最初から転がる(長さは調整値に合わせる)
+		if (currentAnim_ != Anim::Roll) {
+			if (auto& roll = animations_[size_t(Anim::Roll)]) { roll->SetTotalDuration(PlayerTuning::Get().rollAnimTime); }
+		}
 		PlayAnimation(Anim::Roll, currentAnim_ != Anim::Roll);
 		return;
 	}
@@ -362,7 +443,7 @@ void Player::UpdateAnimation() {
 		PlayAnimation(Anim::Hit, currentAnim_ != Anim::Hit);
 		return;
 	}
-	bool moving = Length(Vector2{ velocity_.x, velocity_.z }) > 0.0001f;
+	bool moving = Length(Vector2{ velocity_.x, velocity_.z }) > kMovingThreshold;
 	PlayAnimation(moving ? Anim::Run : Anim::Idle);
 }
 
@@ -382,12 +463,12 @@ void Player::Draw(Camera* camera) {
 	if (GetCurrentReaction() != CharacterReactionState::Fall) {
 		shadowTransform = ModelTransform(transform_);
 		shadowTransform.scale.y = 0.0f;
-		shadowTransform.translate.y = 0.01f;
+		shadowTransform.translate.y = kShadowOffsetY;
 		shadowModel_->SetTransform(shadowTransform);
 		render.DrawModel(shadowModel_.get());
 	}
 	if (GetCurrentState() == PlayerState::Dodge) {
-		for (int i = 0; i < 2; ++i) {
+		for (int i = 0; i < kAfterimageCount; ++i) {
 			render.AddPostEffect(PostEffectType::BoxFilter5x5);
 			render.AddPostEffect(PostEffectType::GaussianFilter3x3);
 			render.DrawModel(instancing_[i].get());
@@ -405,7 +486,7 @@ void Player::Draw(Camera* camera) {
 		// 影描画
 		shadowTransform = weaponTransform_;
 		shadowTransform.scale.y = 0.0f;
-		shadowTransform.translate.y = 0.01f;
+		shadowTransform.translate.y = kShadowOffsetY;
 		weapon_->GetShadowModel()->SetTransform(shadowTransform);
 		render.DrawModel(weapon_->GetShadowModel());
 
@@ -451,24 +532,25 @@ void Player::Hit(float damage, const Vector2& from) {
 	if (!invincibleTimer_.IsActive()) {
 
 		if (damage > 0) {
+			const PlayerTuning& tuning = PlayerTuning::Get();
 			hp_ -= damage;
 			// 無敵時間 = スタン + スタン後の無敵
-			invincibleTimer_.Start(stunTime_ + invincibleTimeAfterStun_);
+			invincibleTimer_.Start(tuning.stunTime + tuning.invincibleAfterStun);
 
 			// 受けたダメージを表示
 			DamagePopupUI::Spawn(transform_.translate, damage, DamagePopupUI::Kind::Taken);
 
 			// ノックバック
-			Vector2 knockbackVel = Normalize(ToXZ(model_->GetTransform().translate) - from) * 20.0f;
+			Vector2 knockbackVel = Normalize(ToXZ(model_->GetTransform().translate) - from) * tuning.knockbackSpeed;
 
 			// 行動不能
-			Character::Stun(stunTime_, knockbackVel);
+			Character::Stun(tuning.stunTime, knockbackVel);
 
 			// ダメージを受けると色変更
 			auto data = model_->GetMaterial(0)->GetData();
-			data.color = { 3.0f,3.0f,3.0f,1.0f };
+			data.color = kHitFlashColor;
 			model_->GetMaterial(0)->SetData(data);
-			hitColorTimer_.Start(0.2f);
+			hitColorTimer_.Start(tuning.hitFlashTime);
 
 			// 被ダメージ時の位置を記憶
 			landPos_ = transform_.translate;
@@ -534,35 +616,35 @@ void Player::Move() {
 	boostCoolTime_--;
 
 	// ダッシュ入力
-	if ((input.keyboard.IsTrigger(DIK_SPACE) || input.gamepad.GetLTrigger() >= kTriggerThreshold) && Length(normalized) > 0.1f && boostCoolTime_ < 0) {
+	if ((input.keyboard.IsTrigger(DIK_SPACE) || input.gamepad.GetLTrigger() >= kTriggerThreshold) && Length(normalized) > kDodgeInputThreshold && boostCoolTime_ < 0) {
 		Vector3 dodgeDirection = { normalized.x,0,-normalized.y };
 		actionState_ = std::make_unique<PlayerDodge>();
 		// ダッシュ前の位置を記憶
 		landPos_ = transform_.translate;
 
-		for (int i = 0; i < 5; ++i) {
+		for (int i = 0; i < kMoveParticleCountOnDodge; ++i) {
 			Vector3 randomVector = {
-			ctx.RandomFloat(-moveParticleRange_ / 2.0f, moveParticleRange_ / 2.0f),
-			-0.5f,
-			ctx.RandomFloat(-moveParticleRange_ / 2.0f, moveParticleRange_ / 2.0f),
+			ctx.RandomFloat(-kMoveParticleRange / 2.0f, kMoveParticleRange / 2.0f),
+			kMoveParticleOffsetY,
+			ctx.RandomFloat(-kMoveParticleRange / 2.0f, kMoveParticleRange / 2.0f),
 			};
 			Transform transform = model_->GetTransform();
 			transform.translate += randomVector;
 			transform.scale = { 1.0f,1.0f,1.0f };
-			moveParticle_->Emit(transform, -velocity_ * 0.4f);
+			moveParticle_->Emit(transform, -velocity_ * kMoveParticleBackSpeed);
 		}
 		moveParticleEmitTimer_ = 0;
 
-		invincibleTimer_.Start(invincibleTimeOnDodge_);
+		invincibleTimer_.Start(PlayerTuning::Get().dodgeInvincibleTime);
 		return;
 	}
 
 	// 速度をもとに移動
 	Vector2 pos = { transform_.translate.x,transform_.translate.z };
-	for (int i = 0; i < 4; ++i) {
-		pos.x += velocity_.x / 4.0f;
+	for (int i = 0; i < kWalkSubSteps; ++i) {
+		pos.x += velocity_.x / float(kWalkSubSteps);
 		mapCheck_->ResolveCollisionX(pos, radius_, GetCurrentState() == PlayerState::Dodge);
-		pos.y += velocity_.z / 4.0f;
+		pos.y += velocity_.z / float(kWalkSubSteps);
 		mapCheck_->ResolveCollisionY(pos, radius_, GetCurrentState() == PlayerState::Dodge);
 	}
 	transform_.translate.x = pos.x;
@@ -574,17 +656,17 @@ void Player::Move() {
 
 		// パーティクル
 		moveParticleEmitTimer_++;
-		if (moveParticleEmitTimer_ >= moveParticleEmitInterval_) {
-			for (int i = 0; i < 3; ++i) {
+		if (moveParticleEmitTimer_ >= kMoveParticleEmitInterval) {
+			for (int i = 0; i < kMoveParticleCountOnWalk; ++i) {
 				Vector3 randomVector = {
-				ctx.RandomFloat(-moveParticleRange_ / 2.0f, moveParticleRange_ / 2.0f),
-				-0.5f,
-				ctx.RandomFloat(-moveParticleRange_ / 2.0f, moveParticleRange_ / 2.0f),
+				ctx.RandomFloat(-kMoveParticleRange / 2.0f, kMoveParticleRange / 2.0f),
+				kMoveParticleOffsetY,
+				ctx.RandomFloat(-kMoveParticleRange / 2.0f, kMoveParticleRange / 2.0f),
 				};
 				Transform transform = model_->GetTransform();
 				transform.translate += randomVector;
 				transform.scale = { 1.0f,1.0f,1.0f };
-				moveParticle_->Emit(transform, -velocity_ * 0.4f);
+				moveParticle_->Emit(transform, -velocity_ * kMoveParticleBackSpeed);
 			}
 			moveParticleEmitTimer_ = 0;
 		}
@@ -593,10 +675,11 @@ void Player::Move() {
 
 Vector2 Player::ApplyAutoAim(const Vector2& aimDirection, MapCheck* mapCheck, EnemyManager* enemyManager) {
 	hasTarget_ = false;
-	if (!autoAimEnabled_ || !enemyManager || !mapCheck) { targetId_ = nullptr; return aimDirection; }
+	const PlayerTuning& tuning = PlayerTuning::Get();
+	if (!tuning.autoAimEnabled || !enemyManager || !mapCheck) { targetId_ = nullptr; return aimDirection; }
 
 	const Vector2 origin = ToXZ(transform_.translate);
-	const float cosLimit = std::cos(kAutoAimAngle);
+	const float cosLimit = std::cos(tuning.autoAimAngle * kDegToRad);
 
 	// 角度の近い順に並べるための候補(cos が大きいほど近い)
 	struct Candidate {
@@ -614,7 +697,7 @@ Vector2 Player::ApplyAutoAim(const Vector2& aimDirection, MapCheck* mapCheck, En
 		const Vector3 enemyPos = enemy->GetTransform().translate;
 		const Vector2 toEnemy = ToXZ(enemyPos) - origin;
 		const float distance = Length(toEnemy);
-		if (distance < 0.001f || distance > kAutoAimRange) { continue; }
+		if (distance < kAutoAimMinDistance || distance > tuning.autoAimRange) { continue; }
 
 		const Vector2 direction = toEnemy / distance;
 		const float cosAngle = Dot(aimDirection, direction);
@@ -683,10 +766,11 @@ void Player::Trigger(BulletManager* bulletManager, Camera* camera) {
 }
 
 void Player::OnFallEnd() {
+	const PlayerTuning& tuning = PlayerTuning::Get();
 	float hpBefore = hp_;
-	hp_ -= maxHp_ / 8.0f;
+	hp_ -= maxHp_ * tuning.fallDamageRate;
 	RunLogger::Get().TakeDamage("落下", "", hpBefore - (std::max)(hp_, 0.0f), hp_, maxHp_);
-	invincibleTimer_.Start(invincibleTimeOnHit_);
+	invincibleTimer_.Start(tuning.invincibleAfterFall);
 
 	// その前にいた位置に戻す
 	transform_.translate = landPos_;
@@ -718,7 +802,7 @@ void Player::SetWeapon(std::unique_ptr<Weapon> weapon) {
 void Player::AddPassive(std::unique_ptr<Passive> passive) {
 	Sprite* sprite = passive->GetSprite();
 	int index = int(passives_.size());
-	sprite->SetPosition({ 500.0f + 80 * index, sprite->GetSize().y / 2.0f }); // 画面上位置の押し出し
+	sprite->SetPosition({ kPassiveIconStartX + kPassiveIconSpacing * index, sprite->GetSize().y / 2.0f }); // 画面上位置の押し出し
 
 	passives_.push_back(std::move(passive));
 }

@@ -1,11 +1,18 @@
 #include "PlayerDodge.h"
 #include "Objects/Character/Player/Player.h"
 #include "Map/MapCheck.h"
+#include "Tuning/CharacterTuning.h"
+#include <algorithm>
 #include <cmath>
 #include <numbers>
 
 PlayerDodge::PlayerDodge() {
-	timer_.Start(duration_);
+	const PlayerTuning& tuning = PlayerTuning::Get();
+	// 時間が0以下だと速さが求まらないので、最低限の時間にする
+	constexpr float kMinDuration = 0.01f;
+	const float duration = (std::max)(tuning.dodgeDuration, kMinDuration);
+	speed_ = tuning.dodgeDistance / duration;
+	timer_.Start(duration);
 }
 
 bool PlayerDodge::Update(Player* player, MapCheck* mapCheck) {
@@ -14,10 +21,10 @@ bool PlayerDodge::Update(Player* player, MapCheck* mapCheck) {
 	direction_ = Normalize(player->GetVelocity());
 	Vector3 velocity = direction_ * speed_ * ctx.GetDeltatime();
 	Vector2 pos = { transform.translate.x, transform.translate.z };
-	for (int i = 0; i < 4; ++i) {
-		pos.x += velocity.x / 4.0f;
+	for (int i = 0; i < kMoveSubSteps; ++i) {
+		pos.x += velocity.x / float(kMoveSubSteps);
 		mapCheck->ResolveCollisionX(pos, player->GetRadius(), true);
-		pos.y += velocity.z / 4.0f;
+		pos.y += velocity.z / float(kMoveSubSteps);
 		mapCheck->ResolveCollisionY(pos, player->GetRadius(), true);
 	}
 	transform.translate.x = pos.x;

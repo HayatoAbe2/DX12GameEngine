@@ -60,7 +60,7 @@ public:
 	void SetMoneyRate(float rate) { moneyRate_ = rate; }
 	float GetMoneyRate() const { return moneyRate_; }
 	// 出現にかかる時間(秒)
-	float GetAppearTime() const { return kAppierTime; }
+	float GetAppearTime() const { return appearTime_; }
 
 	EnemyStatus GetStatus() const { return status_; }
 
@@ -69,7 +69,7 @@ public:
 	bool IsAttacking() { return isAttacking_; }
 	Weapon* GetCurrentWeapon() { return currentWeapon_; }
 	Timer& GetAttackTimer() { return attackCoolTimer_; }
-	void Slow() { slowTimer_.Start(5.0f); }
+	void Slow();
 
 private:
 
@@ -81,7 +81,7 @@ private:
 	std::unique_ptr<Model> shadowModel_ = nullptr;
 	// アニメーション
 	EnemyAnimator animator_;
-	const float kAnimationBlendTime = 0.1f;   // アニメーションの切り替えにかける時間
+	static constexpr float kAnimationBlendTime = 0.1f;   // アニメーションの切り替えにかける時間
 	void StartDeath();
 
 	// 武器
@@ -123,9 +123,10 @@ private:
 
 	Timer slowTimer_;
 
-	// 出現しおわるまでの時間
+	// 出現しおわるまでの時間(EnemyTuning の appearTime を生成時に受け取る)
 	Timer appierTimer_;
-	const float kAppierTime = 0.7f;
+	float appearTime_ = 0.0f;
+	static constexpr float kAppearSinkDepth = 1.5f;	// 出現し始めのときの、床からの深さ
 
 
 	// 穴に落ちて消えた

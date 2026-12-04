@@ -49,6 +49,13 @@ public:
 private:
 	// 敵1体が落とすお金(難易度の倍率を掛ける)
 	static constexpr int kDropMoney = 15;
+	// 武器を落とす抽選(0~kWeaponDropRollMax の乱数が kWeaponDropThreshold 以上なら落とす)
+	static constexpr int kWeaponDropRollMax = 100;
+	static constexpr int kWeaponDropThreshold = 95;
+	// 出現数の予定がない部屋の出現数
+	static constexpr int kDefaultSpawnCount = 3;				// 基本
+	static constexpr int kSpawnIncreaseDepths[] = { 2, 4, 6 };	// この深さを超えるごとに1体増やす
+	static constexpr int kBossSpawnCount = 1;					// ボス部屋
 	EffectManager* effectManager_ = nullptr;
 
 	void LoadEnemyData();

@@ -47,6 +47,8 @@ private:
 	bool CopySample(IMFSample* sample, VideoFrame& out);
 	void ReleaseReader();
 
+	// 必ず nullptr で初期化する(Open の最初の Close で Release を呼ぶため。
+	// 初期化しないと、使い回されたメモリのゴミの値を Release してクラッシュする)
 	IMFSourceReader* reader_ = nullptr;
 	std::thread thread_;
 	mutable std::mutex mutex_;

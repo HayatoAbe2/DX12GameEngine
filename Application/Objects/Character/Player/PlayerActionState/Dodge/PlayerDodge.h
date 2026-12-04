@@ -8,17 +8,16 @@
 /// </summary>
 class PlayerDodge final : public PlayerActionState {
 public:
-	// 回避の時間(秒)。距離は kDistance のまま、時間を延ばして速度を落としている
-	static constexpr float kDuration = 0.32f;
-	static constexpr float kDistance = 3.75f; // 以前の 速度15 × 0.25秒 と同じ距離
-
+	// 回避の時間・距離は PlayerTuning(調整値)の dodgeDuration / dodgeDistance
 	PlayerDodge();
 	bool Update(Player* player, MapCheck* mapCheck) override;
 	PlayerState GetCurrentState() const override { return PlayerState::Dodge; }
 
 private:
 	Vector3 direction_{};
-	float speed_ = kDistance / kDuration;
-	const float duration_ = kDuration;
+	float speed_ = 0.0f;
 	Timer timer_;
+
+	// 1フレームの移動を何回に分けて壁判定するか(速いので壁を抜けないように)
+	static constexpr int kMoveSubSteps = 4;
 };

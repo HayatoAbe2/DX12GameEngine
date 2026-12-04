@@ -3,16 +3,21 @@
 #include "Objects/Character/Player/Player.h"
 #include "Objects/Character/Enemy/EnemyActionState/EnemyApproach/EnemyApproach.h"
 #include "Map/MapCheck.h"
+#include "Tuning/CharacterTuning.h"
+#include <algorithm>
 
 void EnemyAttack::Update(Enemy* enemy, Player* player, MapCheck* mapCheck, BulletManager* bulletManager) {
 	auto& ctx = GameContext::GetInstance();
 	Transform transform = enemy->GetTransform();
 	Timer& attackTimer = enemy->GetAttackTimer();
+	const EnemyTuning& tuning = EnemyTuning::Get();
+	constexpr float kMinWindupTime = 0.01f; // 0で割らないように
+	const float attackMotionStart = (std::max)(tuning.attackWindupTime, kMinWindupTime);
 
 	float remain = attackTimer.GetRemaining();
 
 	// 攻撃の予備動作に入る前に、壁越しになっていたら攻撃をやめて迂回する
-	if (remain > attackMotionStart_) {
+	if (remain > attackMotionStart) {
 		sightCheckTimer_ -= ctx.GetDeltatime();
 		if (sightCheckTimer_ <= 0.0f) {
 			sightCheckTimer_ = kSightCheckInterval;
@@ -27,15 +32,15 @@ void EnemyAttack::Update(Enemy* enemy, Player* player, MapCheck* mapCheck, Bulle
 			}
 		}
 	}
-	if (remain <= attackMotionStart_) {
+	if (remain <= attackMotionStart) {
 		// 攻撃前警告(スケール変更)
 		float sizeEase;
-		if (remain < attackMotionStart_ / 2) {
-			float t = (1 - float(attackMotionStart_ - remain) / float(attackMotionStart_)) * 2;
-			sizeEase = EaseIn(1, 1.7f, t);
+		if (remain < attackMotionStart / 2) {
+			float t = (1 - float(attackMotionStart - remain) / float(attackMotionStart)) * 2;
+			sizeEase = EaseIn(1.0f, tuning.attackWindupScale, t);
 		} else {
-			float t = float(attackMotionStart_ - remain) / float(attackMotionStart_) * 2;
-			sizeEase = EaseIn(1, 1.7f, t);
+			float t = float(attackMotionStart - remain) / float(attackMotionStart) * 2;
+			sizeEase = EaseIn(1.0f, tuning.attackWindupScale, t);
 		}
 		transform.scale = { sizeEase,sizeEase,sizeEase };
 
@@ -51,7 +56,7 @@ void EnemyAttack::Update(Enemy* enemy, Player* player, MapCheck* mapCheck, Bulle
 
 		if (rotateTimer_.GetState() != TimerState::Running) {
 			// 方向転換の間隔
-			rotateTimer_.Start(RunRandom::Get().Float(RandomStream::AI, minRotateTimer_, maxRotateTimer_));
+			rotateTimer_.Start(RunRandom::Get().Float(RandomStream::AI, tuning.attackMoveIntervalMin, tuning.attackMoveIntervalMax));
 
 			// 移動
 			Vector2 direction = Normalize(Vector2{ RunRandom::Get().Float(RandomStream::AI, -1,1), RunRandom::Get().Float(RandomStream::AI, -1,1) });

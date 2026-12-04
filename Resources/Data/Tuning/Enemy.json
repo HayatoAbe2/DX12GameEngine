@@ -1,0 +1,19 @@
+{
+    "weight": 50.0,
+    "appearTime": 0.7,
+    "hitFlashTime": 0.2,
+    "stunBaseFrames": 10.0,
+    "slowSpeedRate": 0.4,
+    "slowTime": 5.0,
+    "idleMoveSpeedRate": 0.33333334,
+    "idleMoveTimeMin": 0.5,
+    "idleMoveTimeMax": 2.0,
+    "idleStopTimeMin": 0.5,
+    "idleStopTimeMax": 2.5,
+    "approachTurnIntervalMin": 0.05,
+    "approachTurnIntervalMax": 0.33333334,
+    "attackWindupTime": 0.5,
+    "attackWindupScale": 1.7,
+    "attackMoveIntervalMin": 0.5,
+    "attackMoveIntervalMax": 0.8
+}

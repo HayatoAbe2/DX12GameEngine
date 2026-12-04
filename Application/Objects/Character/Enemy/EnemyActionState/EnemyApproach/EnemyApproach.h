@@ -20,17 +20,18 @@ private:
 	// target(ワールドXZ)へ向かう速度と向きを設定
 	void SteerTo(Enemy* enemy, const Vector2& target);
 
+	// 方向転換の間隔は EnemyTuning(調整値)
 	Timer rotateTimer_;
-	const float minRotateTimer_ = 1.0f / 20.0f;
-	const float maxRotateTimer_ = 1.0f / 3.0f;
 
 	// 迂回路(ワールドXZ)。pathIndex_ の点から順に向かう
 	std::vector<Vector2> path_;
 	size_t pathIndex_ = 0;
 	// 経路の点に着いたとみなす距離
 	// 曲がり角の手前で曲がり始めることによる経路からのずれが、PathFinder の余白より小さくなるようにしてある
-	const float kReachDistance = 0.2f;
+	static constexpr float kReachDistance = 0.2f;
+	// 1フレームに動く距離の何倍までを、着いたとみなすか
+	static constexpr float kReachFrameRate = 2.0f;
 	// 前回の経路が新しい経路の何倍までなら、引き返さず前回の経路を続けるか
-	const float kKeepRouteRatio = 1.5f;
+	static constexpr float kKeepRouteRatio = 1.5f;
 };
 

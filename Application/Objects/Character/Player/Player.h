@@ -48,7 +48,7 @@ public:
 	void OnStunEnd() override;
 	void OnFallEnd() override;
 
-	float GetInteractRadius() const { return interactRadius_; }
+	float GetInteractRadius() const;
 	Weapon* GetWeapon() const { return weapon_.get(); }
 	Weapon* GetSubWeapon() const { return subWeapon_.get(); }
 	std::vector<Passive*> GetPassives() const {
@@ -85,34 +85,18 @@ private:
 	// 武器トランスフォーム
 	Transform weaponTransform_;
 
-	// アイテム取得範囲
-	float interactRadius_ = 1.5f;
+	// ※ 移動の速さ・回避・被弾・落下・自動ターゲットなどの調整値は PlayerTuning(Tuning/CharacterTuning.h)
 
-	// 移動の速さ
-	float moveSpeed_ = 10.0f;
-	static constexpr float defaultMoveSpeed_ = 10.0f;
+	// 移動の速さ(武器の重さで減らした後)
+	float moveSpeed_ = 0.0f;
 
 	// 攻撃の向き
 	Vector2 attackDirection_ = {};
 	// 狙う向きの入力
 	Vector2 rawAimDirection_ = {};
 
-	// 自動ターゲット
-	bool autoAimEnabled_ = true;
-	// 補正する角度
-	static constexpr float kAutoAimAngle = 90.0f * std::numbers::pi_v<float> / 180.0f;
-	// ターゲット半径
-	static constexpr float kAutoAimRange = 30.0f;
-
-	// 被弾時のスタン時間(動けない時間)
-	float stunTime_ = 0.25f;
-	// 被弾時、スタンが終わってからの無敵時間(動けるが、ダメージを受けない)
-	float invincibleTimeAfterStun_ = 0.75f;
-
 	Vector3 landPos_{};
 	Timer hitColorTimer_;
-	float invincibleTimeOnHit_ = 1.0f; // 落下から戻ったときの無敵時間
-	float invincibleTimeOnDodge_ = 0.32f; // 回避の時間(PlayerDodge::kDuration)に合わせる
 
 	// モデル
 	std::unique_ptr<Model> model_;
@@ -123,9 +107,9 @@ private:
 	// アクション状態
 	std::unique_ptr<PlayerActionState> actionState_;
 
-	// ダッシュ
-	bool canBoost_ = false;
-	int boostCoolTime_ = 10;
+	// 回避(開始直後のフレームは回避できない)
+	static constexpr int kDodgeStartDelayFrames = 10;
+	int boostCoolTime_ = kDodgeStartDelayFrames;
 
 	// 射撃
 	Timer shootCooldownTimer_;
@@ -136,10 +120,10 @@ private:
 
 	// 移動パーティクル
 	std::unique_ptr<ParticleSystem> moveParticle_;
-	const int moveParticleNum_ = 20;
-	float moveParticleRange_ = 1.0f;
+	static constexpr int kMoveParticleNum = 20;
+	static constexpr float kMoveParticleRange = 1.0f;		// 足元に出す範囲(一辺)
 	int moveParticleEmitTimer_ = 0;
-	int moveParticleEmitInterval_ = 20;
+	static constexpr int kMoveParticleEmitInterval = 20;	// 歩いているとき、何フレームごとに出すか
 
 
 	// 当たり判定表示の濃さ(敵の弾が近いほど濃くする)
@@ -155,7 +139,7 @@ private:
 
 	// クールダウン表示
 	std::unique_ptr<Sprite> shootCooldownSprite_;
-	Vector2 scSize_ = { 70,20 };
+	static constexpr Vector2 kCooldownBarSize = { 70,20 };
 
 	std::vector<std::unique_ptr<Passive>> passives_;
 
@@ -183,14 +167,13 @@ private:
 	static constexpr int kAnimHit = 9;		// RecieveHit
 	static constexpr int kAnimDeath = 3;	// Death
 	static constexpr float kAnimBlendTime = 0.12f;	// 切り替えにかける時間(秒)
-	static constexpr float kRollPlayTime = 0.38f;	// 回避(0.32秒)に合わせた転がりの長さ
 	// モデルの大きさ・向き(モデルの高さ約2.9 → 以前の人型(約1.7)に合わせる)
 	static constexpr float kModelScale = 0.6f;
 	static constexpr float kModelRotateY = 0.0f;
 
 	// ライト
 	int lightNumber_ = -1;
-	const float directionFactor = 0.5f;
-	const float kLightHeight = 1.0f;
+	static constexpr float kLightForward = 0.5f;	// 狙う向きにどれだけずらすか
+	static constexpr float kLightHeight = 1.0f;
 };
 

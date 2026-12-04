@@ -58,6 +58,9 @@ public:
 		hp_ = (std::min)(hp_, maxHp_);
 	}
 
+	// 影を描く高さ(床と重ならないよう少し浮かせる)
+	static constexpr float kShadowOffsetY = 0.01f;
+
 	// 動けない状態が戻るときの処理
 	virtual void OnStunEnd() {}
 	virtual void OnFallEnd() {}

@@ -11,11 +11,6 @@ public:
 private:
 	bool isMoving_ = false;
 	Timer randomTimer_;
-
-	const float minRandomMoveTime_ = 0.5f;
-	const float maxRandomMoveTime_ = 2.0f;
-
-	const float minRandomStopTime_ = 0.5f;
-	const float maxRandomStopTime_ = 2.5f;
+	// 歩く・止まる時間と、うろうろする速さは EnemyTuning(調整値)
 };
 

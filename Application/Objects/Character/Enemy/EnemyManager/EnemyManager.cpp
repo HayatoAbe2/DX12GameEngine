@@ -61,7 +61,7 @@ void EnemyManager::Update(MapCheck* mapCheck, Player* player, BulletManager* bul
 
 					// 武器ドロップ(穴に落ちた敵からは出さない)
 					// 抽選は落ちたかどうかに関係なく行う(シードで再現したとき、後の抽選がずれないように)
-					bool dropWeapon = RunRandom::Get().Int(RandomStream::Loot, 0, 100) >= 95;
+					bool dropWeapon = RunRandom::Get().Int(RandomStream::Loot, 0, kWeaponDropRollMax) >= kWeaponDropThreshold;
 					if (dropWeapon && !enemy->HasFallen()) {
 						itemManager->SpawnWeapon(enemy->GetTransform().translate, -1, Rarity::Common, false);
 					}
@@ -236,11 +236,12 @@ void EnemyManager::Load(WeaponManager* weaponManager, RandomSettings* random) {
 	if (plan.planned) {
 		spawnCount = int(plan.enemies.size());
 	} else {
-		spawnCount = 3;
-		if (floorManager_->GetCurrentDepth() > 2) { spawnCount++; }
-		if (floorManager_->GetCurrentDepth() > 4) { spawnCount++; }
-		if (floorManager_->GetCurrentDepth() > 6) { spawnCount++; }
-		if (floorManager_->GetCurrentType() == RoomType::Boss) { spawnCount = 1; }
+		// 予定がない部屋: 深くなるほど増やす
+		spawnCount = kDefaultSpawnCount;
+		for (int depth : kSpawnIncreaseDepths) {
+			if (floorManager_->GetCurrentDepth() > depth) { spawnCount++; }
+		}
+		if (floorManager_->GetCurrentType() == RoomType::Boss) { spawnCount = kBossSpawnCount; }
 	}
 	spawnCount = min(spawnCount, int(positions.size()));
 

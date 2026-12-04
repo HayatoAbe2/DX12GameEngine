@@ -1,0 +1,22 @@
+{
+    "maxHp": 100.0,
+    "radius": 0.5,
+    "weight": 10.0,
+    "moveSpeed": 10.0,
+    "interactRadius": 1.5,
+    "dodgeDuration": 0.32,
+    "dodgeDistance": 3.75,
+    "dodgeInvincibleTime": 0.32,
+    "rollAnimTime": 0.38,
+    "stunTime": 0.25,
+    "invincibleAfterStun": 0.75,
+    "knockbackSpeed": 20.0,
+    "hitFlashTime": 0.2,
+    "fallDamageRate": 0.125,
+    "invincibleAfterFall": 1.0,
+    "autoAimEnabled": true,
+    "autoAimAngle": 90.0,
+    "autoAimRange": 30.0,
+    "weaponHoldDistance": 1.0,
+    "weaponHoldHeight": 0.5
+}

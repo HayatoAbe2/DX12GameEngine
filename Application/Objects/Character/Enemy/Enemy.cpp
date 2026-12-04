@@ -5,6 +5,7 @@
 #include "EnemyStatus.h"
 #include "Objects/Character/Player/Player.h"
 #include "UI/DamagePopup/DamagePopupUI.h"
+#include "Tuning/CharacterTuning.h"
 
 #include "Objects/Character/Enemy/EnemyActionState/EnemyApproach/EnemyApproach.h"
 #include "Objects/Character/Enemy/EnemyActionState/EnemyAttack/EnemyAttack.h"
@@ -13,6 +14,11 @@
 #include <algorithm>
 #include <numbers>
 #include <cmath>
+
+namespace {
+	constexpr float kFramesPerSecond = 60.0f;	// スタン時間(フレーム)を秒にする
+	constexpr Vector4 kHitColor = { 1.0f, 0.2f, 0.2f, 1.0f };	// 被弾したときの色
+}
 
 Enemy::Enemy(std::unique_ptr<Model> model, std::unique_ptr<Model> shadowModel, Vector3 pos, EnemyStatus status, std::vector<std::unique_ptr<Weapon>> rWeapons, WeaponSwitch weaponSwitch, EnemyAnimator::Animations animations, float attackFireTime) {
 	status_ = status;
@@ -57,10 +63,13 @@ Enemy::Enemy(std::unique_ptr<Model> model, std::unique_ptr<Model> shadowModel, V
 	// 初期State
 	currentState_ = std::make_unique<EnemyIdle>();
 
-	// 出現演出の間動かない
-	appierTimer_.Start(kAppierTime);
+	const EnemyTuning& tuning = EnemyTuning::Get();
 
-	weight_ = 50;
+	// 出現演出の間動かない
+	appearTime_ = tuning.appearTime;
+	appierTimer_.Start(appearTime_);
+
+	weight_ = tuning.weight;
 
 	// ヒット範囲表示
 	hitboxDisplay_ = std::make_unique<HitboxDisplay>(team_);
@@ -124,7 +133,7 @@ void Enemy::Update(MapCheck* mapCheck, Player* player, BulletManager* bulletMana
 	}
 
 	if (slowTimer_.GetState() == TimerState::Running) {
-		velocity_ *= 0.4f;
+		velocity_ *= EnemyTuning::Get().slowSpeedRate;
 	}
 
 	// 速度をもとに移動
@@ -140,6 +149,10 @@ void Enemy::Update(MapCheck* mapCheck, Player* player, BulletManager* bulletMana
 	if (currentWeapon_) {
 		currentWeapon_->Update(transform_.translate, attackDir_, bulletManager, this);
 	}
+}
+
+void Enemy::Slow() {
+	slowTimer_.Start(EnemyTuning::Get().slowTime);
 }
 
 int Enemy::RollAttackCount() const {
@@ -219,15 +232,15 @@ void Enemy::Draw() {
 	if (GetCurrentReaction() != CharacterReactionState::Fall) {
 		Transform shadowTransform = model_->GetTransform();
 		shadowTransform.scale.y = 0.0f;
-		shadowTransform.translate.y = 0.01f;
+		shadowTransform.translate.y = kShadowOffsetY;
 		shadowModel_->SetTransform(shadowTransform);
 		render.DrawModel(shadowModel_.get());
 	}
 
 	if (appierTimer_.GetState() == TimerState::Running) {
-		float r = appierTimer_.GetRemaining() / kAppierTime;
+		float r = appearTime_ > 0.0f ? appierTimer_.GetRemaining() / appearTime_ : 0.0f;
 		Vector3 t = model_->GetTransform().translate;
-		t.y = -r * r * r * 1.5f;
+		t.y = -r * r * r * kAppearSinkDepth;
 		model_->SetTranslate(t);
 	}
 	render.DrawModel(model_.get());
@@ -257,17 +270,20 @@ void Enemy::Hit(float damage, const Vector2& from, const float knockback) {
 	// 与えたダメージを表示
 	DamagePopupUI::Spawn(transform_.translate, damage, DamagePopupUI::Kind::Dealt);
 
+	const EnemyTuning& tuning = EnemyTuning::Get();
 	status_.hp -= damage;
 	if (status_.hp <= 0) {
 		isDead_ = true;
 		StartDeath();
 	} else {
-		if (status_.stunResist < 10) {
+		// スタン時間(フレーム) = 基本 - 敵データの stunResist
+		const float stunFrames = tuning.stunBaseFrames - status_.stunResist;
+		if (stunFrames > 0.0f) {
 			// ノックバック
 			Vector2 knockbackVelocity = Normalize(ToXZ(model_->GetTransform().translate) - from) * knockback;
 
 			// 行動不能
-			Character::Stun(float(10 - status_.stunResist) / 60, knockbackVelocity);
+			Character::Stun(stunFrames / kFramesPerSecond, knockbackVelocity);
 		}
 
 		// 待機状態なら発見させる
@@ -282,8 +298,8 @@ void Enemy::Hit(float damage, const Vector2& from, const float knockback) {
 	// ダメージを受けたら赤くする(マテリアルごとに色だけ変える)
 	for (auto& mat : model_->GetMaterials()) {
 		MaterialData data = mat->GetData();
-		data.color = { 1.0f,0.2f,0.2f,1.0f };
+		data.color = kHitColor;
 		mat->SetData(data);
 	}
-	hitColorTimer_.Start(0.2f);
+	hitColorTimer_.Start(tuning.hitFlashTime);
 }
