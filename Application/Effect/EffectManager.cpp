@@ -7,6 +7,26 @@ namespace {
 	// 1フレームあたりの時間(パーティクルはフレーム単位で動く)
 	constexpr float kFrameTime = 1.0f / 60.0f;
 
+	// 終わったエフェクトを active から pool へ移す(解放せずに再利用する)
+	template <class T, class Pred>
+	void RecycleFinished(std::vector<std::unique_ptr<T>>& active, std::vector<std::unique_ptr<T>>& pool, Pred isFinished) {
+		auto mid = std::stable_partition(active.begin(), active.end(),
+			[&](const std::unique_ptr<T>& e) { return !isFinished(e); });
+		for (auto it = mid; it != active.end(); ++it) {
+			pool.push_back(std::move(*it));
+		}
+		active.erase(mid, active.end());
+	}
+
+	// pool から1つ取り出す(空なら nullptr)
+	template <class T>
+	std::unique_ptr<T> TakeFromPool(std::vector<std::unique_ptr<T>>& pool) {
+		if (pool.empty()) { return nullptr; }
+		std::unique_ptr<T> e = std::move(pool.back());
+		pool.pop_back();
+		return e;
+	}
+
 	Vector4 MixWhite(const Vector4& color, float t) {
 		return {
 			color.x + (1.0f - color.x) * t,
@@ -22,6 +42,27 @@ void EffectManager::Initialize() {
 	ambient_ = std::make_unique<AmbientParticles>();
 	// 前のシーンのヒットストップを持ち越さない
 	HitStop::Clear();
+
+	// 被弾・爆発の瞬間にモデルを作らないよう、先に用意しておく
+	for (int i = 0; i < kHitPrewarmCount; ++i) {
+		hitEffectPool_.push_back(CreateHitEffectModel());
+		auto spark = std::make_unique<HitEffect>();
+		spark->Initialize({}, { 1,1,1,1 }); // モデルの読み込み(再生はしない: プールにいる間は更新されない)
+		hitSparkPool_.push_back(std::move(spark));
+	}
+	for (int i = 0; i < kExplodePrewarmCount; ++i) {
+		explodePool_.push_back(std::make_unique<ExplodeEffect>());
+	}
+}
+
+std::unique_ptr<Model> EffectManager::CreateHitEffectModel() {
+	auto& asset = GameContext::GetInstance().Asset();
+	auto effect = asset.LoadModel("Resources/Models/HitEffect", "hitEffect.obj");
+	if (!hasHitEffectBaseMaterial_) {
+		hitEffectBaseMaterial_ = effect->GetMaterial(0)->GetData();
+		hasHitEffectBaseMaterial_ = true;
+	}
+	return effect;
 }
 
 void EffectManager::Update() {
@@ -56,31 +97,13 @@ void EffectManager::Update() {
 		ambient_->Update(ambientCenter_);
 	}
 
-	// 消滅したエフェクトの削除
-	hitEffect_.erase(
-		std::remove_if(hitEffect_.begin(), hitEffect_.end(),
-			[](const std::unique_ptr<Model>& effect) {
-				return effect->GetMaterial(0)->GetData().color.w <= 0.0f;
-			}
-		),
-		hitEffect_.end()
-	);
-	hitSpark_.erase(
-		std::remove_if(hitSpark_.begin(), hitSpark_.end(),
-			[](const std::unique_ptr<HitEffect>& effect) {
-				return effect->IsFinished();
-			}
-		),
-		hitSpark_.end()
-	);
-	explode_.erase(
-		std::remove_if(explode_.begin(), explode_.end(),
-			[](const std::unique_ptr<ExplodeEffect>& effect) {
-				return effect->IsFinished();
-			}
-		),
-		explode_.end()
-	);
+	// 消滅したエフェクトは削除せずプールに戻す(次の生成で再利用)
+	RecycleFinished(hitEffect_, hitEffectPool_,
+		[](const std::unique_ptr<Model>& effect) { return effect->GetMaterial(0)->GetData().color.w <= 0.0f; });
+	RecycleFinished(hitSpark_, hitSparkPool_,
+		[](const std::unique_ptr<HitEffect>& effect) { return effect->IsFinished(); });
+	RecycleFinished(explode_, explodePool_,
+		[](const std::unique_ptr<ExplodeEffect>& effect) { return effect->IsFinished(); });
 }
 
 void EffectManager::Draw(Camera* camera) {
@@ -280,21 +303,30 @@ void EffectManager::SpawnDeathEffect(const Vector3& pos, float radius) {
 }
 
 void EffectManager::SpawnHitEffect(const Vector3& pos) {
-	auto& ctx = GameContext::GetInstance();
-	auto& asset = ctx.Asset();
-
-	auto effect = asset.LoadModel("Resources/Models/HitEffect", "hitEffect.obj");
+	// プールに残っていれば再利用し、なければ作る
+	auto effect = TakeFromPool(hitEffectPool_);
+	if (!effect) {
+		effect = CreateHitEffectModel();
+	}
 	effect->SetTransform({ {0.5f,0.5f,0.5f},{},pos });
+	effect->GetMaterial(0)->SetData(hitEffectBaseMaterial_); // 薄くなったアルファを戻す
 	hitEffect_.push_back(std::move(effect));
 
-	auto spark = std::make_unique<HitEffect>();
+	auto spark = TakeFromPool(hitSparkPool_);
+	if (!spark) {
+		spark = std::make_unique<HitEffect>();
+	}
 	spark->Initialize(pos, { 1,1,1,1 });
 	hitSpark_.push_back(std::move(spark));
 }
 
 void EffectManager::SpawnExplodeEffect(const Vector3 pos, float radius) {
 	// ドームのモデルは半径1なので、最大の大きさ = 爆発の半径
-	auto explode = std::make_unique<ExplodeEffect>(pos, Vector4{ 1,1,1,1 }, radius);
+	auto explode = TakeFromPool(explodePool_);
+	if (!explode) {
+		explode = std::make_unique<ExplodeEffect>();
+	}
+	explode->Start(pos, Vector4{ 1,1,1,1 }, radius);
 	explode_.push_back(std::move(explode));
 
 	// 火花と衝撃の輪

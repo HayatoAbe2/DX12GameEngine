@@ -1,9 +1,19 @@
 #include "ExplodeEffect.h"
 
-ExplodeEffect::ExplodeEffect(const Vector3 pos, const Vector4 color, const float maxSize) : maxSize_(maxSize) {
+ExplodeEffect::ExplodeEffect() {
 	auto& ctx = GameContext::GetInstance();
 	auto& asset = ctx.Asset();
 	dome_ = asset.LoadModel("Resources/Models/HitEffect", "explode.obj");
+	dome_->SetScale({});
+}
+
+ExplodeEffect::ExplodeEffect(const Vector3 pos, const Vector4 color, const float maxSize) : ExplodeEffect() {
+	Start(pos, color, maxSize);
+}
+
+void ExplodeEffect::Start(const Vector3 pos, const Vector4 color, const float maxSize) {
+	maxSize_ = maxSize;
+	size_ = 0.0f;
 	dome_->SetTranslate(pos);
 	dome_->SetScale({});
 

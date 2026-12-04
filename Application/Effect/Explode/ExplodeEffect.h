@@ -7,7 +7,11 @@
 /// </summary>
 class ExplodeEffect final {
 public:
+	// モデルの読み込みだけ行う(使い回し用。Start を呼ぶまで再生しない)
+	ExplodeEffect();
 	ExplodeEffect(const Vector3 pos, const Vector4 color, const float maxSize);
+	// 最初から再生し直す
+	void Start(const Vector3 pos, const Vector4 color, const float maxSize);
 	void Update();
 	void Draw(Camera* camera);
 

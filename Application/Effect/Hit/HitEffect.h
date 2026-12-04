@@ -7,6 +7,7 @@
 /// </summary>
 class HitEffect final {
 public:
+	// 使い回すときも Initialize を呼び直す(モデルは最初の1回だけ読み込む)
 	void Initialize(const Vector3& pos, const Vector4& color);
 	void Update();
 	void Draw(Camera* camera);

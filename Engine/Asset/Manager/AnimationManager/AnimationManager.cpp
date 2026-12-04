@@ -7,9 +7,35 @@
 std::vector<std::shared_ptr<Animation>> AnimationManager::Load(const std::string& directoryPath, const std::string& filename, const std::function<uint32_t()>& generateID) {
 	std::string filePath = directoryPath + "/" + filename;
 
+	// キャッシュの確認はReadFileより前に行う
+	auto it = cache_.find(filePath);
+	if (it == cache_.end()) {
+		it = cache_.emplace(filePath, LoadFromFile(filePath, generateID)).first;
+	}
+
+	// 呼び出し側が書き換えても元データが変わらないように複製して返す
+	std::vector<std::shared_ptr<Animation>> animations;
+	animations.reserve(it->second.size());
+	for (const auto& src : it->second) {
+		auto animation = std::make_shared<Animation>(generateID());
+		animation->name_ = src->name_;
+		animation->duration = src->duration;
+		animation->speed = src->speed;
+		animation->isLoop = src->isLoop;
+		animation->nodeAnimations = src->nodeAnimations;
+		animations.push_back(std::move(animation));
+	}
+	return animations;
+}
+
+std::vector<std::shared_ptr<Animation>> AnimationManager::LoadFromFile(const std::string& filePath, const std::function<uint32_t()>& generateID) {
 	std::vector<std::shared_ptr<Animation>> animations;
 	Assimp::Importer importer;
 	const aiScene* scene = importer.ReadFile(filePath.c_str(), 0);
+	if (!scene) {
+		// 読めなかった(空のリストをキャッシュして、何度も読みに行かないようにする)
+		return animations;
+	}
 
 	for (uint32_t animationIndex = 0;
 		animationIndex < scene->mNumAnimations;

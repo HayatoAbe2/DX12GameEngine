@@ -55,6 +55,17 @@ private:
 	std::vector<std::unique_ptr<Model>> hitEffect_;
 	std::vector<std::unique_ptr<HitEffect>> hitSpark_;
 	std::vector<std::unique_ptr<ExplodeEffect>> explode_;
+
+	// ---- 使い回し用(終わったエフェクトをここに戻し、次の生成で再利用する) ----
+	// 被弾や爆発のたびにモデル(GPUバッファ)を作らないようにする
+	std::vector<std::unique_ptr<Model>> hitEffectPool_;
+	std::vector<std::unique_ptr<HitEffect>> hitSparkPool_;
+	std::vector<std::unique_ptr<ExplodeEffect>> explodePool_;
+	MaterialData hitEffectBaseMaterial_{}; // hitEffect.obj の読み込み直後のマテリアル(再利用時に戻す)
+	bool hasHitEffectBaseMaterial_ = false;
+	static constexpr int kHitPrewarmCount = 8;		// 最初に用意しておくヒットエフェクトの数
+	static constexpr int kExplodePrewarmCount = 2;	// 最初に用意しておく爆発の数
+	std::unique_ptr<Model> CreateHitEffectModel();
 	float hitEffectUpScaleSpeed_ = 0.2f;
 
 	
