@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <format>
+#include "UI/UIStyle.h"
 
 namespace {
 	const std::string kIconDirectory = "Resources/Images/UI/Icons/";
@@ -23,17 +24,17 @@ void NextRoomUI::SetIcon(std::unique_ptr<Sprite>& sprite, std::string& current, 
 
 void NextRoomUI::RoomIconOf(RoomType type, std::string& name, Vector4& color) {
 	name = "dice_question";
-	color = { 1,1,1,1 };
+	color = kWhite;
 	switch (type) {
 	case RoomType::Elite:
-		color = { 1,0,0,1 };
+		color = kEliteColor;
 		[[fallthrough]];
 	case RoomType::Combat:
 		name = "sword";
 		break;
 	case RoomType::Boss:
 		name = "skull";
-		color = { 0.5f,0,1,1 };
+		color = kBossColor;
 		break;
 	case RoomType::Shop:
 		name = "pouch";
@@ -73,11 +74,11 @@ Vector4 NextRoomUI::RewardColorOf(const RewardPlan& reward) {
 		default: break;
 		}
 	}
-	return { 1,1,1,1 };
+	return kWhite;
 }
 
 float NextRoomUI::SmoothStep(float edge0, float edge1, float x) {
-	float t = std::clamp((x - edge0) / (std::max)(edge1 - edge0, 0.0001f), 0.0f, 1.0f);
+	float t = std::clamp((x - edge0) / (std::max)(edge1 - edge0, kEpsilon), 0.0f, 1.0f);
 	return t * t * (3.0f - 2.0f * t);
 }
 
@@ -113,7 +114,7 @@ void NextRoomUI::Update() {
 			RoomIconOf(room->type, roomIconName, roomColor);
 		} else {
 			roomIconName = "flag_triangle";
-			roomColor = { 1,1,1,1 };
+			roomColor = kWhite;
 		}
 		SetIcon(m.roomIcon, m.roomIconName, roomIconName);
 		m.roomIcon->SetColor(roomColor);
@@ -139,11 +140,11 @@ void NextRoomUI::Update() {
 
 		// ---- 画面上の位置 ----
 		Vector2 worldPos = (connectors[i].collider.min + connectors[i].collider.max) / 2.0f;
-		Vector4 clipPos = TransformVector(Vector4(worldPos.x, 0.5f, worldPos.y, 1.0f), viewProjection);
+		Vector4 clipPos = TransformVector(Vector4(worldPos.x, kMarkerHeight, worldPos.y, 1.0f), viewProjection);
 
 		// カメラの後ろにあるときは方向が反転するので戻す
 		float w = clipPos.w;
-		if (std::abs(w) < 0.0001f) { w = 0.0001f; }
+		if (std::abs(w) < kEpsilon) { w = kEpsilon; }
 		Vector2 ndc = { clipPos.x / w, clipPos.y / w };
 		if (clipPos.w < 0.0f) { ndc = { -ndc.x, -ndc.y }; }
 
@@ -171,29 +172,29 @@ void NextRoomUI::Update() {
 		// ---- 画面内に収める(画面外なら画面端に寄せる) ----
 		// 報酬アイコンまで含めて収まるように下側は余白を足す
 		float marginTop = kScreenMargin;
-		float marginBottom = kScreenMargin + (m.hasReward ? rewardOffset_.y * m.scale : 0.0f);
+		float marginBottom = kScreenMargin + (m.hasReward ? kRewardOffset.y * m.scale : 0.0f);
 		float marginX = kScreenMargin;
 
 		Vector2 direction = pos - center;
 		float limitX = center.x - marginX;
 		float limitY = (direction.y < 0.0f) ? center.y - marginTop : center.y - marginBottom;
-		float scaleX = limitX / (std::max)(std::abs(direction.x), 0.0001f);
-		float scaleY = limitY / (std::max)(std::abs(direction.y), 0.0001f);
+		float scaleX = limitX / (std::max)(std::abs(direction.x), kEpsilon);
+		float scaleY = limitY / (std::max)(std::abs(direction.y), kEpsilon);
 		float fit = (std::min)({ scaleX, scaleY, 1.0f });
 		pos = center + direction * fit;
 		m.pos = pos;
 
 		// 画面の右寄りなら文字はアイコンの左に出す
-		m.textOnLeft = pos.x > window.x * 0.6f;
+		m.textOnLeft = pos.x > window.x * kTextOnLeftRate;
 
 		// ---- スプライトに反映 ----
-		float roomSize = iconSize_ * m.scale;
+		float roomSize = kIconSize * m.scale;
 		m.roomIcon->SetSize({ roomSize, roomSize });
 		m.roomIcon->SetPosition(pos);
 		if (m.hasReward) {
-			float rewardSize = rewardIconSize_ * m.scale;
+			float rewardSize = kRewardIconSize * m.scale;
 			m.rewardIcon->SetSize({ rewardSize, rewardSize });
-			m.rewardIcon->SetPosition(pos + rewardOffset_ * m.scale);
+			m.rewardIcon->SetPosition(pos + kRewardOffset * m.scale);
 		}
 	}
 }
@@ -215,7 +216,7 @@ void NextRoomUI::Draw() {
 		TextStyle style;
 		style.size = size;
 		style.color = { color.x, color.y, color.z, color.w * alpha };
-		style.outlineWidth = 3.0f;
+		style.outlineWidth = UIStyle::kTextOutlineWidth;
 		style.outlineColor = { 0.0f, 0.0f, 0.0f, alpha };
 		return style;
 	};
@@ -228,8 +229,6 @@ void NextRoomUI::Draw() {
 		render.DrawString(text, { x, iconCenter.y - size.y * 0.5f }, style);
 	};
 
-	const Vector4 white = { 1.0f, 1.0f, 1.0f, 1.0f };
-	const Vector4 starColor = { 1.0f, 0.85f, 0.2f, 1.0f };
 
 	for (auto& m : markers_) {
 		// 難易度の星(常に表示): アイコンの上。アイコンと一緒に縮む
@@ -238,33 +237,33 @@ void NextRoomUI::Draw() {
 			for (int s = kMinDifficulty; s <= kMaxDifficulty; ++s) {
 				stars += (s <= m.difficulty) ? "★" : "☆";
 			}
-			TextStyle starStyle = makeStyle(kStarFontSize * m.scale, starColor, 1.0f);
+			TextStyle starStyle = makeStyle(kStarFontSize * m.scale, kStarColor, 1.0f);
 			Vector2 starSize = render.MeasureString(stars, starStyle);
 
 			// 近距離では「難易度」を前に付ける
 			std::string caption = "難易度 ";
-			TextStyle captionStyle = makeStyle(kLabelFontSize, white, m.labelAlpha);
+			TextStyle captionStyle = makeStyle(kLabelFontSize, kWhite, m.labelAlpha);
 			Vector2 captionSize = render.MeasureString(caption, captionStyle);
 			float captionWidth = captionSize.x * m.labelAlpha; // 出てくるにつれて星が横にずれる
 
 			float totalWidth = captionWidth + starSize.x;
-			float top = m.pos.y - iconSize_ * m.scale * 0.5f - 6.0f - starSize.y;
+			float top = m.pos.y - kIconSize * m.scale * 0.5f - kStarGap - starSize.y;
 			top = (std::max)(top, 0.0f);
 			float left = m.pos.x - totalWidth * 0.5f;
 
-			if (m.labelAlpha > 0.01f) {
+			if (m.labelAlpha > kMinVisibleAlpha) {
 				render.DrawString(caption, { left, top + (starSize.y - captionSize.y) * 0.5f }, captionStyle);
 			}
 			render.DrawString(stars, { left + captionWidth, top }, starStyle);
 		}
 
 		// 部屋と報酬の名前(近距離): アイコンの横
-		if (m.labelAlpha > 0.01f) {
-			TextStyle labelStyle = makeStyle(kLabelFontSize, white, m.labelAlpha);
-			drawBeside(m.roomLabel, m.pos, iconSize_ * m.scale, m.textOnLeft, labelStyle);
+		if (m.labelAlpha > kMinVisibleAlpha) {
+			TextStyle labelStyle = makeStyle(kLabelFontSize, kWhite, m.labelAlpha);
+			drawBeside(m.roomLabel, m.pos, kIconSize * m.scale, m.textOnLeft, labelStyle);
 			if (m.hasReward && !m.rewardLabel.empty()) {
 				TextStyle rewardStyle = makeStyle(kLabelFontSize, m.rewardIcon->GetColor(), m.labelAlpha);
-				drawBeside(m.rewardLabel, m.pos + rewardOffset_ * m.scale, rewardIconSize_ * m.scale, m.textOnLeft, rewardStyle);
+				drawBeside(m.rewardLabel, m.pos + kRewardOffset * m.scale, kRewardIconSize * m.scale, m.textOnLeft, rewardStyle);
 			}
 		}
 	}

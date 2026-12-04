@@ -35,11 +35,11 @@ private:
 	// 部屋数(右上)・武器名(右下)
 	void DrawRoomCount();
 	void DrawWeaponName();
-	const float kScreenMargin = 16.0f;		// 右上の部屋数の、画面の端からの距離
-	const float kRoomCountSize = 30.0f;
-	const float kRoomLabelSize = 22.0f;
-	const Vector2 kWeaponNameRightBottom = { 1250.0f, 712.0f }; // 武器名の右下(武器アイコンの右端にそろえる)
-	const float kWeaponNameSize = 24.0f;
+	static constexpr float kScreenMargin = 16.0f;		// 右上の部屋数の、画面の端からの距離
+	static constexpr float kRoomCountSize = 30.0f;
+	static constexpr float kRoomLabelSize = 22.0f;
+	static constexpr Vector2 kWeaponNameRightBottom = { 1250.0f, 712.0f }; // 武器名の右下(武器アイコンの右端にそろえる)
+	static constexpr float kWeaponNameSize = 24.0f;
 
 	struct SpriteData {
 		Vector2 pos;
@@ -58,17 +58,26 @@ private:
 	float vignetteTime_ = 0.0f;
 	float hitFlash_ = 0.0f;		// 被弾したときの赤(1から0へ)
 	float prevHp_ = -1.0f;
-	const float kLowHpRate = 0.3f;		// HPがこの割合以下で脈打つ
-	const float kHitFlashTime = 0.3f;	// 被弾したときの赤が消えるまで(秒)
-	const float kHitFlashAlpha = 0.25f;	// 被弾したときの赤の濃さ
-	const Vector2 kLifeBarPos = { 14, 44 };		// バーの左上
-	const Vector2 kLifeBarSize = { 290, 36 };	// バーの大きさ
-	const float kLifeFrameWidth = 4;			// 枠の太さ(HpFrame.pngに合わせる)
-	const Vector2 kLifeTextPos = { 16, 6 };		// 「HP 現在/最大」の左上
-	const float kLifeLabelSize = 22;
-	const float kLifeValueSize = 30;
+	static constexpr float kLowHpRate = 0.3f;		// HPがこの割合以下で脈打つ
+	static constexpr float kHitFlashTime = 0.3f;	// 被弾したときの赤が消えるまで(秒)
+	static constexpr float kHitFlashAlpha = 0.25f;	// 被弾したときの赤の濃さ
+	// HPが少ないときの脈打ち(danger: 0 = kLowHpRate ちょうど, 1 = HP 0)
+	static constexpr float kPulseSpeedBase = 4.0f;		// 脈打つ速さ(+ danger × kPulseSpeedDanger)
+	static constexpr float kPulseSpeedDanger = 4.0f;
+	static constexpr float kPulseAlphaBase = 0.35f;		// 濃さ(+ danger × kPulseAlphaDanger)
+	static constexpr float kPulseAlphaDanger = 0.35f;
+	static constexpr float kPulseMinRate = 0.6f;		// 脈の一番薄いときの濃さの割合
+	static constexpr float kVignetteMinAlpha = 0.001f;	// これより薄ければ描かない
+	static constexpr Vector2 kLifeBarPos = { 14, 44 };		// バーの左上
+	static constexpr Vector2 kLifeBarSize = { 290, 36 };	// バーの大きさ
+	static constexpr Vector2 kGaugeTextureSize = { 290, 68 };	// gauge.png の大きさ(ピクセル)
+	static constexpr Vector4 kLifeBackColor = { 0.2f,0.2f,0.2f,1 };	// 減った部分の背景
+	static constexpr float kLifeFrameWidth = 4;			// 枠の太さ(HpFrame.pngに合わせる)
+	static constexpr Vector2 kLifeTextPos = { 16, 6 };		// 「HP 現在/最大」の左上
+	static constexpr float kLifeLabelSize = 22;
+	static constexpr float kLifeValueSize = 30;
 	float whiteLife_ = 0;
-	float whiteGaugeSpeed_ = 0.5f;
+	static constexpr float kWhiteGaugeSpeed = 0.5f;	// 減った分(白)が縮む速さ(HP/フレーム)
 	// 数値
 	std::array<std::unique_ptr<Sprite>, 4> numbers_;
 
@@ -76,17 +85,17 @@ private:
 	// 弾数
 	std::unique_ptr<Sprite> ammo_ = nullptr;
 	std::unique_ptr<Sprite> magazine_ = nullptr;
-	SpriteData ammoUIData_ = { {640,380}, {100,22} }; 
+	static constexpr SpriteData kAmmoUIData = { {640,380}, {100,22} };
 
 	std::unique_ptr<Sprite> dodgeControlKey_ = nullptr;
 	std::unique_ptr<Sprite> dodgeControlPad_ = nullptr;
-	SpriteData dodgeControlUIData_ = { {1110,360}, { 50, 50 } };
+	static constexpr SpriteData kDodgeControlUIData = { {1110,360}, { 50, 50 } };
 	std::unique_ptr<Sprite> dodge_ = nullptr;
-	SpriteData dodgeUIData_ = { {1171,358}, { 80, 53.3f } };
+	static constexpr SpriteData kDodgeUIData = { {1171,358}, { 80, 53.3f } };
 
 	// 階数
 	std::unique_ptr<Sprite> currentFloor_ = nullptr;
-	SpriteData floorUIData_ = { {640,320}, { 212,32 } };
+	static constexpr SpriteData kFloorUIData = { {640,320}, { 212,32 } };
 
 	std::unique_ptr<MoneyUI> money_;
 	std::unique_ptr<NextRoomUI> nextRoom_;

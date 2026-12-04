@@ -549,6 +549,7 @@ if exist "$(WindowsSdkDir)bin\$(WindowsSdkVersion)\x64\dxil.dll" copy "$(Windows
     <ClInclude Include="Editor\ModelAnimationNames.h" />
     <ClInclude Include="Editor\NameReferences.h" />
     <ClInclude Include="Editor\WeaponEditor\WeaponEditor.h" />
+    <ClInclude Include="Engine\App\WindowConfig.h" />
     <ClInclude Include="Engine\Asset\Resource\Resource.h" />
     <ClInclude Include="Editor\SceneEditor\GizmoCtx.h" />
     <ClInclude Include="Engine\Graphics\Text\GlyphCache.h" />

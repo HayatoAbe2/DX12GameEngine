@@ -2,6 +2,25 @@
 #include "Objects/Character/Player/Player.h"
 #include "Objects/Weapon/Weapon.h"
 #include "Controller.h"
+#include "UI/Icons/ControlIcons.h"
+
+Vector4 EquipmentUI::RarityIconColor(Rarity rarity) {
+	switch (rarity) {
+	case Rarity::Rare:		return { 0.1f,0.1f,0.7f,1.0f };
+	case Rarity::Epic:		return { 0.8f,0.1f,0.8f,1.0f };
+	case Rarity::Legendary:	return { 1.0f,0.8f,0.0f,1.0f };
+	default:				return { 0.5f,0.5f,0.5f,1.0f };
+	}
+}
+
+Sprite* EquipmentUI::SelectIcon(const std::string& modelName, bool isMain, Sprite* current) const {
+	if (modelName == "AssaultRifle.obj") { return isMain ? equipAssaultRifle_.get() : equipAssaultRifle2_.get(); }
+	if (modelName == "Pistol.obj") { return isMain ? equipPistol_.get() : equipPistol2_.get(); }
+	if (modelName == "Shotgun.obj") { return isMain ? equipShotgun_.get() : equipShotgun2_.get(); }
+	if (modelName == "Spellbook.obj") { return isMain ? equipFireBall_.get() : equipFireBall2_.get(); }
+	if (modelName == "Wavegun.obj") { return isMain ? equipWavegun_.get() : equipWavegun2_.get(); }
+	return current;
+}
 
 void EquipmentUI::Initialize(Player* player) {
 	player_ = player;
@@ -25,106 +44,58 @@ void EquipmentUI::Initialize(Player* player) {
 	equipment2_ = equipShotgun_.get();
 
 	// 操作
-	shootUIKey = asset.LoadSprite("Resources/Images/Control/KeyboardAndMouse.dds");
-	shootUIKey->SetSize(shootUIData_.size);
-	shootUIKey->SetPosition(shootUIData_.pos);
-	shootUIKey->SetTextureRect(64 * 14, 64 * 2, 64, 64);
-	swapUIKey = asset.LoadSprite("Resources/Images/Control/KeyboardAndMouse.dds");
-	swapUIKey->SetSize(swapUIData_.size);
-	swapUIKey->SetPosition(swapUIData_.pos);
-	swapUIKey->SetTextureRect(64 * 5, 64 * 3, 64, 64);
-	shootUIPad = asset.LoadSprite("Resources/Images/Control/XboxController.png");
-	shootUIPad->SetSize(shootUIData_.size);
-	shootUIPad->SetPosition(shootUIData_.pos);
-	shootUIPad->SetTextureRect(64 * 7, 64 * 2, 64, 64);
-	swapUIPad = asset.LoadSprite("Resources/Images/Control/XboxController.png");
-	swapUIPad->SetSize(swapUIData_.size);
-	swapUIPad->SetPosition(swapUIData_.pos);
-	swapUIPad->SetTextureRect(64 * 4, 64 * 2, 64, 64); // RB
+	shootUIKey = asset.LoadSprite(ControlIcons::kKeyboardTexture);
+	shootUIKey->SetSize(kShootUIData.size);
+	shootUIKey->SetPosition(kShootUIData.pos);
+	ControlIcons::SetCell(shootUIKey.get(), ControlIcons::kMouseLeft);
+	swapUIKey = asset.LoadSprite(ControlIcons::kKeyboardTexture);
+	swapUIKey->SetSize(kSwapUIData.size);
+	swapUIKey->SetPosition(kSwapUIData.pos);
+	ControlIcons::SetCell(swapUIKey.get(), ControlIcons::kKeyTab);
+	shootUIPad = asset.LoadSprite(ControlIcons::kPadTexture);
+	shootUIPad->SetSize(kShootUIData.size);
+	shootUIPad->SetPosition(kShootUIData.pos);
+	ControlIcons::SetCell(shootUIPad.get(), ControlIcons::kPadRT);
+	swapUIPad = asset.LoadSprite(ControlIcons::kPadTexture);
+	swapUIPad->SetSize(kSwapUIData.size);
+	swapUIPad->SetPosition(kSwapUIData.pos);
+	ControlIcons::SetCell(swapUIPad.get(), ControlIcons::kPadRB);
 
 	ammo_ = asset.LoadSprite("Resources/Debug/White1x1.png");
-	ammo_->SetSize({150, 150});
-	ammo_->SetPosition({1100, 530});
+	ammo_->SetSize(kMainWeaponUIData.size);
+	ammo_->SetPosition(kMainWeaponUIData.pos);
 	ammo2_ = asset.LoadSprite("Resources/Debug/White1x1.png");
-	ammo2_->SetSize({85, 85});
-	ammo2_->SetPosition({1165, 433 });
+	ammo2_->SetSize(kSubWeaponUIData.size);
+	ammo2_->SetPosition(kSubWeaponUIData.pos);
 }
 
 void EquipmentUI::Update() {
 	if (player_->GetWeapon() != nullptr) {
 		// 所持武器レア度
 		auto weapon = player_->GetWeapon();
-		switch (weapon->GetData().rarity) {
-		case Rarity::Common:
-			equipment_->SetColor({ 0.5f,0.5f,0.5f,1.0f });
-			break;
-		case Rarity::Rare:
-			equipment_->SetColor({ 0.1f,0.1f,0.7f,1.0f });
-			break;
-		case Rarity::Epic:
-			equipment_->SetColor({ 0.8f,0.1f,0.8f,1.0f });
-			break;
-		case Rarity::Legendary:
-			equipment_->SetColor({ 1.0f,0.8f,0.0f,1.0f });
-			break;
-		}
 
-		// 武器アイコン
-		if (weapon->GetData().modelName == "AssaultRifle.obj") {
-			equipment_ = equipAssaultRifle_.get();
-		} else if (weapon->GetData().modelName == "Pistol.obj") {
-			equipment_ = equipPistol_.get();
-		} else if (weapon->GetData().modelName == "Shotgun.obj") {
-			equipment_ = equipShotgun_.get();
-		} else if (weapon->GetData().modelName == "Spellbook.obj") {
-			equipment_ = equipFireBall_.get();
-		} else if (weapon->GetData().modelName == "Wavegun.obj") {
-			equipment_ = equipWavegun_.get();
-		}
-		equipment_->SetSize({ 150, 150 });
-		equipment_->SetPosition({ 1100, 530 });
+		// 武器アイコン(アイコンを選んでから、レア度の色を付ける)
+		equipment_ = SelectIcon(weapon->GetData().modelName, true, equipment_);
+		equipment_->SetColor(RarityIconColor(weapon->GetData().rarity));
+		equipment_->SetSize(kMainWeaponUIData.size);
+		equipment_->SetPosition(kMainWeaponUIData.pos);
 
 		auto weapon2 = player_->GetSubWeapon();
 		if (weapon2 != nullptr) {
 			// 二個目
-			switch (weapon2->GetData().rarity) {
-			case Rarity::Common:
-				equipment2_->SetColor({ 0.5f,0.5f,0.5f,1.0f });
-				break;
-			case Rarity::Rare:
-				equipment2_->SetColor({ 0.1f,0.1f,0.7f,1.0f });
-				break;
-			case Rarity::Epic:
-				equipment2_->SetColor({ 0.8f,0.1f,0.8f,1.0f });
-				break;
-			case Rarity::Legendary:
-				equipment2_->SetColor({ 1.0f,0.8f,0.0f,1.0f });
-				break;
-			}
+			equipment2_ = SelectIcon(weapon2->GetData().modelName, false, equipment2_);
+			equipment2_->SetColor(RarityIconColor(weapon2->GetData().rarity));
+			equipment2_->SetSize(kSubWeaponUIData.size);
+			equipment2_->SetPosition(kSubWeaponUIData.pos);
 
-			// 武器アイコン
-			if (weapon2->GetData().modelName == "AssaultRifle.obj") {
-				equipment2_ = equipAssaultRifle2_.get();
-			} else if (weapon2->GetData().modelName == "Pistol.obj") {
-				equipment2_ = equipPistol2_.get();
-			} else if (weapon2->GetData().modelName == "Shotgun.obj") {
-				equipment2_ = equipShotgun2_.get();
-			} else if (weapon2->GetData().modelName == "Spellbook.obj") {
-				equipment2_ = equipFireBall2_.get();
-			} else if (weapon2->GetData().modelName == "Wavegun.obj") {
-				equipment2_ = equipWavegun2_.get();
-			}
-
-			equipment2_->SetSize({ 85, 85 });
-			equipment2_->SetPosition({ 1165, 433 }); 
-
-			ammo2_->SetSize({ 85 * (1.0f - weapon2->GetCharge() / weapon2->GetData().stats.maxCharge), 85 });
-			ammo2_->SetColor({ 1,1,1,0.5f });
+			const float usedRate2 = 1.0f - weapon2->GetCharge() / weapon2->GetData().stats.maxCharge;
+			ammo2_->SetSize({ kSubWeaponUIData.size.x * usedRate2, kSubWeaponUIData.size.y });
+			ammo2_->SetColor(kAmmoColor);
 		}
 
-		
-		ammo_->SetSize({ 150 * (1.0f - weapon->GetCharge() / weapon->GetData().stats.maxCharge), 150 });
-		ammo_->SetColor({ 1,1,1,0.5f });
+		const float usedRate = 1.0f - weapon->GetCharge() / weapon->GetData().stats.maxCharge;
+		ammo_->SetSize({ kMainWeaponUIData.size.x * usedRate, kMainWeaponUIData.size.y });
+		ammo_->SetColor(kAmmoColor);
 	}
 }
 
@@ -137,11 +108,8 @@ void EquipmentUI::Draw() {
 	auto weapon = player_->GetWeapon();
 	if (weapon != nullptr) {
 		if (input.gamepad.IsConnected()) {
-			if (input.gamepad.GetRTrigger() >= kTriggerThreshold) {
-				shootUIPad->SetTextureRect(64 * 7, 64 * 2, 64, 64);
-			} else {
-				shootUIPad->SetTextureRect(64 * 8, 64 * 2, 64, 64);
-			}
+			const bool pressed = input.gamepad.GetRTrigger() >= kTriggerThreshold;
+			ControlIcons::SetCell(shootUIPad.get(), pressed ? ControlIcons::kPadRTPressed : ControlIcons::kPadRT);
 			render.DrawSprite(shootUIPad.get());
 		} else {
 			render.DrawSprite(shootUIKey.get());
@@ -154,11 +122,8 @@ void EquipmentUI::Draw() {
 	if (subWeapon != nullptr) {
 		if (input.gamepad.IsConnected()) {
 			// RB の表示(LB でも切り替えられるので、どちらを押しても押した表示にする)
-			if (input.gamepad.IsPress(XINPUT_GAMEPAD_RIGHT_SHOULDER) || input.gamepad.IsPress(XINPUT_GAMEPAD_LEFT_SHOULDER)) {
-				swapUIPad->SetTextureRect(64 * 3, 64 * 2, 64, 64);
-			} else {
-				swapUIPad->SetTextureRect(64 * 4, 64 * 2, 64, 64);
-			}
+			const bool pressed = input.gamepad.IsPress(XINPUT_GAMEPAD_RIGHT_SHOULDER) || input.gamepad.IsPress(XINPUT_GAMEPAD_LEFT_SHOULDER);
+			ControlIcons::SetCell(swapUIPad.get(), pressed ? ControlIcons::kPadRBPressed : ControlIcons::kPadRB);
 			render.DrawSprite(swapUIPad.get());
 		} else {
 			render.DrawSprite(swapUIKey.get());

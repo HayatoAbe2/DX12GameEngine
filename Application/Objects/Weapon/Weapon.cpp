@@ -1,6 +1,7 @@
 #include "Weapon.h"
 #include "Objects/Character/Enemy/Enemy.h"
 #include "Objects/Character/Player/Player.h"
+#include "Effect/CameraShake/CameraShake.h"
 #include <algorithm>
 #include <cfloat>
 #include <numbers>
@@ -238,7 +239,7 @@ float Weapon::Fire(const Vector3& pos, const Vector2& dir, BulletManager* bullet
 		SetChargeStartTimer();
 
 		// カメラシェイク
-		ctx.Render().GetCamera()->StartShake(0.2f, 2);
+		CameraShake::Start(ctx.Render().GetCamera(), CameraShake::kShoot);
 	}
 
 	return data_.stats.shootCoolTime;

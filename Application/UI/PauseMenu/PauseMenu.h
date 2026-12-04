@@ -1,4 +1,5 @@
 #pragma once
+#include "Engine/App/WindowConfig.h"
 #include "GameCommon.h"
 #include <array>
 #include <string>
@@ -92,7 +93,21 @@ private:
 	static constexpr float kWeaponIconSize = 72.0f;
 	static constexpr float kPassiveIconSize = 44.0f;
 
+	// ---- 確認(リスタート・タイトルへ) ----
 	static constexpr Vector2 kConfirmSize = { 520.0f, 210.0f };
+	static constexpr Vector2 kConfirmPos = {	// 画面の中央
+		(WindowConfig::kSize.x - kConfirmSize.x) * 0.5f,
+		(WindowConfig::kSize.y - kConfirmSize.y) * 0.5f };
+	static constexpr Vector2 kConfirmOptionSize = { 160.0f, 52.0f };	// 「はい」「いいえ」の大きさ
+	static constexpr float kConfirmOptionGap = 20.0f;		// 中央から「はい」「いいえ」までの間
+	static constexpr float kConfirmOptionY = 128.0f;		// 枠の上端から「はい」「いいえ」まで
+	static constexpr float kConfirmOptionLine = 3.0f;		// 選択中の下線の太さ
+	static constexpr float kConfirmTopLine = 4.0f;			// 枠の上の線の太さ
+	static constexpr float kConfirmMessageSize = 30.0f;
+	static constexpr float kConfirmMessageY = 34.0f;
+	static constexpr float kConfirmNoteSize = 18.0f;
+	static constexpr float kConfirmNoteY = 80.0f;
+	static constexpr float kConfirmOptionFontSize = 28.0f;
 
 	// ---- 色 ----
 	static constexpr Vector4 kTextColor = { 1.0f, 1.0f, 1.0f, 1.0f };
@@ -100,4 +115,8 @@ private:
 	static constexpr Vector4 kAccentColor = { 0.55f, 0.75f, 1.0f, 1.0f };
 	static constexpr Vector4 kOverlayColor = { 0.02f, 0.02f, 0.06f, 0.6f };
 	static constexpr Vector4 kPanelColor = { 0.06f, 0.06f, 0.12f, 0.85f };
+	static constexpr Vector4 kConfirmDimColor = { 0.0f, 0.0f, 0.0f, 0.4f };		// 確認中、後ろをさらに暗くする
+	static constexpr Vector4 kConfirmBoxColor = { 0.08f, 0.08f, 0.15f, 0.97f };
+	static constexpr Vector4 kOptionSelectedColor = { 1.0f, 1.0f, 1.0f, 0.18f };
+	static constexpr Vector4 kOptionColor = { 1.0f, 1.0f, 1.0f, 0.05f };
 };

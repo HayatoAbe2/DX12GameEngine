@@ -6,9 +6,14 @@
 #include "Objects/DamageArea/DamageAreaManager.h"
 #include "Effect/EffectManager.h"
 #include "Effect/HitStop/HitStop.h"
+#include "Effect/CameraShake/CameraShake.h"
 #include "Map/MapCheck.h"
 #include "RunLogger/RunLogger.h"
 #include <algorithm>
+
+namespace {
+	constexpr float kHitEffectHeight = 0.5f; // 弾・ダメージエリアのヒットエフェクトを出す高さ
+}
 
 void CollisionChecker::LogTaken(Player* player, float hpBefore, const std::string& source, const std::string& attacker) {
 	// 実際に減ったぶん(無敵などで減らなければ記録しない)
@@ -51,10 +56,10 @@ void CollisionChecker::CheckPlayer(Player* player, Bullet* bullet) {
 			bullet->Hit();
 			bullet->OnHitAnything(effectManager_, damageAreaManager_);
 
-			camera_->StartShake(1.0f, 3);
+			CameraShake::Start(camera_, CameraShake::kPlayerHit);
 			// 爆発のエフェクトは OnHitAnything の中で出す(ここでも出すと2回になる)
 			if (!bullet->GetData().traits.onHitAnything.explode) {
-				effectManager_->SpawnHitEffect({ bullet->GetCollider().center.x, 0.5f, bullet->GetCollider().center.y });
+				effectManager_->SpawnHitEffect({ bullet->GetCollider().center.x, kHitEffectHeight, bullet->GetCollider().center.y });
 			}
 
 			audio.SoundPlay(L"Resources/Sounds/SE/hit.mp3", false);
@@ -88,8 +93,8 @@ void CollisionChecker::CheckPlayer(Player* player, DamageArea* area) {
 			LogTaken(player, hpBefore, area->GetSource(), area->GetOwner());
 			HitStop::Request(HitStop::kPlayerHit);
 
-			camera_->StartShake(1.0f, 3);
-			effectManager_->SpawnHitEffect({ area->GetCollider().center.x, 0.5f, area->GetCollider().center.y });
+			CameraShake::Start(camera_, CameraShake::kPlayerHit);
+			effectManager_->SpawnHitEffect({ area->GetCollider().center.x, kHitEffectHeight, area->GetCollider().center.y });
 
 			audio.SoundPlay(L"Resources/Sounds/SE/hit.mp3", false);
 			player->OnHit(circle.center);
@@ -121,10 +126,10 @@ void CollisionChecker::CheckEnemy(Enemy* enemy, Bullet* bullet, Player* player) 
 		bullet->Hit();
 		bullet->OnHitAnything(effectManager_, damageAreaManager_);
 
-		camera_->StartShake(0.5f, 2);
+		CameraShake::Start(camera_, CameraShake::kEnemyHit);
 		// 爆発のエフェクトは OnHitAnything の中で出す(ここでも出すと2回になる)
 		if (!bullet->GetData().traits.onHitAnything.explode) {
-			effectManager_->SpawnHitEffect({ bullet->GetCollider().center.x, 0.5f, bullet->GetCollider().center.y });
+			effectManager_->SpawnHitEffect({ bullet->GetCollider().center.x, kHitEffectHeight, bullet->GetCollider().center.y });
 		}
 
 		audio.SoundPlay(L"Resources/Sounds/SE/hit.mp3", false);
@@ -153,9 +158,9 @@ void CollisionChecker::CheckEnemy(Enemy* enemy, DamageArea* area, Player* player
 		enemy->Hit(area->GetDamage(), circle.center, 0);
 		LogDealt(enemy, enemyHpBefore, area->GetSource());
 
-		camera_->StartShake(0.5f, 2);
+		CameraShake::Start(camera_, CameraShake::kEnemyHit);
 
-		effectManager_->SpawnHitEffect({ circle.center.x, 0.5f, circle.center.y });
+		effectManager_->SpawnHitEffect({ circle.center.x, kHitEffectHeight, circle.center.y });
 
 		audio.SoundPlay(L"Resources/Sounds/SE/hit.mp3", false);
 
@@ -194,7 +199,7 @@ void CollisionChecker::CheckContactDamage(Player* player, Enemy* enemy) {
 		LogTaken(player, hpBefore, enemy->GetLogName() + "(接触)", enemy->GetLogName());
 		HitStop::Request(HitStop::kPlayerHit);
 
-		camera_->StartShake(0.5f, 2);
+		CameraShake::Start(camera_, CameraShake::kPlayerContactHit);
 		effectManager_->SpawnHitEffect(player->GetTransform().translate);
 		audio.SoundPlay(L"Resources/Sounds/SE/hit.mp3", false);
 	}

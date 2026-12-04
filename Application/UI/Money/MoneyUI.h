@@ -23,14 +23,14 @@ private:
 	void Shake(Vector2& drawPos);
 	void Ease();
 
-	Vector2 pos_ = {350, 20};
-	Vector4 color_ = { 1,1,1,1 };
-	float iconSize_ = 32.0f;
-	float numSpacing_ = 27.0f;
-	float digitSize_ = 32.0f;
-
-	// オフセット
-	const float valueOffsetY_ = 15.0f;
+	static constexpr Vector2 kPos = { 350, 20 };		// アイコンの中心
+	static constexpr float kIconSize = 32.0f;
+	static constexpr float kNumSpacing = 27.0f;		// 数字の間隔
+	static constexpr float kDigitSize = 32.0f;		// 数字1つの大きさ
+	static constexpr int kMaxDigits = 5;			// 表示する桁数
+	static constexpr Vector4 kNormalColor = { 1,1,1,1 };
+	static constexpr Vector4 kShortageColor = { 1,0,0,1 };	// お金が足りないとき
+	Vector4 color_ = kNormalColor;
 
 	// アイコン
 	std::unique_ptr<Sprite> icon_;
@@ -48,16 +48,14 @@ private:
 		float t = 0;
 
 		Timer timer;
-		float duration = 0.4f;
 	};
 	MoneyEase moneyEase_;
+	static constexpr float kEaseDuration = 0.4f;	// 増減の数字が動く時間(秒)
 
-	struct ShakeParam {
-		Timer timer;
-		float duration = 0.3f;
-		float amplitude = 10;
-		float frequency = 20;
-	};
-	ShakeParam shake_;
+	// お金が足りないときの揺れ
+	Timer shakeTimer_;
+	static constexpr float kShakeDuration = 0.3f;
+	static constexpr float kShakeAmplitude = 10.0f;
+	static constexpr float kShakeFrequency = 20.0f;
 };
 

@@ -76,17 +76,16 @@ void PauseMenu::Close() {
 }
 
 Vector2 PauseMenu::ConfirmOptionPos(int index) const {
-	Vector2 boxPos = { (1280.0f - kConfirmSize.x) * 0.5f, (720.0f - kConfirmSize.y) * 0.5f };
-	float width = 160.0f;
-	float x = boxPos.x + kConfirmSize.x * 0.5f + (index == 0 ? -width - 20.0f : 20.0f);
-	return { x, boxPos.y + 128.0f };
+	const float width = kConfirmOptionSize.x;
+	float x = kConfirmPos.x + kConfirmSize.x * 0.5f + (index == 0 ? -width - kConfirmOptionGap : kConfirmOptionGap);
+	return { x, kConfirmPos.y + kConfirmOptionY };
 }
 
 PauseMenu::Action PauseMenu::Update() {
 	if (!isOpen_) { return Action::None; }
 	time_ += GameContext::GetInstance().GetDeltatime();
 
-	const Vector2 optionSize = { 160.0f, 52.0f };
+	const Vector2 optionSize = kConfirmOptionSize;
 
 	// ---- 確認中 ----
 	if (confirming_) {
@@ -297,36 +296,36 @@ void PauseMenu::DrawInfo() {
 
 void PauseMenu::DrawConfirm() {
 	// 後ろをさらに暗くする
-	DrawRect({ 0.0f, 0.0f }, GameContext::GetInstance().GetRenderWindowSize(), { 0.0f, 0.0f, 0.0f, 0.4f });
+	DrawRect({ 0.0f, 0.0f }, GameContext::GetInstance().GetRenderWindowSize(), kConfirmDimColor);
 
-	Vector2 boxPos = { (1280.0f - kConfirmSize.x) * 0.5f, (720.0f - kConfirmSize.y) * 0.5f };
-	DrawRect(boxPos, kConfirmSize, { 0.08f, 0.08f, 0.15f, 0.97f });
-	DrawRect(boxPos, { kConfirmSize.x, 4.0f }, kAccentColor);
+	const Vector2 boxPos = kConfirmPos;
+	DrawRect(boxPos, kConfirmSize, kConfirmBoxColor);
+	DrawRect(boxPos, { kConfirmSize.x, kConfirmTopLine }, kAccentColor);
 
 	auto& render = GameContext::GetInstance().Render();
 	std::string message = (cursor_ == kRestart) ? "リスタートしますか？" : "タイトルに戻りますか？";
 	TextStyle style;
-	style.size = 30.0f;
+	style.size = kConfirmMessageSize;
 	Vector2 size = render.MeasureString(message, style);
-	Text(message, { boxPos.x + (kConfirmSize.x - size.x) * 0.5f, boxPos.y + 34.0f }, 30.0f, kTextColor);
+	Text(message, { boxPos.x + (kConfirmSize.x - size.x) * 0.5f, boxPos.y + kConfirmMessageY }, kConfirmMessageSize, kTextColor);
 
 	std::string note = "このランの進行は失われます";
-	style.size = 18.0f;
+	style.size = kConfirmNoteSize;
 	size = render.MeasureString(note, style);
-	Text(note, { boxPos.x + (kConfirmSize.x - size.x) * 0.5f, boxPos.y + 80.0f }, 18.0f, kSubTextColor);
+	Text(note, { boxPos.x + (kConfirmSize.x - size.x) * 0.5f, boxPos.y + kConfirmNoteY }, kConfirmNoteSize, kSubTextColor);
 
 	const std::array<const char*, 2> options = { "はい", "いいえ" };
-	const Vector2 optionSize = { 160.0f, 52.0f };
-	for (int i = 0; i < 2; ++i) {
+	const Vector2 optionSize = kConfirmOptionSize;
+	for (int i = 0; i < int(options.size()); ++i) {
 		Vector2 pos = ConfirmOptionPos(i);
 		bool selected = (i == confirmCursor_);
-		DrawRect(pos, optionSize, selected ? Vector4{ 1.0f, 1.0f, 1.0f, 0.18f } : Vector4{ 1.0f, 1.0f, 1.0f, 0.05f });
+		DrawRect(pos, optionSize, selected ? kOptionSelectedColor : kOptionColor);
 		if (selected) {
-			DrawRect({ pos.x, pos.y + optionSize.y - 3.0f }, { optionSize.x, 3.0f }, kAccentColor);
+			DrawRect({ pos.x, pos.y + optionSize.y - kConfirmOptionLine }, { optionSize.x, kConfirmOptionLine }, kAccentColor);
 		}
-		style.size = 28.0f;
+		style.size = kConfirmOptionFontSize;
 		size = render.MeasureString(options[i], style);
-		Text(options[i], { pos.x + (optionSize.x - size.x) * 0.5f, pos.y + (optionSize.y - size.y) * 0.5f }, 28.0f,
+		Text(options[i], { pos.x + (optionSize.x - size.x) * 0.5f, pos.y + (optionSize.y - size.y) * 0.5f }, kConfirmOptionFontSize,
 			selected ? kTextColor : kSubTextColor);
 	}
 }

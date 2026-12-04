@@ -17,16 +17,16 @@ private:
 	// プレイヤー
 	Player* player_ = nullptr;
 
-	const Vector2 kDescriptionOffset = { 0,75 };
+	static constexpr Vector2 kDescriptionOffset = { 0,75 };
 
 	// コントローラーのとき、説明を見る操作(十字キー左右)のアイコン
 	std::unique_ptr<Sprite> dpadIcon_ = nullptr;
-	const Vector2 kDpadIconSize = { 44,44 };
-	const float kDpadIconGap = 64.0f; // 最後のアイテムの中心からアイコンの中心まで(右へ。左はお金の表示があるため)
+	static constexpr Vector2 kDpadIconSize = { 44,44 };
+	static constexpr float kDpadIconGap = 64.0f; // 最後のアイテムの中心からアイコンの中心まで(右へ。左はお金の表示があるため)
 
 	int select_ = 0;
 	bool isSelectShow_ = false;
 	Timer padSelectTimer_;
-	float kPadSelectTime = 3.0f;
+	static constexpr float kPadSelectTime = 3.0f; // 十字キーを押してから、他の入力で消えるようになるまで(秒)
 };
 

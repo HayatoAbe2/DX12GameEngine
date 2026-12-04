@@ -1,5 +1,6 @@
 #pragma once
 #include "GameCommon.h"
+#include "Engine/App/WindowConfig.h"
 #include <Objects/Weapon/Weapon.h>
 #include <array>
 #include <string>
@@ -53,9 +54,10 @@ private:
 
 	// ---- レイアウト(枠の左上からの位置px。枠画像に合わせている) ----
 	// 画面
-	static constexpr float kScreenWidth = 1280.0f;
-	static constexpr float kScreenHeight = 720.0f;
+	static constexpr float kScreenWidth = WindowConfig::kSize.x;
+	static constexpr float kScreenHeight = WindowConfig::kSize.y;
 	static constexpr float kBottomMargin = 0.0f;	// 表示中の画面下との隙間
+	static constexpr float kHiddenOffset = 8.0f;	// 隠れているとき、画面下からさらに下げる量
 	// アイコン(枠の中心と大きさ)
 	static constexpr Vector2 kIconCenter = { 74.0f, 74.0f };
 	static constexpr float kIconSize = 96.0f;

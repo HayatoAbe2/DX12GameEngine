@@ -1,5 +1,6 @@
 #include "App.h"
 #include "Engine/App/Window.h"
+#include "Engine/App/WindowConfig.h"
 #include "Engine/Asset/Manager/AssetManager/AssetManager.h"
 #include "Engine/Contexts/GameContext/GameContext.h"
 
@@ -23,10 +24,8 @@ void App::Initialize() {
 	logger_ = std::make_unique<Logger>();
 
 	// ウィンドウの生成
-	const int32_t kClientWidth = 1280;
-	const int32_t kClientHeight = 720;
 	window_ = std::make_unique<Window>();
-	window_->Initialize(kClientWidth, kClientHeight);
+	window_->Initialize(WindowConfig::kWidth, WindowConfig::kHeight);
 	logger_->Log(logger_->GetStream(), std::format("[Window] Initialization complete.\n"));
 
 #ifdef _DEBUG

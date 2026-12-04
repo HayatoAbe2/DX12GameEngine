@@ -53,20 +53,31 @@ private:
 	std::vector<Marker> markers_;
 
 	// ---- 見た目 ----
-	const float iconSize_ = 80.0f;
-	const float rewardIconSize_ = 60.0f;
-	const Vector2 rewardOffset_ = { 0.0f, 65.0f };	// 部屋アイコンから報酬アイコンまで(倍率込みで縮む)
-	const float kMinScale = 0.5f;					// 遠距離での大きさ
-	const float kScreenMargin = 48.0f;				// 画面外のとき、画面端から離す余白
-	const float kTextGap = 10.0f;					// アイコンと文字の間
-	const float kStarFontSize = 26.0f;
-	const float kLabelFontSize = 24.0f;
+	static constexpr float kIconSize = 80.0f;
+	static constexpr float kRewardIconSize = 60.0f;
+	static constexpr Vector2 kRewardOffset = { 0.0f, 65.0f };	// 部屋アイコンから報酬アイコンまで(倍率込みで縮む)
+	static constexpr float kMinScale = 0.5f;					// 遠距離での大きさ
+	static constexpr float kScreenMargin = 48.0f;				// 画面外のとき、画面端から離す余白
+	static constexpr float kTextGap = 10.0f;					// アイコンと文字の間
+	static constexpr float kStarGap = 6.0f;						// アイコンと難易度の星の間
+	static constexpr float kStarFontSize = 26.0f;
+	static constexpr float kLabelFontSize = 24.0f;
+	static constexpr float kTextOnLeftRate = 0.6f;				// 画面の横幅のこの割合より右なら、文字をアイコンの左に出す
+	static constexpr float kMarkerHeight = 0.5f;				// アイコンを出す出入口の高さ(ワールド座標)
+	static constexpr float kMinVisibleAlpha = 0.01f;			// これより薄い文字は描かない
+	static constexpr float kEpsilon = 0.0001f;					// 0で割らないための小さな値
+
+	// ---- 色 ----
+	static constexpr Vector4 kWhite = { 1.0f, 1.0f, 1.0f, 1.0f };
+	static constexpr Vector4 kStarColor = { 1.0f, 0.85f, 0.2f, 1.0f };
+	static constexpr Vector4 kEliteColor = { 1.0f, 0.0f, 0.0f, 1.0f };
+	static constexpr Vector4 kBossColor = { 0.5f, 0.0f, 1.0f, 1.0f };
 
 	// ---- 距離(ワールド座標でのプレイヤーとの距離) ----
-	const float kFullSizeDistance = 12.0f;	// これより近いと通常の大きさ
-	const float kSmallDistance = 24.0f;		// これより遠いと最小の大きさ
-	const float kLabelDistance = 14.0f;		// これより近いと名前を表示(近距離)
-	const float kFadeRange = 2.0f;			// 表示の切り替えにかける距離
+	static constexpr float kFullSizeDistance = 12.0f;	// これより近いと通常の大きさ
+	static constexpr float kSmallDistance = 24.0f;		// これより遠いと最小の大きさ
+	static constexpr float kLabelDistance = 14.0f;		// これより近いと名前を表示(近距離)
+	static constexpr float kFadeRange = 2.0f;			// 表示の切り替えにかける距離
 
 	FloorManager* floorManager_ = nullptr;
 	Player* player_ = nullptr;

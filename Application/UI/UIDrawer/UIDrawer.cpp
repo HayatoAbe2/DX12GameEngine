@@ -5,6 +5,8 @@
 #include "UI/Icons/UIIcons.h"
 #include <Objects/Item/World/WorldWeapon/WorldWeapon.h>
 #include "Controller.h"
+#include "UI/Icons/ControlIcons.h"
+#include "UI/UIStyle.h"
 #include <algorithm>
 #include <cmath>
 #include <format>
@@ -32,7 +34,7 @@ UIDrawer::UIDrawer(Player* player, FloorManager* floorManager, ItemManager* item
 	lifeBack_ = asset.LoadSprite("Resources/Images/UI/gauge.png");
 	lifeBack_->SetSize(kLifeBarSize);
 	lifeBack_->SetPosition(kLifeBarPos);
-	lifeBack_->SetColor({ 0.2f,0.2f,0.2f,1 });
+	lifeBack_->SetColor(kLifeBackColor);
 	// 枠(バーの外側に枠の太さぶん広げる)
 	lifeFrame_ = asset.LoadSprite("Resources/Images/UI/HpFrame.png");
 	lifeFrame_->SetSize(kLifeBarSize + Vector2{ kLifeFrameWidth * 2, kLifeFrameWidth * 2 });
@@ -44,18 +46,18 @@ UIDrawer::UIDrawer(Player* player, FloorManager* floorManager, ItemManager* item
 
 #pragma endregion
 
-	dodgeControlKey_ = asset.LoadSprite("Resources/Images/Control/KeyboardAndMouse.dds");
-	dodgeControlKey_->SetSize(dodgeControlUIData_.size);
-	dodgeControlKey_->SetPosition(dodgeControlUIData_.pos);
-	dodgeControlKey_->SetTextureRect(64 * 16, 64 * 4, 64, 64);
-	dodgeControlPad_ = asset.LoadSprite("Resources/Images/Control/XboxController.png");
-	dodgeControlPad_->SetSize(dodgeControlUIData_.size);
-	dodgeControlPad_->SetPosition(dodgeControlUIData_.pos);
-	dodgeControlPad_->SetTextureRect(64 * 6, 64 * 8, 64, 64);
+	dodgeControlKey_ = asset.LoadSprite(ControlIcons::kKeyboardTexture);
+	dodgeControlKey_->SetSize(kDodgeControlUIData.size);
+	dodgeControlKey_->SetPosition(kDodgeControlUIData.pos);
+	ControlIcons::SetCell(dodgeControlKey_.get(), ControlIcons::kKeySpace);
+	dodgeControlPad_ = asset.LoadSprite(ControlIcons::kPadTexture);
+	dodgeControlPad_->SetSize(kDodgeControlUIData.size);
+	dodgeControlPad_->SetPosition(kDodgeControlUIData.pos);
+	ControlIcons::SetCell(dodgeControlPad_.get(), ControlIcons::kPadLT); // 描画のたびに押しているかで切り替える
 
 	dodge_ = asset.LoadSprite("Resources/Images/Control/Dodge.png");
-	dodge_->SetSize(dodgeUIData_.size);
-	dodge_->SetPosition(dodgeUIData_.pos);
+	dodge_->SetSize(kDodgeUIData.size);
+	dodge_->SetPosition(kDodgeUIData.pos);
 }
 
 void UIDrawer::Update() {
@@ -71,7 +73,7 @@ void UIDrawer::Update() {
 	// hp
 	float hpRate = player_->GetHP() / player_->GetMaxHP();
 	hpRate = std::clamp(hpRate, 0.0f, 1.0f);
-	life_->SetTextureRect(0, 0, hpRate * 290, 68);
+	life_->SetTextureRect(0, 0, hpRate * kGaugeTextureSize.x, kGaugeTextureSize.y);
 	life_->SetSize({ hpRate * kLifeBarSize.x, kLifeBarSize.y });
 
 	float hp = player_->GetHP();
@@ -79,11 +81,11 @@ void UIDrawer::Update() {
 		if (hp >= whiteLife_) {
 			whiteLife_ = hp;
 		} else {
-			whiteLife_ -= whiteGaugeSpeed_;
+			whiteLife_ -= kWhiteGaugeSpeed;
 		}
 
 		float preHPRate = std::clamp(whiteLife_ / player_->GetMaxHP(), 0.0f, 1.0f);
-		damage_->SetTextureRect(0, 0, preHPRate * 290, 68);
+		damage_->SetTextureRect(0, 0, preHPRate * kGaugeTextureSize.x, kGaugeTextureSize.y);
 		damage_->SetSize({ preHPRate * kLifeBarSize.x, kLifeBarSize.y });
 	}
 
@@ -102,9 +104,9 @@ void UIDrawer::Update() {
 		if (rate <= kLowHpRate && hpNow > 0.0f) {
 			// 少ないほど濃く速く脈打つ
 			float danger = 1.0f - rate / kLowHpRate;
-			vignetteTime_ += dt * (4.0f + 4.0f * danger);
-			float pulse = 0.5f + 0.5f * std::sin(vignetteTime_);
-			lowHp = (0.35f + 0.35f * danger) * (0.6f + 0.4f * pulse);
+			vignetteTime_ += dt * (kPulseSpeedBase + kPulseSpeedDanger * danger);
+			float pulse = 0.5f + 0.5f * std::sin(vignetteTime_); // 0~1
+			lowHp = (kPulseAlphaBase + kPulseAlphaDanger * danger) * (kPulseMinRate + (1.0f - kPulseMinRate) * pulse);
 		}
 		vignetteAlpha_ = (std::max)(lowHp, hitFlash_ * kHitFlashAlpha);
 	}
@@ -131,7 +133,7 @@ void UIDrawer::Draw() {
 	DamagePopupUI::Draw();
 
 	// 画面の縁の赤
-	if (vignetteAlpha_ > 0.001f) {
+	if (vignetteAlpha_ > kVignetteMinAlpha) {
 		lowHpVignette_->SetSize(ctx.GetRenderWindowSize());
 		lowHpVignette_->SetColor({ 1.0f, 1.0f, 1.0f, vignetteAlpha_ });
 		render.DrawSprite(lowHpVignette_.get());
@@ -142,11 +144,8 @@ void UIDrawer::Draw() {
 	// 操作
 	render.DrawSprite(dodge_.get());
 	if (input.gamepad.IsConnected()) {
-		if (input.gamepad.GetLTrigger() >= kTriggerThreshold) {
-			dodgeControlPad_->SetTextureRect(64 * 1, 64 * 2, 64, 64);
-		} else {
-			dodgeControlPad_->SetTextureRect(64 * 2, 64 * 2, 64, 64);
-		}
+		const bool pressed = input.gamepad.GetLTrigger() >= kTriggerThreshold;
+		ControlIcons::SetCell(dodgeControlPad_.get(), pressed ? ControlIcons::kPadLTPressed : ControlIcons::kPadLT);
 		render.DrawSprite(dodgeControlPad_.get());
 	} else {
 		render.DrawSprite(dodgeControlKey_.get());
@@ -162,11 +161,11 @@ void UIDrawer::Draw() {
 	{
 		TextStyle labelStyle;
 		labelStyle.size = kLifeLabelSize;
-		labelStyle.color = { 0.85f,0.85f,0.85f,1 };
-		labelStyle.outlineWidth = 3.0f;
+		labelStyle.color = UIStyle::kLabelColor;
+		labelStyle.outlineWidth = UIStyle::kTextOutlineWidth;
 		TextStyle valueStyle = labelStyle;
 		valueStyle.size = kLifeValueSize;
-		valueStyle.color = { 1,1,1,1 };
+		valueStyle.color = UIStyle::kValueColor;
 
 		std::string label = "HP";
 		std::string value = std::format("{} / {}",
@@ -176,7 +175,7 @@ void UIDrawer::Draw() {
 		// 下をそろえる
 		float bottom = kLifeTextPos.y + valueSize.y;
 		render.DrawString(label, { kLifeTextPos.x, bottom - labelSize.y }, labelStyle);
-		render.DrawString(value, { kLifeTextPos.x + labelSize.x + 8.0f, kLifeTextPos.y }, valueStyle);
+		render.DrawString(value, { kLifeTextPos.x + labelSize.x + UIStyle::kLabelValueGap, kLifeTextPos.y }, valueStyle);
 	}
 
 #pragma endregion
@@ -197,11 +196,11 @@ void UIDrawer::DrawRoomCount() {
 
 	TextStyle labelStyle;
 	labelStyle.size = kRoomLabelSize;
-	labelStyle.color = { 0.85f,0.85f,0.85f,1 };
-	labelStyle.outlineWidth = 3.0f;
+	labelStyle.color = UIStyle::kLabelColor;
+	labelStyle.outlineWidth = UIStyle::kTextOutlineWidth;
 	TextStyle valueStyle = labelStyle;
 	valueStyle.size = kRoomCountSize;
-	valueStyle.color = { 1,1,1,1 };
+	valueStyle.color = UIStyle::kValueColor;
 
 	// 「部屋 現在/最終」(スタートの部屋は0。最後の部屋はボス)
 	const int maxDepth = floorManager_->GetMaxDepth();
@@ -216,7 +215,7 @@ void UIDrawer::DrawRoomCount() {
 	const float top = kScreenMargin * 0.5f;
 	const float bottom = top + valueSize.y;
 	render.DrawString(value, { right - valueSize.x, top }, valueStyle);
-	render.DrawString(label, { right - valueSize.x - 8.0f - labelSize.x, bottom - labelSize.y }, labelStyle);
+	render.DrawString(label, { right - valueSize.x - UIStyle::kLabelValueGap - labelSize.x, bottom - labelSize.y }, labelStyle);
 }
 
 void UIDrawer::DrawWeaponName() {
@@ -227,7 +226,7 @@ void UIDrawer::DrawWeaponName() {
 	TextStyle style;
 	style.size = kWeaponNameSize;
 	style.color = UIIcons::RarityColor(weapon->GetData().rarity);
-	style.outlineWidth = 3.0f;
+	style.outlineWidth = UIStyle::kTextOutlineWidth;
 
 	const std::string& name = weapon->GetData().GetDisplayName();
 	Vector2 size = render.MeasureString(name, style);

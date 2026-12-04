@@ -696,6 +696,7 @@
     <ClInclude Include="Engine\Graphics\Text\GlyphCache.h" />
     <ClInclude Include="Engine\Graphics\Text\TextRenderer.h" />
     <ClInclude Include="Application\UI\DamagePopup\DamagePopupUI.h" />
+    <ClInclude Include="Engine\App\WindowConfig.h" />
   </ItemGroup>
   <ItemGroup>
     <Text Include="Externals\imgui\LICENSE.txt">

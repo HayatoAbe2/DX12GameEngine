@@ -128,7 +128,7 @@ void WeaponSummaryUI::Draw() {
 	// 出入り(EaseOutCubic)
 	float t = 1.0f - std::pow(1.0f - slide_, 3.0f);
 	float shownY = kScreenHeight - kFrameSize.y - kBottomMargin;
-	float hiddenY = kScreenHeight + 8.0f;
+	float hiddenY = kScreenHeight + kHiddenOffset;
 	Vector2 origin = {
 		(kScreenWidth - kFrameSize.x) * 0.5f,
 		hiddenY + (shownY - hiddenY) * t

@@ -1,5 +1,6 @@
 #pragma once
 #include "GameCommon.h"
+#include "Rarity.h"
 
 class Player;
 
@@ -43,8 +44,18 @@ private:
 	std::unique_ptr<Sprite> shootUIPad = nullptr;
 	std::unique_ptr<Sprite> swapUIKey = nullptr;
 	std::unique_ptr<Sprite> swapUIPad = nullptr;
-	SpriteData shootUIData_ = { {1030, 620}, { 64,64 } };
-	SpriteData swapUIData_ = { {1110, 425}, { 50,50 } };
+	static constexpr SpriteData kShootUIData = { {1030, 620}, { 64,64 } };
+	static constexpr SpriteData kSwapUIData = { {1110, 425}, { 50,50 } };
+
+	// 武器アイコン(弾数の表示も同じ位置・大きさ)
+	static constexpr SpriteData kMainWeaponUIData = { {1100, 530}, { 150,150 } };	// 持っている武器
+	static constexpr SpriteData kSubWeaponUIData = { {1165, 433}, { 85,85 } };	// もう1つの武器
+	static constexpr Vector4 kAmmoColor = { 1,1,1,0.5f };	// 撃った分を覆う色
+
+	// レア度ごとの武器アイコンの色
+	static Vector4 RarityIconColor(Rarity rarity);
+	// 武器のモデル名からアイコンを選ぶ(main: 持っている武器用 / sub: もう1つの武器用)。見つからなければ current のまま
+	Sprite* SelectIcon(const std::string& modelName, bool isMain, Sprite* current) const;
 
 };
 

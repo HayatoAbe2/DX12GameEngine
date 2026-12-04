@@ -11,6 +11,15 @@
 #include "Objects/Item/World/WorldMoney/WorldMoney.h"
 #include "Objects/Item/Passive/PassiveItems.h"
 #include "Effect/EffectManager.h"
+#include "Engine/App/WindowConfig.h"
+#include "UI/Icons/ControlIcons.h"
+
+namespace {
+	// 拾う操作のアイコン(画面中央の少し上)
+	constexpr Vector2 kInteractIconSize = { 64.0f, 64.0f };
+	constexpr float kInteractIconY = 260.0f;	// アイコンの上端の高さ
+	constexpr Vector2 kInteractIconPos = { WindowConfig::kCenter.x - kInteractIconSize.x * 0.5f, kInteractIconY };
+}
 
 void ItemManager::Initialize(WeaponManager* weaponManager, EnemyManager* enemyManager, BulletManager* bulletManager) {
 	weaponManager_ = weaponManager;
@@ -21,14 +30,14 @@ void ItemManager::Initialize(WeaponManager* weaponManager, EnemyManager* enemyMa
 	auto& asset = ctx.Asset();
 
 	// 操作
-	controlKey_ = asset.LoadSprite("Resources/Images/Control/KeyboardAndMouse.dds");
-	controlKey_->SetSize({ 64,64 });
-	controlKey_->SetPosition({ 640 - 32,720 - 460 });
-	controlKey_->SetTextureRect(0, 64 * 9, 64, 64);
-	controlPad_ = asset.LoadSprite("Resources/Images/Control/XboxController.png");
-	controlPad_->SetSize({ 64,64 });
-	controlPad_->SetPosition({ 640 - 32,720 - 460 });
-	controlPad_->SetTextureRect(64 * 2, 64 * 8, 64, 64);
+	controlKey_ = asset.LoadSprite(ControlIcons::kKeyboardTexture);
+	controlKey_->SetSize(kInteractIconSize);
+	controlKey_->SetPosition(kInteractIconPos);
+	ControlIcons::SetCell(controlKey_.get(), ControlIcons::kKeyFPressed);
+	controlPad_ = asset.LoadSprite(ControlIcons::kPadTexture);
+	controlPad_->SetSize(kInteractIconSize);
+	controlPad_->SetPosition(kInteractIconPos);
+	ControlIcons::SetCell(controlPad_.get(), ControlIcons::kPadA);
 }
 
 void ItemManager::Update(Player* player, RoomState roomState) {
@@ -138,18 +147,12 @@ void ItemManager::Draw() {
 		// 操作表示
 		if (!ctx.Scene().GetCurrentScene()->IsEditMode()) {
 			if (input.gamepad.IsConnected()) {
-				if (input.gamepad.IsPress(XINPUT_GAMEPAD_A)) {
-					controlPad_->SetTextureRect(64 * 3, 64 * 8, 64, 64);
-				} else {
-					controlPad_->SetTextureRect(64 * 2, 64 * 8, 64, 64);
-				}
+				const bool pressed = input.gamepad.IsPress(XINPUT_GAMEPAD_A);
+				ControlIcons::SetCell(controlPad_.get(), pressed ? ControlIcons::kPadAPressed : ControlIcons::kPadA);
 				render.DrawSprite(controlPad_.get());
 			} else {
-				if (input.keyboard.IsPress(DIK_F)) {
-					controlKey_->SetTextureRect(64 * 0, 64 * 9, 64, 64);
-				} else {
-					controlKey_->SetTextureRect(64 * 1, 64 * 9, 64, 64);
-				}
+				const bool pressed = input.keyboard.IsPress(DIK_F);
+				ControlIcons::SetCell(controlKey_.get(), pressed ? ControlIcons::kKeyFPressed : ControlIcons::kKeyF);
 				render.DrawSprite(controlKey_.get());
 			}
 		}

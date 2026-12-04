@@ -2,9 +2,10 @@
 #include "Objects/Character/Player/Player.h"
 #include "Objects/Item/Passive/Passive.h"
 #include "Controller.h"
+#include "UI/Icons/ControlIcons.h"
 
 PassiveUI::PassiveUI(Player* player) : player_(player) {
-	dpadIcon_ = GameContext::GetInstance().Asset().LoadSprite("Resources/Images/Control/XboxController.png");
+	dpadIcon_ = GameContext::GetInstance().Asset().LoadSprite(ControlIcons::kPadTexture);
 	dpadIcon_->SetPivot({ 0.5f,0.5f });
 	dpadIcon_->SetSize(kDpadIconSize);
 }
@@ -42,11 +43,11 @@ void PassiveUI::Draw() {
 
 		// 十字キー左右のアイコン(押している方向を赤くする)
 		if (input.gamepad.IsPress(XINPUT_GAMEPAD_DPAD_LEFT)) {
-			dpadIcon_->SetTextureRect(64 * 0, 64 * 5, 64, 64);
+			ControlIcons::SetCell(dpadIcon_.get(), ControlIcons::kPadDpadLeft);
 		} else if (input.gamepad.IsPress(XINPUT_GAMEPAD_DPAD_RIGHT)) {
-			dpadIcon_->SetTextureRect(64 * 3, 64 * 5, 64, 64);
+			ControlIcons::SetCell(dpadIcon_.get(), ControlIcons::kPadDpadRight);
 		} else {
-			dpadIcon_->SetTextureRect(64 * 8, 64 * 6, 64, 64);
+			ControlIcons::SetCell(dpadIcon_.get(), ControlIcons::kPadDpadLeftRight);
 		}
 		dpadIcon_->SetSize(kDpadIconSize);
 		dpadIcon_->SetPosition(equip.back()->GetSprite()->GetPosition() + Vector2{ kDpadIconGap, 0.0f });
