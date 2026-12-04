@@ -187,7 +187,7 @@ void GameScene::Update() {
 			if (!pendingScene_.empty()) {
 				RunLogger::Get().EndRun(RunLogger::EndReason::Quit, MakeLogSnapshot());
 				scene.SceneChange(pendingScene_);
-				return;
+				break;
 			}
 
 			if (isBossExited_ || player_->IsDead()) {
@@ -242,7 +242,7 @@ void GameScene::Update() {
 				if (MenuInput::PauseToggle() && !fade_->IsActive() && fade_->GetPhase() == FadePhase::None && !player_->IsDead()) {
 					isPause_ = true;
 					pauseMenu_->Open();
-					return;
+					break; // returnだと最後のカメラ更新を飛ばすのでbreak
 				}
 
 				if (!fade_->IsActive() && fade_->GetPhase() == FadePhase::None) {
@@ -339,15 +339,14 @@ void GameScene::Update() {
 	case Phase::RESULT:
 		result_->Update(floorManager_.get(), player_.get());
 	}
+
+	debugCamera_->Update();
+	camera_->Update(debugCamera_.get());
 }
 
 void GameScene::Draw() {
 	BaseScene::Draw();
 	fade_->Update();
-
-	// カメラ行列更新
-	camera_->Update(debugCamera_.get());
-	debugCamera_->Update();
 
 	auto& ctx = GameContext::GetInstance();
 	auto& light = ctx.Light();
