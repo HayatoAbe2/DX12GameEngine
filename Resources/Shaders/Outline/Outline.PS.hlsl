@@ -8,7 +8,7 @@ struct Material
 Texture2D<float32_t4> gTexture : register(t0);
 // Depthを読む
 Texture2D<float32_t> gDepthTexture : register(t1);
-// マスク(OutlineMaskパスで描画。r:アウトラインをかける部分が1、g:UIで覆われている部分が1)
+// マスク(r:アウトラインをかける部分が1(OutlineMaskパスで描画)、g:UI・パーティクルなどで覆われている部分が1(それぞれの描画時に記録))
 Texture2D<float32_t4> gMaskTexture : register(t2);
 
 SamplerState gSamplerLinear : register(s0);
@@ -75,7 +75,7 @@ PixelShaderOutput main(VertexShaderOutput input)
 	weight = saturate(weight);
 	// OutlineMaskパスならマスク対象だけかける
 	weight *= mask;
-	// UIの上にはかけない(マスクは1ピクセル広げているので、UIの縁にはみ出さないよう中心で判定)
+	// UI・パーティクルなどの上にはかけない(マスクは1ピクセル広げているので、縁にはみ出さないよう中心で判定)
 	float32_t uiCover = gMaskTexture.Sample(gSamplerPoint, input.texcoord).g;
 	weight *= 1.0f - saturate(uiCover);
 

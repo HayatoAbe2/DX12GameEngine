@@ -18,6 +18,7 @@
 
 #include <wrl.h>
 #include <dxgi1_6.h>
+#include <algorithm>
 #include <d3d12.h>
 #include <dxcapi.h>
 
@@ -81,6 +82,8 @@ public:
 	Vector2 GetSceneWindowSize() { return imGuiManager_->GetSceneWindowSize(); }
 
 	void AddPostEffect(PostEffectType type) { postEffects_.push_back(type); }
+	// このフレームで指定のポストエフェクトをかける予定か
+	bool HasPostEffect(PostEffectType type) const { return std::find(postEffects_.begin(), postEffects_.end(), type) != postEffects_.end(); }
 	void SetDissolveMask(D3D12_GPU_DESCRIPTOR_HANDLE handle) {dissolveMaskHandle_ = handle;}
 	void SetCamera(Camera* camera) { camera_ = camera; }
 

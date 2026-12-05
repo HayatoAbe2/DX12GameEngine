@@ -51,6 +51,23 @@ void Renderer::Initialize(DirectXContext* dxContext) {
 		.vs = L"Resources/Shaders/Object3d.VS.hlsl",
 		.ps = L"Resources/Shaders/SpriteMaskErase.PS.hlsl",
 		.base = MainPSOType::Sprite });
+	// パーティクル・図形・エフェクト用モデルの下のマスクを消すシェーダー(それぞれと同じ設定で、ピクセルシェーダーだけ差し替え)
+	particleMaskEraseShader_ = shaderLibrary->Register("ParticleMaskErase", {
+		.vs = L"Resources/Shaders/Particle.VS.hlsl",
+		.ps = L"Resources/Shaders/ParticleMaskErase.PS.hlsl",
+		.base = MainPSOType::Particle });
+	gpuParticleMaskEraseShader_ = shaderLibrary->Register("GPUParticleMaskErase", {
+		.vs = L"Resources/Shaders/Particle/Particle.VS.hlsl",
+		.ps = L"Resources/Shaders/ParticleMaskErase.PS.hlsl",
+		.base = MainPSOType::GPUParticle });
+	primitiveMaskEraseShader_ = shaderLibrary->Register("PrimitiveMaskErase", {
+		.vs = L"Resources/Shaders/Object3d.VS.hlsl",
+		.ps = L"Resources/Shaders/SpriteMaskErase.PS.hlsl",
+		.base = MainPSOType::Primitive });
+	modelMaskEraseShader_ = shaderLibrary->Register("ModelMaskErase", {
+		.vs = L"Resources/Shaders/Object3d.VS.hlsl",
+		.ps = L"Resources/Shaders/SpriteMaskErase.PS.hlsl",
+		.base = MainPSOType::Standard });
 
 	// 文字列描画(スプライトと同じPSO設定で、ピクセルシェーダーだけ文字用)
 	textShader_ = shaderLibrary->Register("Text", {
@@ -117,10 +134,13 @@ void Renderer::DrawModel(Model* model, LightManager* lightManager, BlendMode ble
 	auto cmdList = dxContext_->GetCommandListManager()->GetCommandList();
 	auto pso = dxContext_->GetPipelineStateManager()->GetPSO(MainPSOType::Standard, blendMode);
 	auto rootSig = dxContext_->GetRootSignatureManager()->GetRootSignature(RootSignatures::Standard).Get();
+	// エフェクト(加算など)のモデルは、下にアウトラインが出ないようにマスクに印を付ける
+	const bool markCover = IsScenePass() && blendMode != BlendMode::None && blendMode != BlendMode::Normal && ShouldMarkOutlineCover();
 	if (dxContext_->GetCurrentPass() == RenderPass::OutlineMask) {
-		// OutlineMaskパスでは、マスク用のシェーダーでブレンドなしで描画
+		// OutlineMaskパスでは、マスク用のシェーダーで描画
+		// 加算にして r(アウトラインをかける)だけを足し、先に描いたパーティクルなどの印(g)は残す
 		shader = outlineMaskShader_;
-		blendMode = BlendMode::None;
+		blendMode = BlendMode::Add;
 	}
 	if (shader.IsValid()) {
 		// 指定されたシェーダーに差し替え
@@ -151,6 +171,18 @@ void Renderer::DrawModel(Model* model, LightManager* lightManager, BlendMode ble
 	cmdList->SetGraphicsRootConstantBufferView(5, lightManager->GetLightResource()->GetGPUVirtualAddress());
 
 	DrawNode(model, cmdList, model->GetRootNode(), MakeIdentity4x4());
+
+	if (markCover) {
+		// ルートシグネチャはそのまま。マスクへの描画先とPSOだけ差し替えて同じモデルを描画
+		dxContext_->BeginPass(RenderPass::OutlineMask);
+		cmdList->SetPipelineState(dxContext_->GetShaderLibrary()->GetPSO(modelMaskEraseShader_, CoverBlendMode(blendMode)));
+		DrawNode(model, cmdList, model->GetRootNode(), MakeIdentity4x4());
+		dxContext_->BeginPass(RenderPass::Scene);
+	}
+}
+
+bool Renderer::ShouldMarkOutlineCover() const {
+	return dxContext_->IsOutlineMaskUsed() || dxContext_->HasPostEffect(PostEffectType::Outline);
 }
 
 void Renderer::DrawModelInstance(InstancedModel* model, LightManager* lightManager, BlendMode blendMode, ShaderHandle shader) {
@@ -162,9 +194,9 @@ void Renderer::DrawModelInstance(InstancedModel* model, LightManager* lightManag
 	auto pso = dxContext_->GetPipelineStateManager()->GetPSO(MainPSOType::Instancing, blendMode);
 	auto rootSig = dxContext_->GetRootSignatureManager()->GetRootSignature(RootSignatures::Instancing).Get();
 	if (dxContext_->GetCurrentPass() == RenderPass::OutlineMask) {
-		// OutlineMaskパスでは、マスク用のシェーダーでブレンドなしで描画
+		// OutlineMaskパスでは、マスク用のシェーダーで描画(DrawModelと同じく加算で、先に付けた印を残す)
 		shader = outlineMaskInstanceShader_;
-		blendMode = BlendMode::None;
+		blendMode = BlendMode::Add;
 	}
 	if (shader.IsValid()) {
 		// 指定されたシェーダーに差し替え
@@ -230,6 +262,15 @@ void Renderer::DrawParticles(ParticleSystem* particleSys, BlendMode blendMode) {
 	cmdList->SetGraphicsRootDescriptorTable(3, particleSys->GetParticleSRVHandle());
 	// ドローコール
 	cmdList->DrawIndexedInstanced(indexCountPerInstance, particleSys->GetNumInstance(), 0, 0, 0);
+
+	// パーティクルの上にアウトラインが出ないよう、マスクに覆われている印を付ける
+	if (ShouldMarkOutlineCover()) {
+		// ルートシグネチャ、CBV、頂点バッファ、SRVはそのまま。マスクへの描画先とPSOだけ差し替えて同じパーティクルを描画
+		dxContext_->BeginPass(RenderPass::OutlineMask);
+		cmdList->SetPipelineState(dxContext_->GetShaderLibrary()->GetPSO(particleMaskEraseShader_, CoverBlendMode(blendMode)));
+		cmdList->DrawIndexedInstanced(indexCountPerInstance, particleSys->GetNumInstance(), 0, 0, 0);
+		dxContext_->BeginPass(RenderPass::Scene);
+	}
 }
 
 void Renderer::DrawGPUParticle(ParticleSystem* particleSys, BlendMode blendMode) {
@@ -267,6 +308,14 @@ void Renderer::DrawGPUParticle(ParticleSystem* particleSys, BlendMode blendMode)
 	cmdList->SetGraphicsRootConstantBufferView(2, material->GetCBV()->GetGPUVirtualAddress());
 	cmdList->SetGraphicsRootDescriptorTable(3, material->GetTextureSRVHandle());
 	cmdList->DrawIndexedInstanced(indexCountPerInstance, particleSys->GetNumInstance(), 0, 0, 0);
+
+	// パーティクルの上にアウトラインが出ないよう、マスクに覆われている印を付ける
+	if (ShouldMarkOutlineCover()) {
+		dxContext_->BeginPass(RenderPass::OutlineMask);
+		cmdList->SetPipelineState(dxContext_->GetShaderLibrary()->GetPSO(gpuParticleMaskEraseShader_, CoverBlendMode(blendMode)));
+		cmdList->DrawIndexedInstanced(indexCountPerInstance, particleSys->GetNumInstance(), 0, 0, 0);
+		dxContext_->BeginPass(RenderPass::Scene);
+	}
 }
 
 void Renderer::DrawPrimitive(Primitive* primitive, BlendMode blendMode) {
@@ -321,6 +370,14 @@ void Renderer::DrawPrimitive(Primitive* primitive, BlendMode blendMode) {
 
 	// ドローコール
 	cmdList->DrawIndexedInstanced(indexCount, 1, 0, 0, 0);
+
+	// 図形(エフェクトのリングなど)の上にアウトラインが出ないよう、マスクに覆われている印を付ける
+	if (ShouldMarkOutlineCover()) {
+		dxContext_->BeginPass(RenderPass::OutlineMask);
+		cmdList->SetPipelineState(dxContext_->GetShaderLibrary()->GetPSO(primitiveMaskEraseShader_, CoverBlendMode(blendMode)));
+		cmdList->DrawIndexedInstanced(indexCount, 1, 0, 0, 0);
+		dxContext_->BeginPass(RenderPass::Scene);
+	}
 };
 
 void Renderer::DrawSprite(Sprite* sprite, BlendMode blendMode) {
@@ -350,11 +407,12 @@ void Renderer::DrawSprite(Sprite* sprite, BlendMode blendMode) {
 	// ドローコール
 	cmdList->DrawIndexedInstanced(6, 1, 0, 0, 0);
 
-	// OutlineMaskパスの後に描画するスプライトは、下のマスクを消してアウトラインが出ないようにする
-	if (dxContext_->IsOutlineMaskUsed() && (blendMode == BlendMode::None || blendMode == BlendMode::Normal)) {
+	// スプライトの下のマスクを消して(覆われている印を付けて)アウトラインが出ないようにする
+	// OutlineMaskパスより前に描くもの(ワールド上のアイテムのアイコン・説明など)も、マスクパスで印が残るので対象にする
+	if (ShouldMarkOutlineCover()) {
 		// ルートシグネチャ、CBV、頂点バッファ、SRVはそのまま。マスクへの描画先とPSOだけ差し替えて同じスプライトを描画
 		dxContext_->BeginPass(RenderPass::OutlineMask);
-		cmdList->SetPipelineState(dxContext_->GetShaderLibrary()->GetPSO(spriteMaskEraseShader_, blendMode));
+		cmdList->SetPipelineState(dxContext_->GetShaderLibrary()->GetPSO(spriteMaskEraseShader_, CoverBlendMode(blendMode)));
 		cmdList->DrawIndexedInstanced(6, 1, 0, 0, 0);
 		dxContext_->BeginPass(RenderPass::Scene);
 	}
@@ -389,8 +447,8 @@ void Renderer::DrawString(const std::string& utf8, const Vector2& pos, const Tex
 	cmdList->SetGraphicsRootDescriptorTable(2, batch.atlasSRV);
 	cmdList->DrawIndexedInstanced(batch.indexCount, 1, 0, batch.baseVertex, 0);
 
-	// OutlineMaskパスの後に描画する文字は、スプライトと同様に下のマスクを消してアウトラインが出ないようにする
-	if (dxContext_->IsOutlineMaskUsed()) {
+	// 文字も、スプライトと同様に下のマスクを消してアウトラインが出ないようにする
+	if (ShouldMarkOutlineCover()) {
 		dxContext_->BeginPass(RenderPass::OutlineMask);
 		cmdList->SetPipelineState(shaderLibrary->GetPSO(textMaskEraseShader_, BlendMode::Normal));
 		cmdList->DrawIndexedInstanced(batch.indexCount, 1, 0, batch.baseVertex, 0);

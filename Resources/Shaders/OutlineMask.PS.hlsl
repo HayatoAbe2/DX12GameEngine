@@ -20,7 +20,8 @@ struct PixelShaderOutput {
     float32_t4 color : SV_TARGET0;
 };
 
-// アウトライン用マスク(r=1の部分がアウトライン適用。g はUIで覆われた印なので0にする)
+// アウトライン用マスク(r=1の部分がアウトライン適用)
+// 加算で描くので g(先に描いたパーティクルやUIで覆われた印)はそのまま残る
 // 通常描画(Object3d.PS.hlsl / Instance.PS.hlsl)で見えない部分はdiscardして、マスクにも深度にも書かない
 PixelShaderOutput main(VertexShaderOutput input) {
     PixelShaderOutput output;

@@ -235,6 +235,9 @@ void PipelineStateManager::CreateParticlePSO() {
 	baseDesc.SampleDesc.Count = 1;
 	baseDesc.SampleMask = D3D12_DEFAULT_SAMPLE_MASK;
 
+	// CreateVariantで流用するため保存
+	mainBaseDesc_[int(MainPSOType::Particle)] = baseDesc;
+
 	auto& pso = mainPSO_[int(MainPSOType::Particle)];
 	CreatePSO(baseDesc, CreateNoneBlendDesc(), &pso[static_cast<int>(BlendMode::None)]);			// ブレンドなし
 	CreatePSO(baseDesc, CreateAlphaBlendDesc(), &pso[static_cast<int>(BlendMode::Normal)]);		// αブレンド
@@ -268,6 +271,9 @@ void PipelineStateManager::CreateGPUParticlePSO() {
 	baseDesc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
 	baseDesc.SampleDesc.Count = 1;
 	baseDesc.SampleMask = D3D12_DEFAULT_SAMPLE_MASK;
+
+	// CreateVariantで流用するため保存
+	mainBaseDesc_[int(MainPSOType::GPUParticle)] = baseDesc;
 
 	auto& pso = mainPSO_[int(MainPSOType::GPUParticle)];
 	CreatePSO(baseDesc, CreateNoneBlendDesc(), &pso[static_cast<int>(BlendMode::None)]);			// ブレンドなし
@@ -310,6 +316,9 @@ void PipelineStateManager::CreatePrimitivePSO() {
 	baseDesc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
 	baseDesc.SampleDesc.Count = 1;
 	baseDesc.SampleMask = D3D12_DEFAULT_SAMPLE_MASK;
+
+	// CreateVariantで流用するため保存
+	mainBaseDesc_[int(MainPSOType::Primitive)] = baseDesc;
 
 	// --- 各ブレンドモードごとのPSO生成 ---
 	auto& pso = mainPSO_[int(MainPSOType::Primitive)];
@@ -497,7 +506,8 @@ void PipelineStateManager::CreateVariant(
 	std::array<Microsoft::WRL::ComPtr<ID3D12PipelineState>, size_t(BlendMode::Count)>& outPSO) {
 
 
-	assert(base == MainPSOType::Standard || base == MainPSOType::Instancing || base == MainPSOType::Sprite);
+	// Skybox以外(ベース設定を保存しているもの)から作れる
+	assert(base != MainPSOType::Skybox);
 	assert(vsBlob);
 	assert(psBlob);
 

@@ -136,8 +136,19 @@ private:
 	ShaderHandle outlineMaskShader_;			// DrawModel用
 	ShaderHandle outlineMaskInstanceShader_;	// DrawModelInstance用
 
-	// スプライトの下のアウトライン用マスクを消すシェーダー
+	// アウトライン用マスクを消すシェーダー
 	ShaderHandle spriteMaskEraseShader_;
+	ShaderHandle particleMaskEraseShader_;		// DrawParticles用
+	ShaderHandle gpuParticleMaskEraseShader_;	// DrawGPUParticle用
+	ShaderHandle primitiveMaskEraseShader_;		// DrawPrimitive用
+	ShaderHandle modelMaskEraseShader_;			// DrawModel(加算などのエフェクト)用
+
+	// アウトラインの上に描くもの(UI・パーティクルなど)の範囲を、アウトライン用マスクに「覆われている」と記録するか
+	// (アウトラインのマスクを作った後か、このフレームでアウトラインをかける予定のとき)
+	bool ShouldMarkOutlineCover() const;
+
+	// 覆われている印を付けるときのブレンド(ブレンドなしで描いたものは上書き、それ以外は不透明度でブレンド)
+	static BlendMode CoverBlendMode(BlendMode blendMode) { return blendMode == BlendMode::None ? BlendMode::None : BlendMode::Normal; }
 
 	// 文字列描画
 	std::unique_ptr<TextRenderer> textRenderer_;

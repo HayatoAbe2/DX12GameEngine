@@ -355,7 +355,6 @@ void GameScene::Update() {
 }
 
 void GameScene::Draw() {
-	BaseScene::Draw();
 	fade_->Update();
 
 	auto& ctx = GameContext::GetInstance();
@@ -372,6 +371,9 @@ void GameScene::Draw() {
 	if (fade_->GetPhase() != FadePhase::None) {
 		render.AddPostEffect(PostEffectType::RadialBlur);
 	}
+
+	// アウトラインをかけるかを先に登録してから描画
+	BaseScene::Draw();
 	// 霧の基準点をプレイヤーに合わせ、霧を流す
 	EnvironmentSettings& environment = light.GetEnvironment();
 	environment.fogCenter = player_->GetTransform().translate;
