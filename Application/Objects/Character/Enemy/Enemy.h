@@ -33,8 +33,10 @@ public:
 	void OnStunEnd() override;
 	void OnFallEnd() override;
 
-	// 描画
+	// 描画(不透明なモデル: 影・本体)
 	void Draw();
+	// 透明なものの描画(当たり判定の表示)。不透明なものをすべて描いた後に呼ぶ
+	void DrawTransparent();
 	// アウトライン用マスクの描画(OutlineMaskパス中に、Drawの後で呼ぶ)
 	void DrawOutline();
 

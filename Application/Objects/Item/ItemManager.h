@@ -22,7 +22,10 @@ public:
 	// 拾ったときのエフェクトを出す先
 	void SetEffectManager(EffectManager* effectManager) { effectManager_ = effectManager; }
 	void Update(Player* player, RoomState roomState);
+	// 描画(不透明なモデル: アイテム・宝箱)
 	void Draw();
+	// 透明なものの描画(アイコン・値段・説明・操作表示)。不透明なものをすべて描いた後に呼ぶ
+	void DrawTransparent();
 	void DrawOutline();
 
 	// 近くのアイテムにインタラクト

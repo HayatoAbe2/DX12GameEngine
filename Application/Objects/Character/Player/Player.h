@@ -24,8 +24,11 @@ public:
 	void Initialize(ItemManager* itemManager, MapCheck* mapCheck);
 	// 更新
 	void Update(Camera* camera, BulletManager* bulletManager, EnemyManager* enemyManager = nullptr);
-	// 描画
+	// 描画(不透明なモデル: 影・残像・本体・武器)
 	void Draw(Camera* camera);
+	// 透明なものの描画(パーティクル・エフェクト・当たり判定などの表示・スプライト)
+	// 不透明なものをすべて描いた後に呼ぶ
+	void DrawTransparent();
 	// アウトライン用マスクの描画(OutlineMaskパス中)
 	void DrawOutline();
 

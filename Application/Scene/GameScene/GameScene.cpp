@@ -372,22 +372,25 @@ void GameScene::Draw() {
 		render.AddPostEffect(PostEffectType::RadialBlur);
 	}
 
-	// アウトラインをかけるかを先に登録してから描画
-	BaseScene::Draw();
 	// 霧の基準点をプレイヤーに合わせ、霧を流す
 	EnvironmentSettings& environment = light.GetEnvironment();
 	environment.fogCenter = player_->GetTransform().translate;
 	environment.time += ctx.GetDeltatime();
 
-	render.DrawSkybox(skybox_.get()); // パーティクルを後に描画したい(霧が有効なので霧の背景になる)
-
+	//-------------------------------------------------
+	// 1. 不透明なもの(深度を書くモデル)
+	//-------------------------------------------------
+	BaseScene::DrawOpaqueObjects();	// 地形など
 	player_->Draw(camera_.get());
 	enemyManager_->Draw();
-	bulletManager_->Draw(camera_.get());
 	itemManager_->Draw();
-	effectManager_->Draw(camera_.get());
 
-	// アウトライン(隠れた部分に描かないように他の描画後)
+	// 霧の背景。不透明なものの後(描かれていない部分だけに描く)、透明なものの前に描く
+	render.DrawSkybox(skybox_.get());
+
+	//-------------------------------------------------
+	// 2. アウトライン用マスク(不透明なものをすべて描いた後: 隠れた部分には描かない)
+	//-------------------------------------------------
 	if (phase_ != Phase::RESULT) {
 		render.BeginPass(RenderPass::OutlineMask);
 		player_->DrawOutline();
@@ -396,6 +399,22 @@ void GameScene::Draw() {
 		BaseScene::DrawOutline();
 		render.BeginPass(RenderPass::Scene);
 	}
+
+	//-------------------------------------------------
+	// 3. 透明なもの(パーティクル・エフェクト・ワールド上のアイコンなど)
+	//    すべての不透明なものの後に描くので、手前のモデルに隠れる部分には描かれず、
+	//    描いた範囲にはアウトライン用マスクに覆われている印が付く
+	//-------------------------------------------------
+	BaseScene::DrawTransparentObjects();
+	player_->DrawTransparent();
+	enemyManager_->DrawTransparent();
+	bulletManager_->Draw(camera_.get());
+	itemManager_->DrawTransparent();
+	effectManager_->Draw(camera_.get());
+
+	//-------------------------------------------------
+	// 4. 画面に固定のUI
+	//-------------------------------------------------
 
 	// ui(ポーズ中・リザルト中は出さない)
 	if (!enableEditMode_ && phase_ == Phase::GAME && !isPause_ && UISettings::ShowUI()) {

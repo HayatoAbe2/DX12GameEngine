@@ -244,7 +244,9 @@ void Enemy::Draw() {
 		model_->SetTranslate(t);
 	}
 	render.DrawModel(model_.get());
+}
 
+void Enemy::DrawTransparent() {
 	// 当たり判定表示(体当たりしてくる敵だけ)
 	if (status_.traits.contactDamage && appierTimer_.GetState() != TimerState::Running && UISettings::ShowMarkers()) {
 		hitboxDisplay_->Update(radius_, ToXZ(transform_.translate));

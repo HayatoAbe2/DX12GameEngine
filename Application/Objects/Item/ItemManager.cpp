@@ -126,17 +126,23 @@ void ItemManager::Update(Player* player, RoomState roomState) {
 }
 
 void ItemManager::Draw() {
-	auto& ctx = GameContext::GetInstance();
-	auto& input = ctx.Input();
-	auto& render = ctx.Render();
-
 	for (const auto& i : items_) {
 		i->Draw();
 	}
 	for (const auto& c : chests_) {
 		c->Draw();
 	}
-	
+}
+
+void ItemManager::DrawTransparent() {
+	auto& ctx = GameContext::GetInstance();
+	auto& input = ctx.Input();
+	auto& render = ctx.Render();
+
+	for (const auto& i : items_) {
+		i->DrawTransparent();
+	}
+
 	// インタラクト可能状態の表示(UIを消しているときは出さない)
 	if (interactive_ && UISettings::ShowUI()) {
 		// アイテム説明

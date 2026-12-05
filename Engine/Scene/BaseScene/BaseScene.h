@@ -21,7 +21,7 @@ public:
 	virtual void Update() = 0;
 
 	/// <summary>
-	/// 描画処理
+	/// 描画処理(DrawOpaqueObjects → DrawTransparentObjects)
 	/// </summary>
 	virtual void Draw();
 	/// <summary>
@@ -70,6 +70,11 @@ public:
 	bool IsEditMode() { return enableEditMode_; }
 	void SetEditMode(bool editFlag) { enableEditMode_ = editFlag; }
 protected:
+
+	// 登録オブジェクトのうち、モデルを描画(不透明なものとして先に描く)
+	void DrawOpaqueObjects();
+	// 登録オブジェクトのうち、スプライトを描画(不透明なものをすべて描いた後に描く)
+	void DrawTransparentObjects();
 
 	// カメラ
 	std::unique_ptr<Camera> camera_ = nullptr;

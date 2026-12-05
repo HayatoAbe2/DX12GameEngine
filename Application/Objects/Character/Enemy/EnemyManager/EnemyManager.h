@@ -25,7 +25,10 @@ public:
 	void ReloadEnemyData() { LoadEnemyData(); }
 
 	void Update(MapCheck* mapCheck, Player* player, BulletManager* bulletManager, ItemManager* itemManager);
+	// 描画(不透明なモデル)
 	void Draw();
+	// 透明なものの描画。不透明なものをすべて描いた後に呼ぶ
+	void DrawTransparent();
 	// アウトライン用マスクの描画(OutlineMaskパス中に、Drawの後で呼ぶ)
 	void DrawOutline();
 

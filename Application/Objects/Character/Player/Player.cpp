@@ -475,10 +475,6 @@ void Player::Draw(Camera* camera) {
 		}
 	}
 
-	for (auto& p : passives_) {
-		p->Draw();
-	}
-
 	model_->SetTransform(ModelTransform(transform_));
 	render.DrawModel(model_.get());
 
@@ -491,9 +487,23 @@ void Player::Draw(Camera* camera) {
 		render.DrawModel(weapon_->GetShadowModel());
 
 		// 武器描画
-		weapon_->Draw();
 		weapon_->GetModel()->SetTransform(weaponTransform_);
 		render.DrawModel(weapon_->GetModel());
+	}
+}
+
+void Player::DrawTransparent() {
+	auto& ctx = GameContext::GetInstance();
+	auto& render = ctx.Render();
+
+	// 所持パッシブのアイコン
+	for (auto& p : passives_) {
+		p->Draw();
+	}
+
+	if (weapon_) {
+		// 武器のエフェクト(チャージなど)
+		weapon_->Draw();
 
 		// クールダウン表示
 		if (shootCooldownTimer_.IsActive() && UISettings::ShowUI()) {

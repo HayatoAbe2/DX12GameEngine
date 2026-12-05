@@ -82,6 +82,12 @@ void EnemyManager::Draw() {
 	}
 }
 
+void EnemyManager::DrawTransparent() {
+	for (const auto& enemy : activeEnemies_) {
+		enemy->DrawTransparent();
+	}
+}
+
 void EnemyManager::DrawOutline() {
 	for (const auto& enemy : activeEnemies_) {
 		enemy->DrawOutline();

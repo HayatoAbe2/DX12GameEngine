@@ -19,7 +19,9 @@ public:
 	std::unique_ptr<Passive> GetPassiveItem();
 
 	void Update() override;
-	void Draw() override;
+	// アイコン(スプライト)と値段の描画
+	void DrawTransparent() override;
+	// 説明の描画(DrawTransparentでアイコンの位置を決めた後に呼ぶ)
 	void DrawDescription();
 
 	void OnPickup(Player* player) override;

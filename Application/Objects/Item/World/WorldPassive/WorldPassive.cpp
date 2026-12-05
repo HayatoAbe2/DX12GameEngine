@@ -17,7 +17,7 @@ std::unique_ptr<Passive> WorldPassive::GetPassiveItem() {
 void WorldPassive::Update() {
 }
 
-void WorldPassive::Draw() {
+void WorldPassive::DrawTransparent() {
 	Sprite* sprite = passive_->GetSprite();
 	auto& ctx = GameContext::GetInstance();
 	auto& render = ctx.Render();
@@ -37,7 +37,7 @@ void WorldPassive::Draw() {
 	sprite->SetPosition(pos);
 	render.DrawSprite(sprite);
 
-	WorldItem::Draw();
+	WorldItem::DrawTransparent();
 }
 
 void WorldPassive::DrawDescription() {

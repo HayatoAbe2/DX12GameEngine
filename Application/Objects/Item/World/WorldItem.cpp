@@ -68,6 +68,9 @@ void WorldItem::Update() {
 }
 
 void WorldItem::Draw() {
+}
+
+void WorldItem::DrawTransparent() {
 	// 値段(UIを消しているときは出さない)
 	if (isForSale_ && UISettings::ShowUI()) {
 		auto& ctx = GameContext::GetInstance();

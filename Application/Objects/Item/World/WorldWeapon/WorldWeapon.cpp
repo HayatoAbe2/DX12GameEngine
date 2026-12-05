@@ -35,7 +35,6 @@ void WorldWeapon::Update() {
 }
 
 void WorldWeapon::Draw() {
-	WorldItem::Draw();
 	auto& ctx = GameContext::GetInstance();
 	auto& render = ctx.Render();
 

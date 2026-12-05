@@ -12,7 +12,10 @@ public:
 	virtual ~WorldItem();
 
 	virtual void Update();
+	// 描画(不透明なモデル)
 	virtual void Draw();
+	// 透明なものの描画(アイコン・値段などのスプライト)。不透明なものをすべて描いた後に呼ぶ
+	virtual void DrawTransparent();
 
 	// 取得されたとき
 	virtual void OnPickup(Player* player) = 0;
