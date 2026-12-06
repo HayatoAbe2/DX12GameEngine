@@ -33,6 +33,7 @@ struct RewardRate {
 	float money = 0.0f;
 	float weapon = 0.0f;
 	float passive = 0.0f;
+	float heal = 0.0f;		// 回復アイテム(最大HPの kHealRewardRate を回復)
 
 	// 武器のレアリティ
 	float common = 0.0f;
@@ -75,9 +76,12 @@ struct FloorConfig {
 	};
 
 	// 報酬の確率
-	RewardRate combatReward = { 40, 40, 20,  70, 25, 5, 0,  30 };
-	RewardRate eliteReward  = { 20, 40, 40,  10, 50, 30, 10,  70 };
-	RewardRate bossReward   = { 0, 0, 1,  0, 0, 0, 0,  30 }; // ボスはパッシブ固定
+	RewardRate combatReward = { .money = 40, .weapon = 40, .passive = 20, .heal = 10,
+		.common = 70, .rare = 25, .epic = 5, .legendary = 0, .moneyAmount = 30 };
+	RewardRate eliteReward  = { .money = 20, .weapon = 40, .passive = 40, .heal = 10,
+		.common = 10, .rare = 50, .epic = 30, .legendary = 10, .moneyAmount = 70 };
+	RewardRate bossReward   = { .money = 0, .weapon = 0, .passive = 1, .heal = 0,
+		.common = 0, .rare = 0, .epic = 0, .legendary = 0, .moneyAmount = 30 }; // ボスはパッシブ固定
 
 	// 通常の戦闘部屋の難易度(1〜5)。3が敵データそのまま。
 	// 1段階ごとに 攻撃力±10%、HP±25%、出現数±20%、お金±15%

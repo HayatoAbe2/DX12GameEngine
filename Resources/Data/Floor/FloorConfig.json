@@ -37,7 +37,8 @@
             "kind": {
                 "Money": 40.0,
                 "Weapon": 40.0,
-                "Passive": 20.0
+                "Passive": 20.0,
+                "Heal": 10.0
             },
             "rarity": {
                 "Common": 70.0,
@@ -51,7 +52,8 @@
             "kind": {
                 "Money": 20.0,
                 "Weapon": 40.0,
-                "Passive": 40.0
+                "Passive": 40.0,
+                "Heal": 10.0
             },
             "rarity": {
                 "Common": 10.0,
@@ -65,7 +67,8 @@
             "kind": {
                 "Money": 0.0,
                 "Weapon": 0.0,
-                "Passive": 1.0
+                "Passive": 1.0,
+                "Heal": 0.0
             },
             "rarity": {
                 "Common": 0.0,

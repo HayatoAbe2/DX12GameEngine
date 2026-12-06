@@ -254,6 +254,7 @@
     <ClCompile Include="Application\Wallet\Wallet.cpp" />
     <ClCompile Include="Application\UI\Money\MoneyUI.cpp" />
     <ClCompile Include="Application\Objects\Item\World\WorldMoney\WorldMoney.cpp" />
+    <ClCompile Include="Application\Objects\Item\World\WorldHeal\WorldHeal.cpp" />
     <ClCompile Include="Application\Objects\Item\World\WorldPassive\WorldPassive.cpp" />
     <ClCompile Include="Externals\imgui\imgui_stdlib.cpp" />
     <ClCompile Include="Application\Map\FloorManager\FloorGenerator\FloorGenerator.cpp" />
@@ -629,6 +630,7 @@
     <ClInclude Include="Application\Wallet\Wallet.h" />
     <ClInclude Include="Application\UI\Money\MoneyUI.h" />
     <ClInclude Include="Application\Objects\Item\World\WorldMoney\WorldMoney.h" />
+    <ClInclude Include="Application\Objects\Item\World\WorldHeal\WorldHeal.h" />
     <ClInclude Include="Application\Objects\Item\World\WorldPassive\WorldPassive.h" />
     <ClInclude Include="Externals\imgui\imgui_stdlib.h" />
     <ClInclude Include="Application\Map\Room\RoomData.h" />

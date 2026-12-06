@@ -86,14 +86,17 @@ RewardPlan FloorConfig::ChooseReward(RoomType type, float rollKind, float rollRa
 	const RewardRate& rate = RewardOf(type);
 	RewardPlan plan;
 
-	const float kinds[3] = { rate.money, rate.weapon, rate.passive };
-	const int kind = PickIndex(kinds, 3, rollKind);
+	const float kinds[4] = { rate.money, rate.weapon, rate.passive, rate.heal };
+	const int kind = PickIndex(kinds, 4, rollKind);
 	switch (kind) {
 	case 1:
 		plan.type = RewardType::Weapon;
 		break;
 	case 2:
 		plan.type = RewardType::Passive;
+		break;
+	case 3:
+		plan.type = RewardType::Heal;
 		break;
 	default: // お金(全て0のときもここ)
 		plan.type = RewardType::Money;

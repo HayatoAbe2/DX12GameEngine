@@ -2,6 +2,7 @@
 #include "Map/FloorManager/FloorManager.h"
 #include "Map/FloorConfig.h"
 #include "Objects/Character/Player/Player.h"
+#include "Effect/EffectManager.h"
 #include <algorithm>
 #include <cmath>
 #include <format>
@@ -60,12 +61,17 @@ std::string NextRoomUI::RewardLabelOf(const RewardPlan& reward) {
 		}
 	case RewardType::Passive:
 		return "パッシブアイテム";
+	case RewardType::Heal:
+		return std::format("回復 {}%", int(std::lround(kHealRewardRate * 100.0f)));
 	default:
 		return "";
 	}
 }
 
 Vector4 NextRoomUI::RewardColorOf(const RewardPlan& reward) {
+	if (reward.type == RewardType::Heal) {
+		return EffectManager::kHealColor;
+	}
 	if (reward.type == RewardType::Weapon) {
 		switch (reward.rarity) {
 		case Rarity::Rare:      return { 0.4f, 0.6f, 1.0f, 1 };
@@ -129,6 +135,7 @@ void NextRoomUI::Update() {
 			case RewardType::Money:   rewardIconName = "coin";   break;
 			case RewardType::Weapon:  rewardIconName = "weapon"; break;
 			case RewardType::Passive: rewardIconName = "item";   break;
+			case RewardType::Heal:    rewardIconName = "heart";  break;
 			default: break;
 			}
 			SetIcon(m.rewardIcon, m.rewardIconName, rewardIconName);

@@ -9,6 +9,7 @@
 #include "Objects/Item/World/WorldWeapon/WorldWeapon.h"
 #include "Objects/Item/World/WorldPassive/WorldPassive.h"
 #include "Objects/Item/World/WorldMoney/WorldMoney.h"
+#include "Objects/Item/World/WorldHeal/WorldHeal.h"
 #include "Objects/Item/Passive/PassiveItems.h"
 #include "Effect/EffectManager.h"
 #include "Engine/App/WindowConfig.h"
@@ -53,7 +54,12 @@ void ItemManager::Update(Player* player, RoomState roomState) {
 			[this](const std::unique_ptr<WorldItem>& item) {
 				if (!item->IsDead()) { return false; }
 				if (effectManager_) {
-					Vector4 color = dynamic_cast<WorldMoney*>(item.get()) ? EffectManager::kMoneyColor : Vector4{ 1.0f, 1.0f, 1.0f, 1.0f };
+					Vector4 color = { 1.0f, 1.0f, 1.0f, 1.0f };
+					if (dynamic_cast<WorldMoney*>(item.get())) {
+						color = EffectManager::kMoneyColor;
+					} else if (dynamic_cast<WorldHeal*>(item.get())) {
+						color = EffectManager::kHealColor;
+					}
 					Vector2 pos = item->GetPosition();
 					effectManager_->SpawnPickupEffect({ pos.x, 0.0f, pos.y }, color);
 				}
@@ -188,6 +194,11 @@ void ItemManager::SpawnMoney(Vector3 pos, int amount) {
 	pos.y = 0.5f;
 	std::unique_ptr<WorldMoney> money = std::make_unique<WorldMoney>(pos, amount);
 	items_.push_back(std::move(money));
+}
+
+void ItemManager::SpawnHeal(Vector3 pos) {
+	pos.y = 0.5f;
+	items_.push_back(std::make_unique<WorldHeal>(pos));
 }
 
 void ItemManager::SpawnPassive(Vector3 pos, bool isForSale) {
@@ -364,6 +375,9 @@ void ItemManager::ChestItemDrop(Chest* chest) {
 		break;
 	case RewardType::Passive:
 		SpawnPassive(pos, false);
+		break;
+	case RewardType::Heal:
+		SpawnHeal(pos);
 		break;
 	default:
 	{

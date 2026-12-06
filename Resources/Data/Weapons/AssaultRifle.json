@@ -5,10 +5,10 @@
         "description": "貫通:弾が敵を2体まで貫通する",
         "weight": 0.4,
         "shootCoolTime": 0.15,
-        "maxCharge": 10.0,
-        "chargeTime": 0.5,
+        "maxCharge": 7.5,
+        "chargeTime": 0.7,
         "bullet": {
-            "damage": 2.8,
+            "damage": 2.4,
             "radius": 0.3,
             "speed": 35.0,
             "lifeTime": 60,

@@ -30,7 +30,7 @@ constexpr Entry<RoomType> kRoomTypes[] = {
 
 constexpr Entry<RewardType> kRewardTypes[] = {
 	{ RewardType::None, "None" }, { RewardType::Money, "Money" },
-	{ RewardType::Weapon, "Weapon" }, { RewardType::Passive, "Passive" } };
+	{ RewardType::Weapon, "Weapon" }, { RewardType::Passive, "Passive" }, { RewardType::Heal, "Heal" } };
 
 constexpr Entry<Rarity> kRarities[] = {
 	{ Rarity::None, "None" }, { Rarity::Common, "Common" }, { Rarity::Rare, "Rare" },

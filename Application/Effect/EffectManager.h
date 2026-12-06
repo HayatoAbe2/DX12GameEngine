@@ -39,6 +39,7 @@ public:
 	static constexpr Vector4 kExplodeColor = { 1.0f, 0.55f, 0.15f, 1.0f };	// 爆発(橙)
 	static constexpr Vector4 kBarrierColor = { 0.3f, 0.5f, 1.0f, 1.0f };	// バリア(青)
 	static constexpr Vector4 kMoneyColor = { 1.0f, 0.85f, 0.3f, 1.0f };		// お金(金)
+	static constexpr Vector4 kHealColor = { 1.0f, 0.4f, 0.55f, 1.0f };		// 回復アイテム(桃)
 private:
 	// 爆発の火花と衝撃の輪
 	// scale: 基準(半径 kExplodeBaseRadius)に対する大きさ

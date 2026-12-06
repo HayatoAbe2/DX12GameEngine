@@ -34,6 +34,8 @@ public:
 	// 新しく出現させる
 	void SpawnWeapon(Vector3 pos,int index,Rarity rarity, bool isForSale);
 	void SpawnMoney(Vector3 pos,int amount);
+	// 回復アイテム(部屋の報酬だけで使う)
+	void SpawnHeal(Vector3 pos);
 	void SpawnPassive(Vector3 pos, bool isForSale);
 
 	// 持っていたものを落とす

@@ -41,6 +41,7 @@ void ReadReward(const json& j, RewardRate& r) {
 		r.money = Get(*kind, "Money", r.money);
 		r.weapon = Get(*kind, "Weapon", r.weapon);
 		r.passive = Get(*kind, "Passive", r.passive);
+		r.heal = Get(*kind, "Heal", r.heal);
 	}
 	const auto rarity = j.find("rarity");
 	if (rarity != j.end() && rarity->is_object()) {
@@ -54,7 +55,7 @@ void ReadReward(const json& j, RewardRate& r) {
 
 ojson WriteReward(const RewardRate& r) {
 	ojson j = ojson::object();
-	j["kind"] = { { "Money", F(r.money) }, { "Weapon", F(r.weapon) }, { "Passive", F(r.passive) } };
+	j["kind"] = { { "Money", F(r.money) }, { "Weapon", F(r.weapon) }, { "Passive", F(r.passive) }, { "Heal", F(r.heal) } };
 	j["rarity"] = { { "Common", F(r.common) }, { "Rare", F(r.rare) }, { "Epic", F(r.epic) }, { "Legendary", F(r.legendary) } };
 	j["moneyAmount"] = r.moneyAmount;
 	return j;
@@ -219,11 +220,11 @@ std::vector<DataIssue> Validate(const FloorConfig& c) {
 		const RewardRate& r = c.RewardOf(type);
 		const std::string name = std::string(RoomTypeLabel(type)) + "の報酬";
 
-		if (r.money < 0.0f || r.weapon < 0.0f || r.passive < 0.0f ||
+		if (r.money < 0.0f || r.weapon < 0.0f || r.passive < 0.0f || r.heal < 0.0f ||
 			r.common < 0.0f || r.rare < 0.0f || r.epic < 0.0f || r.legendary < 0.0f) {
 			error(name + ": 重みは0以上にしてください");
 		}
-		if (r.money + r.weapon + r.passive <= 0.0f) {
+		if (r.money + r.weapon + r.passive + r.heal <= 0.0f) {
 			error(name + ": 報酬の種類の重みが全て0です");
 		}
 		if (r.weapon > 0.0f && r.common + r.rare + r.epic + r.legendary <= 0.0f) {

@@ -2,8 +2,11 @@
 #include "GameCommon.h"
 #include "Rarity.h"
 
-// 報酬
-enum class RewardType { None, Money, Weapon, Passive };
+// 報酬(Heal は部屋の報酬だけ。敵からは落ちない)
+enum class RewardType { None, Money, Weapon, Passive, Heal };
+
+// 回復アイテム: 最大HPの何割を回復するか
+constexpr float kHealRewardRate = 0.2f;
 
 struct RewardPlan {
 	RewardType type = RewardType::None;

@@ -323,6 +323,7 @@ if exist "$(WindowsSdkDir)bin\$(WindowsSdkVersion)\x64\dxil.dll" copy "$(Windows
     <ClCompile Include="Application\Objects\Item\World\WorldWeapon\WorldWeapon.cpp" />
     <ClCompile Include="Application\Wallet\Wallet.cpp" />
     <ClCompile Include="Application\Objects\Item\World\WorldMoney\WorldMoney.cpp" />
+    <ClCompile Include="Application\Objects\Item\World\WorldHeal\WorldHeal.cpp" />
     <ClCompile Include="Application\Objects\Item\World\WorldPassive\WorldPassive.cpp" />
     <ClCompile Include="Application\Result\Result.cpp" />
     <ClCompile Include="Editor\SpawnRateEditor\SpawnRateEditor.cpp" />
@@ -694,6 +695,7 @@ if exist "$(WindowsSdkDir)bin\$(WindowsSdkVersion)\x64\dxil.dll" copy "$(Windows
     <ClInclude Include="Application\Wallet\Wallet.h" />
     <ClInclude Include="Application\UI\Money\MoneyUI.h" />
     <ClInclude Include="Application\Objects\Item\World\WorldMoney\WorldMoney.h" />
+    <ClInclude Include="Application\Objects\Item\World\WorldHeal\WorldHeal.h" />
     <ClInclude Include="Application\Objects\Item\World\WorldPassive\WorldPassive.h" />
     <ClInclude Include="Application\Map\FloorManager\FloorGenerator\FloorGenerator.h" />
     <ClInclude Include="Application\Map\FloorManager\FloorManager.h" />

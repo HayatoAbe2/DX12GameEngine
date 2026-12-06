@@ -399,10 +399,11 @@ void FloorEditor::DrawReward(const char* title, RoomType type) {
 	RewardRate& r = config_.RewardOf(type);
 
 	ImGui::TextDisabled("報酬の種類");
-	const float kindTotal = (std::max)(r.money, 0.0f) + (std::max)(r.weapon, 0.0f) + (std::max)(r.passive, 0.0f);
+	const float kindTotal = (std::max)(r.money, 0.0f) + (std::max)(r.weapon, 0.0f) + (std::max)(r.passive, 0.0f) + (std::max)(r.heal, 0.0f);
 	WeightRow("お金", r.money, kindTotal);
 	WeightRow("武器", r.weapon, kindTotal);
 	WeightRow("パッシブ", r.passive, kindTotal);
+	WeightRow("回復", r.heal, kindTotal);
 
 	ImGui::TextDisabled("武器のレアリティ");
 	ImGui::BeginDisabled(r.weapon <= 0.0f);
