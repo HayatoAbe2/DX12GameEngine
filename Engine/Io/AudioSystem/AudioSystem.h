@@ -5,6 +5,10 @@
 #include <unordered_map>
 #include <vector>
 class AudioSystem {
+public:
+	// 再生速度の上限(XAudio2 の最大周波数比。これより速くは再生できない)
+	static constexpr float kMaxSpeed = 4.0f;
+private:
 	// 音声データ
 	struct SoundData {
 		// 波形フォーマット
@@ -43,7 +47,13 @@ public:
 	/// 再生
 	/// </summary>
 	/// <param name="filename">ファイルパス</param>
-	void SoundPlay(const wchar_t* filename,bool isLoop = false,float volume = 1.0f);
+	/// <param name="speed">再生速度(2.0で2倍速。音の高さも同じ割合で変わる)</param>
+	void SoundPlay(const wchar_t* filename,bool isLoop = false,float volume = 1.0f, float speed = 1.0f);
+
+	/// <summary>
+	/// 再生中の音の音量を変える(この音を再生中のものすべて。BGMのフェードなど)
+	/// </summary>
+	void SetVolume(const wchar_t* filename, float volume);
 
 	/// <summary>
 	/// 指定した音を止める(BGMなど、ループ再生を止めたいとき)

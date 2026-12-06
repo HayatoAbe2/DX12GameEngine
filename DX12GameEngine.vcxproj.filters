@@ -282,6 +282,7 @@
     <ClCompile Include="Application\Effect\Death\DeathEffect.cpp" />
     <ClCompile Include="Application\UI\PauseMenu\PauseMenu.cpp" />
     <ClCompile Include="Application\Effect\HitStop\HitStop.cpp" />
+    <ClCompile Include="Application\Sound\BgmPlayer.cpp" />
     <ClCompile Include="Application\Effect\ParticleBurst\ParticleBurst.cpp" />
     <ClCompile Include="Application\Effect\Appear\AppearEffect.cpp" />
     <ClCompile Include="Application\Effect\TargetMarker\TargetMarker.cpp" />
@@ -668,6 +669,7 @@
     <ClInclude Include="Application\Effect\CameraShake\CameraShake.h" />
     <ClInclude Include="Application\RunStats\RunStats.h" />
     <ClInclude Include="Application\Effect\HitStop\HitStop.h" />
+    <ClInclude Include="Application\Sound\BgmPlayer.h" />
     <ClInclude Include="Application\Effect\ParticleBurst\ParticleBurst.h" />
     <ClInclude Include="Application\Effect\Appear\AppearEffect.h" />
     <ClInclude Include="Application\Effect\TargetMarker\TargetMarker.h" />

@@ -4,11 +4,11 @@
         "modelName": "Pistol.obj",
         "description": "加速弾:撃った弾がだんだん速くなる",
         "weight": 0.3,
-        "shootCoolTime": 0.4,
+        "shootCoolTime": 0.25,
         "maxCharge": 12.0,
         "chargeTime": 0.25,
         "bullet": {
-            "damage": 7.0,
+            "damage": 5.0,
             "radius": 0.4,
             "speed": 2.0,
             "lifeTime": 90,

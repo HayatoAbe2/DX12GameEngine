@@ -2,13 +2,13 @@
     "Wavegun": {
         "displayName": "ウェーブガン",
         "modelName": "Wavegun.obj",
-        "description": "蛇行弾:弾が波打ちながら進む",
+        "description": "蛇行弾:弾がうねうね進む",
         "weight": 0.1,
         "shootCoolTime": 0.2,
         "maxCharge": 8.0,
         "chargeTime": 0.15,
         "bullet": {
-            "damage": 7.0,
+            "damage": 6.0,
             "radius": 0.4,
             "speed": 15.0,
             "lifeTime": 100,

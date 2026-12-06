@@ -1,6 +1,6 @@
 {
     "ChargeGun": {
-        "displayName": "チャージガン",
+        "displayName": "チャージシューター",
         "modelName": "Shotgun.obj",
         "description": "チャージ:長押しでためてダメージアップ",
         "weight": 0.4,

@@ -7,6 +7,7 @@
 #pragma comment(lib, "mfreadwrite.lib")
 #pragma comment(lib, "mfplat.lib")
 #include <vector>
+#include <algorithm>
 
 void AudioSystem::Initialize() {
 	HRESULT hr;
@@ -143,7 +144,7 @@ void AudioSystem::DestroyVoices(const std::wstring& filename) {
 		});
 }
 
-void AudioSystem::SoundPlay(const wchar_t* filename,bool isLoop,float volume) {
+void AudioSystem::SoundPlay(const wchar_t* filename,bool isLoop,float volume, float speed) {
 	if (soundMap_.find(filename) == soundMap_.end()) {
 		return; // 存在しない場合は何もしない
 	}
@@ -154,11 +155,17 @@ void AudioSystem::SoundPlay(const wchar_t* filename,bool isLoop,float volume) {
 
 	// 波形フォーマットを元にSourceVoiceの生成
 	IXAudio2SourceVoice* sourceVoice = nullptr;
-	hr = xAudio2_->CreateSourceVoice(&sourceVoice, &soundMap_[filename].wfex);
+	// 再生速度を変えられるように、最大の周波数比を指定して作る
+	speed = std::clamp(speed, XAUDIO2_MIN_FREQ_RATIO, kMaxSpeed);
+	hr = xAudio2_->CreateSourceVoice(&sourceVoice, &soundMap_[filename].wfex, 0, (std::max)(speed, XAUDIO2_DEFAULT_FREQ_RATIO));
 	assert(SUCCEEDED(hr));
 	if (FAILED(hr) || !sourceVoice) { return; }
 
 	sourceVoice->SetVolume(volume);
+	if (speed != 1.0f) {
+		// 再生速度(音の高さも同じ割合で変わる)
+		sourceVoice->SetFrequencyRatio(speed);
+	}
 
 	// 再生する波形データの設定
 	XAUDIO2_BUFFER buf{};
@@ -177,6 +184,14 @@ void AudioSystem::SoundPlay(const wchar_t* filename,bool isLoop,float volume) {
 	assert(SUCCEEDED(hr));
 
 	voices_.push_back({ sourceVoice, filename });
+}
+
+void AudioSystem::SetVolume(const wchar_t* filename, float volume) {
+	for (const PlayingVoice& v : voices_) {
+		if (v.voice && v.filename == filename) {
+			v.voice->SetVolume(volume);
+		}
+	}
 }
 
 void AudioSystem::StopAll() {

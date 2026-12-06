@@ -9,6 +9,7 @@
 #include "Data/RoomPlanSerializer.h"
 #include "Tuning/CharacterTuning.h"
 #include "Tuning/TuningParams.h"
+#include "Sound/BgmPlayer.h"
 #include <numbers>
 
 namespace {
@@ -182,6 +183,9 @@ void GameScene::Update() {
 	if (input.keyboard.IsTrigger(DIK_F1)) {
 		UISettings::Cycle();
 	}
+
+	// BGM(部屋に合わせて切り替え、フェードを進める)
+	UpdateBgm();
 
 	// フロアエディタからの作り直し
 	if (regenerateFloorRequested_ && phase_ == Phase::GAME) {
@@ -377,20 +381,16 @@ void GameScene::Draw() {
 	environment.fogCenter = player_->GetTransform().translate;
 	environment.time += ctx.GetDeltatime();
 
-	//-------------------------------------------------
-	// 1. 不透明なもの(深度を書くモデル)
-	//-------------------------------------------------
-	BaseScene::DrawOpaqueObjects();	// 地形など
+	// 不透明描画
+	BaseScene::DrawOpaqueObjects();
 	player_->Draw(camera_.get());
 	enemyManager_->Draw();
 	itemManager_->Draw();
 
-	// 霧の背景。不透明なものの後(描かれていない部分だけに描く)、透明なものの前に描く
+	// 霧背景
 	render.DrawSkybox(skybox_.get());
 
-	//-------------------------------------------------
-	// 2. アウトライン用マスク(不透明なものをすべて描いた後: 隠れた部分には描かない)
-	//-------------------------------------------------
+	// アウトライン用マスク
 	if (phase_ != Phase::RESULT) {
 		render.BeginPass(RenderPass::OutlineMask);
 		player_->DrawOutline();
@@ -400,11 +400,7 @@ void GameScene::Draw() {
 		render.BeginPass(RenderPass::Scene);
 	}
 
-	//-------------------------------------------------
-	// 3. 透明なもの(パーティクル・エフェクト・ワールド上のアイコンなど)
-	//    すべての不透明なものの後に描くので、手前のモデルに隠れる部分には描かれず、
-	//    描いた範囲にはアウトライン用マスクに覆われている印が付く
-	//-------------------------------------------------
+	// 透明描画
 	BaseScene::DrawTransparentObjects();
 	player_->DrawTransparent();
 	enemyManager_->DrawTransparent();
@@ -412,11 +408,7 @@ void GameScene::Draw() {
 	itemManager_->DrawTransparent();
 	effectManager_->Draw(camera_.get());
 
-	//-------------------------------------------------
-	// 4. 画面に固定のUI
-	//-------------------------------------------------
-
-	// ui(ポーズ中・リザルト中は出さない)
+	// UI
 	if (!enableEditMode_ && phase_ == Phase::GAME && !isPause_ && UISettings::ShowUI()) {
 		uiDrawer_->Draw();
 	}
@@ -438,7 +430,8 @@ void GameScene::Draw() {
 	spawnEditor_->Draw(enemyManager_->GetEnemyNames());
 	floorEditor_->Draw();
 	weaponEditor_->Draw();
-	// 編集中のモデルの補正を、プレイヤーが持っている同じ武器にすぐ反映する(保存前に見た目を確認できる)
+
+	// モデル補正をプレイヤーが持っている武器に反映
 	{
 		std::string name;
 		WeaponModelOffset offset;
@@ -475,7 +468,7 @@ void GameScene::Reset() {
 }
 
 void GameScene::MoveToNextRoom(Direction direction) {
-	// ログ: 部屋を出る(持っている武器などもここで記録)
+	// ログ: 部屋を出る(持っている武器なども記録)
 	RunLogger::Get().ExitRoom(MakeLogSnapshot());
 
 	Reset();
@@ -498,11 +491,11 @@ void GameScene::MoveToNextRoom(Direction direction) {
 }
 
 void GameScene::SetupFloor() {
-	// 最初の部屋の乱数を用意する(部屋の読み込みより前)
+	// 最初の部屋の乱数を用意する
 	RunRandom::Get().EnterRoom(0, 0);
 	floorManager_->Initialize();
 
-	// 予定ファイルの内容を反映する(抽選より先に読む。ファイルにない部屋は、このあと抽選される)
+	// 予定ファイルの内容を反映
 	if (kLoadFloorPlan) {
 		std::vector<DataIssue> issues;
 		if (floorManager_->LoadFloorPlan(kFloorPlanPath, &issues)) {
@@ -540,6 +533,19 @@ void GameScene::LoadSound() {
 	audio.SoundLoad(L"Resources/Sounds/SE/fall.mp3");
 	audio.SoundLoad(L"Resources/Sounds/SE/warp.mp3");
 	audio.SoundLoad(L"Resources/Sounds/SE/hit.mp3");
+	audio.SoundLoad(L"Resources/Sounds/SE/money.mp3");
+}
+
+void GameScene::UpdateBgm() {
+	auto& bgm = BgmPlayer::Get();
+	if (floorManager_->GetCurrentType() == RoomType::Boss) {
+		// ボスがいる間だけボスのBGM
+		bgm.Play(enemyManager_->GetEnemies().empty() ? BgmPlayer::kSilence : BgmPlayer::kBossBgm, 0.35f);
+	} else {
+		// それ以外はタイトルと同じBGM
+		bgm.Play(BgmPlayer::kMainBgm);
+	}
+	bgm.Update();
 }
 
 void GameScene::SpawnForDebug() {

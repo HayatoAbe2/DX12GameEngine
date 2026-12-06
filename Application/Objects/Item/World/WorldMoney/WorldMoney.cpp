@@ -49,6 +49,9 @@ void WorldMoney::OnPickup(Player* player) {
 	// 所持金追加
 	player->GetWallet().Add(money_);
 
+	// 取得音
+	GameContext::GetInstance().Audio().SoundPlay(kPickupSound, false, kPickupVolume, kPickupSpeed);
+
 	// ワールド上からはなくなる
 	isDead_ = true;
 

@@ -51,6 +51,8 @@ public:
 
 private:
 	void LoadSound();
+	// 部屋に合わせてBGMを切り替える(毎フレーム)
+	void UpdateBgm();
 	void SpawnForDebug(); // デバッグ用の武器・敵の出現(読み込まれているデータの一覧から作る)
 	Vector3 GetDebugEnemySpawnPos() const; // 敵を出す位置(プレイヤーの近く)
 	RunLogger::Snapshot MakeLogSnapshot() const; // ログ用の今の状態

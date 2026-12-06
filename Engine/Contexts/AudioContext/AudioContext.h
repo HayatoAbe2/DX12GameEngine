@@ -11,7 +11,11 @@ public:
 	void SoundLoad(const wchar_t* filename);
 
 	// 再生(先に読み込みが必要)
-	void SoundPlay(const wchar_t* filename, bool isLoop, float volume = 1.0f);
+	// speed: 再生速度(2.0で2倍速。音の高さも同じ割合で変わる。上限は AudioSystem::kMaxSpeed)
+	void SoundPlay(const wchar_t* filename, bool isLoop, float volume = 1.0f, float speed = 1.0f);
+
+	// 再生中の音の音量を変える(この音を再生中のものすべて。BGMのフェードなど)
+	void SetVolume(const wchar_t* filename, float volume);
 
 	// 止める(この音を再生中のものすべて。BGMの停止など)
 	void SoundStop(const wchar_t* filename);

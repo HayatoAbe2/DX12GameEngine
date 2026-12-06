@@ -1,4 +1,5 @@
 #include "TitleScene.h"
+#include "Sound/BgmPlayer.h"
 
 TitleScene::~TitleScene() {
 }
@@ -36,13 +37,10 @@ void TitleScene::Initialize() {
 	// フェード
 	fade_ = std::make_unique<Fade>();
 
-	// 前回のタイトルBGMが鳴り続けていれば止めてから流し直す
-	// (以前は再生中のまま音声データを消していたため、タイトルに戻るとクラッシュしていた)
-	audio.SoundStop(L"Resources/Sounds/BGM/title.mp3");
-	audio.SoundLoad(L"Resources/Sounds/BGM/title.mp3");
-	audio.SoundPlay(L"Resources/Sounds/BGM/title.mp3", true, 0.7f);
+	// BGM
+	BgmPlayer::Get().Play(BgmPlayer::kMainBgm);
 
-	video_ = asset.LoadVideo("Resources/Debug/videoTest.mp4", true);
+	video_ = asset.LoadVideo("Resources/Movie/DemoMovie.mp4", true);
 	if (video_->IsOpen()) {
 		videoSprite_ = asset.LoadSprite(video_->GetTexture());
 		videoSprite_->SetSize(ctx.GetUISize());
@@ -55,6 +53,9 @@ void TitleScene::Update() {
 	auto& audio = ctx.Audio();
 	auto& input = ctx.Input();
 	auto& scene = ctx.Scene();
+
+	// BGMのフェードを進める
+	BgmPlayer::Get().Update();
 
 	camera_->Update(debugCamera_.get());
 

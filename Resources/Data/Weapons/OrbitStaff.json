@@ -1,8 +1,8 @@
 {
     "OrbitStaff": {
-        "displayName": "オービットスタッフ",
+        "displayName": "魔法弾",
         "modelName": "Spellbook.obj",
-        "description": "周回弾:弾が自分の周りを回り続ける\n貫通:弾が敵を1体貫通する",
+        "description": "周回弾:弾が自分の周りを回り続ける",
         "weight": 0.4,
         "shootCoolTime": 2.5,
         "maxCharge": 1.0,
@@ -23,7 +23,8 @@
                 },
                 "onHitEnemy": {
                     "piercing": {
-                        "count": 1
+                        "count": 1,
+                        "hitInterval": 0.5
                     }
                 }
             }
