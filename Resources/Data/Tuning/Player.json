@@ -8,6 +8,7 @@
     "dodgeDistance": 3.75,
     "dodgeInvincibleTime": 0.32,
     "rollAnimTime": 0.38,
+    "dodgeCooldown": 1.0,
     "stunTime": 0.25,
     "invincibleAfterStun": 0.75,
     "knockbackSpeed": 20.0,

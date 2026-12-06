@@ -16,6 +16,7 @@ PlayerTuning& PlayerTuning::Get() {
 		p.Bind(g, "dodgeDistance", &t.dodgeDistance);
 		p.Bind(g, "dodgeInvincibleTime", &t.dodgeInvincibleTime);
 		p.Bind(g, "rollAnimTime", &t.rollAnimTime);
+		p.Bind(g, "dodgeCooldown", &t.dodgeCooldown);
 
 		p.Bind(g, "stunTime", &t.stunTime);
 		p.Bind(g, "invincibleAfterStun", &t.invincibleAfterStun);

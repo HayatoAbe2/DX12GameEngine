@@ -71,8 +71,10 @@ public:
 
 	void UpdateVertex();
 
-	// 切り取り
+	// 切り取り(テクスチャのピクセル単位)
 	void SetTextureRect(float x, float y, float w, float h);
+	// テクスチャの大きさ(ピクセル)
+	Vector2 GetTextureSize() const;
 
 	void ImGuiEdit();
 

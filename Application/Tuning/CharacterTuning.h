@@ -23,6 +23,7 @@ struct PlayerTuning {
 	float dodgeDistance = 3.75f;		// 回避で進む距離
 	float dodgeInvincibleTime = 0.32f;	// 回避を始めてからの無敵時間(秒)
 	float rollAnimTime = 0.38f;			// 転がるアニメーションの長さ(秒)
+	float dodgeCooldown = 1.0f;			// 回避を始めてから、次に回避できるまでの時間(秒)
 
 	// ---- 被弾 ----
 	float stunTime = 0.25f;				// 被弾時のスタン時間(動けない時間)

@@ -17,6 +17,10 @@ void Sprite::UpdateVertex() {
 	vertexData_[3].position = { right, top,    0.0f, 1.0f };
 }
 
+Vector2 Sprite::GetTextureSize() const {
+	return material_->GetTexture()->GetSize();
+}
+
 void Sprite::SetTextureRect(float x, float y, float w, float h) {
 	Vector2 texWH = material_->GetTexture()->GetSize();
 

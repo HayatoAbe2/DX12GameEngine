@@ -63,6 +63,13 @@ public:
 	}
 	Wallet& GetWallet() { return wallet_; }
 	bool IsDodging() { return GetCurrentState() == PlayerState::Dodge; }
+	// 回避のクールダウン中か(UIの表示用)
+	bool IsDodgeCoolingDown() const { return dodgeCooldownTimer_.IsActive(); }
+	// 回避のクールダウンの進み具合(0:回避した直後 → 1:回避できる)
+	float GetDodgeCooldownProgress() const {
+		if (!dodgeCooldownTimer_.IsActive() || dodgeCooldownTimer_.GetStartTime() <= 0.0f) { return 1.0f; }
+		return 1.0f - dodgeCooldownTimer_.GetRemaining() / dodgeCooldownTimer_.GetStartTime();
+	}
 
 	void SetWeapon(std::unique_ptr<Weapon> weapon);
 	void AddPassive(std::unique_ptr<Passive> passive);
@@ -113,6 +120,8 @@ private:
 	// 回避(開始直後のフレームは回避できない)
 	static constexpr int kDodgeStartDelayFrames = 10;
 	int boostCoolTime_ = kDodgeStartDelayFrames;
+	// 回避のクールダウン(回避を始めたときに PlayerTuning::dodgeCooldown 秒で開始)
+	Timer dodgeCooldownTimer_;
 
 	// 射撃
 	Timer shootCooldownTimer_;

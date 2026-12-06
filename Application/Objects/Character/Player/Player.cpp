@@ -198,6 +198,7 @@ void Player::Update(Camera* camera, BulletManager* bulletManager, EnemyManager* 
 	light.GetPointLight(lightNumber_).position = prePos_ + Vector3{ d.x, kLightHeight, d.y };
 
 	invincibleTimer_.Update();
+	dodgeCooldownTimer_.Update();
 	if (invincibleTimer_.IsActive() && GetCurrentState() != PlayerState::Dodge) {
 		// 無敵表示
 		float t = invincibleTimer_.GetRemaining() * kInvincibleBlinkSpeed;
@@ -626,9 +627,11 @@ void Player::Move() {
 	boostCoolTime_--;
 
 	// ダッシュ入力
-	if ((input.keyboard.IsTrigger(DIK_SPACE) || input.gamepad.GetLTrigger() >= kTriggerThreshold) && Length(normalized) > kDodgeInputThreshold && boostCoolTime_ < 0) {
+	if ((input.keyboard.IsTrigger(DIK_SPACE) || input.gamepad.GetLTrigger() >= kTriggerThreshold) && Length(normalized) > kDodgeInputThreshold && boostCoolTime_ < 0 && !dodgeCooldownTimer_.IsActive()) {
 		Vector3 dodgeDirection = { normalized.x,0,-normalized.y };
 		actionState_ = std::make_unique<PlayerDodge>();
+		// 次に回避できるまでの時間(回避を始めたときから数える)
+		dodgeCooldownTimer_.Start(PlayerTuning::Get().dodgeCooldown);
 		// ダッシュ前の位置を記憶
 		landPos_ = transform_.translate;
 

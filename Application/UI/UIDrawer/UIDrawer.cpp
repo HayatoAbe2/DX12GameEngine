@@ -58,6 +58,8 @@ UIDrawer::UIDrawer(Player* player, FloorManager* floorManager, ItemManager* item
 	dodge_ = asset.LoadSprite("Resources/Images/Control/Dodge.png");
 	dodge_->SetSize(kDodgeUIData.size);
 	dodge_->SetPosition(kDodgeUIData.pos);
+	dodgeFill_ = asset.LoadSprite("Resources/Images/Control/Dodge.png");
+	dodgeFill_->SetPosition(kDodgeUIData.pos); // 左上が基準なので、幅を縮めると右側が欠ける
 }
 
 void UIDrawer::Update() {
@@ -144,13 +146,29 @@ void UIDrawer::Draw() {
 
 	// プレイヤーUI
 #pragma region PlayerUI
-	// 操作
+	// 操作(回避のクールダウン中は暗くして、たまった分だけ左から明るくする)
+	const bool dodgeCooling = player_->IsDodgeCoolingDown();
+	const Vector4 dodgeColor = dodgeCooling ? kDodgeCooldownColor : kDodgeReadyColor;
+	dodge_->SetColor(dodgeColor);
 	render.DrawSprite(dodge_.get());
+	if (dodgeCooling) {
+		const float progress = std::clamp(player_->GetDodgeCooldownProgress(), 0.0f, 1.0f);
+		if (progress > 0.0f) {
+			// 表示の幅と、画像の切り取る幅を同じ割合で縮める(画像は伸び縮みしない)
+			const Vector2 textureSize = dodgeFill_->GetTextureSize();
+			dodgeFill_->SetSize({ kDodgeUIData.size.x * progress, kDodgeUIData.size.y });
+			dodgeFill_->SetTextureRect(0.0f, 0.0f, textureSize.x * progress, textureSize.y);
+			dodgeFill_->SetColor(kDodgeReadyColor);
+			render.DrawSprite(dodgeFill_.get());
+		}
+	}
 	if (input.gamepad.IsConnected()) {
 		const bool pressed = input.gamepad.GetLTrigger() >= kTriggerThreshold;
 		ControlIcons::SetCell(dodgeControlPad_.get(), pressed ? ControlIcons::kPadLTPressed : ControlIcons::kPadLT);
+		dodgeControlPad_->SetColor(dodgeColor);
 		render.DrawSprite(dodgeControlPad_.get());
 	} else {
+		dodgeControlKey_->SetColor(dodgeColor);
 		render.DrawSprite(dodgeControlKey_.get());
 	}
 
