@@ -1,7 +1,12 @@
 {
     "ChargeGun": {
         "displayName": "チャージシューター",
-        "modelName": "Shotgun.obj",
+        "modelName": "LightningGun.obj",
+        "modelOffset": {
+            "scale": 0.3,
+            "rotate": [0.0, 180.0, 0.0],
+            "translate": [0.0, 0.0, -0.15]
+        },
         "description": "チャージ:長押しでためてダメージアップ",
         "weight": 0.4,
         "shootCoolTime": 0.5,

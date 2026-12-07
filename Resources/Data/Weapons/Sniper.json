@@ -1,7 +1,12 @@
 {
     "Sniper": {
         "displayName": "スナイパーライフル",
-        "modelName": "Shotgun.obj",
+        "modelName": "Sniper rifle.obj",
+        "modelOffset": {
+            "scale": 0.2,
+            "rotate": [0.0, 180.0, 0.0],
+            "translate": [0.0, 0.0, -0.3]
+        },
         "description": "跳弾:壁に当たると2回まで跳ね返る",
         "weight": 0.35,
         "shootCoolTime": 2.0,

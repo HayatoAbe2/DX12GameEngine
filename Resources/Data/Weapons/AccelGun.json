@@ -1,7 +1,12 @@
 {
     "AccelGun": {
         "displayName": "アクセルガン",
-        "modelName": "Pistol.obj",
+        "modelName": "Ray Gun.obj",
+        "modelOffset": {
+            "scale": 0.35,
+            "rotate": [0.0, 180.0, 0.0],
+            "translate": [0.0, 0.0, -0.6]
+        },
         "description": "加速弾:撃った弾がだんだん速くなる",
         "weight": 0.3,
         "shootCoolTime": 0.25,
