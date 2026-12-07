@@ -50,6 +50,14 @@ Vector2 GameContext::NdcToUI(const Vector2& ndc) const {
 	return WindowConfig::NdcToUI(ndc, GetRenderWindowSize());
 }
 
+Vector2 GameContext::GetSceneOrigin() const {
+#ifdef USE_IMGUI
+	return renderer_->GetSceneImageOrigin();
+#else
+	return { 0.0f, 0.0f };
+#endif
+}
+
 #ifdef USE_IMGUI
 bool GameContext::IsSceneWindowHovered() const {
 	return renderer_->GetSceneWindowHovered();

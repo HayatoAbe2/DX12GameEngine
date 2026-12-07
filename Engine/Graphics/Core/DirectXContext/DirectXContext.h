@@ -109,6 +109,7 @@ public:
 	ConstantBufferManager* GetConstantBufferManager() { return constantBufferManager_.get(); }
 	FixFPS* GetFixFPS() { return fixFPS_.get(); }
 	Vector2 GetSceneWindowSize() { return imGuiManager_->GetSceneWindowSize(); }
+	Vector2 GetSceneImageOrigin() { return imGuiManager_->GetSceneImageOrigin(); }
 
 	void AddPostEffect(PostEffectType type) { postEffects_.push_back(type); }
 	// このフレームで指定のポストエフェクトをかける予定か

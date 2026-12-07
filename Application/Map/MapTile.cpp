@@ -74,7 +74,9 @@ void MapTile::UpdateMapChange(bool isEditMode) {
 				}
 			}
 		}
-		if (model->tag == "barrier") {
+		// 戦闘中だけのバリア / 使わない出口をふさぐ、常に出ているバリア(通れないので壁と同じ)
+		const bool isClosedBarrier = model->tag == kClosedBarrierTag;
+		if (model->tag == "barrier" || isClosedBarrier) {
 			for (const Transform& t : model->GetTransforms()) {
 				int tileX = static_cast<int>(std::floor(t.translate.x / tileSize_ + 0.5f));
 				int tileY = static_cast<int>(std::floor(t.translate.z / tileSize_ + 0.5f));
@@ -83,7 +85,7 @@ void MapTile::UpdateMapChange(bool isEditMode) {
 
 				if (x >= 0 && x < mapWidth_ &&
 					y >= 0 && y < mapHeight_) {
-					map_[y][x] = Tile::CombatWall;
+					map_[y][x] = isClosedBarrier ? Tile::Wall : Tile::CombatWall;
 				}
 			}
 

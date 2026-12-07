@@ -20,6 +20,7 @@ class Camera;
 class BufferManager;
 class DescriptorSlot;
 class ConstantBufferManager;
+class SRVManager;
 
 /// <summary>
 /// インスタンシング描画用のモデル
@@ -34,7 +35,19 @@ public:
 
 	// インスタンス描画用
 	int GetNumInstance() { return numInstance_; }
-	void SetNumInstance(int numInstance) { numInstance_ = numInstance; }
+	// GPUのバッファに入る数(これを超えて追加したときは、描画時に作り直す)
+	int GetInstanceCapacity() const { return instanceCapacity_; }
+	bool NeedsInstanceBufferGrow() const { return numInstance_ > instanceCapacity_; }
+
+	// インスタンスの追加・削除(数の上限はない。GPUのバッファは描画時に足りなければ作り直す)
+	void AddInstance(const Transform& transform, const Vector4& color = { 1.0f, 1.0f, 1.0f, 1.0f });
+	void RemoveInstance(int index);
+
+	/// <summary>
+	/// インスタンス用のバッファとSRVを、capacity 個分で作る(作り直す)
+	/// </summary>
+	/// <returns>前のバッファ(GPUが使い終わるまで残すため、呼び出し側で遅延解放する)</returns>
+	Microsoft::WRL::ComPtr<ID3D12Resource> CreateInstanceBuffer(BufferManager* bufferManager, SRVManager* srvManager, int capacity);
 
 	const D3D12_GPU_DESCRIPTOR_HANDLE& GetParticleSRVHandle() const { return instanceSRVHandleGPU_; }
 	void SetSRVHandle(D3D12_GPU_DESCRIPTOR_HANDLE srvHandleGPU) { instanceSRVHandleGPU_ = srvHandleGPU; }
@@ -46,17 +59,15 @@ public:
 		instanceTransformationResource_ = resource;
 	}
 
-	void AddInstanceTransform() {
-		transforms_.push_back({});
-		instanceColor_.push_back({ 1,1,1,1 });
-	}
 	void SetTransforms(int index, const Transform& transform) {
 		if (index < 0 || index >= numInstance_) return;
 		transforms_[index] = transform;
 	}
+	// 全インスタンスを置き換える(数も合わせる)
 	void SetTransforms(std::vector<Transform> transforms) {
-		transforms.resize(transforms_.size());
-		transforms_ = transforms;
+		transforms_ = std::move(transforms);
+		instanceColor_.resize(transforms_.size(), { 1.0f, 1.0f, 1.0f, 1.0f });
+		numInstance_ = static_cast<int>(transforms_.size());
 	}
 	void SetScale(int index, const Vector3& scale) {
 		if (index < 0 || index >= numInstance_) return;
@@ -118,7 +129,8 @@ private:
 	std::unique_ptr<ModelNode> rootNode_{};
 
 	// 複数体描画用（必要なときだけ使う）
-	int numInstance_ = 1;
+	int numInstance_ = 0;
+	int instanceCapacity_ = 0; // GPUのバッファに入る数
 	D3D12_GPU_DESCRIPTOR_HANDLE instanceSRVHandleGPU_;
 	std::shared_ptr<DescriptorSlot> instanceSRVSlot_;
 	std::vector<Transform> transforms_;

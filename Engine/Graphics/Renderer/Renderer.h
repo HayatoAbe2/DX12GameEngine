@@ -112,6 +112,8 @@ public:
 
 	// ImGuiシーンのサイズ
 	Vector2 GetSceneWindowSize() { return dxContext_->GetSceneWindowSize(); }
+	// ImGuiシーンの画像の左上(ウィンドウのクライアント座標)
+	Vector2 GetSceneImageOrigin() { return dxContext_->GetSceneImageOrigin(); }
 
 	// レンダーパス切り替え
 	void BeginPass(RenderPass pass, bool clear) { dxContext_->BeginPass(pass, clear); }
@@ -149,6 +151,10 @@ public:
 	void SetGizmoCtx(const GizmoCtx& ctx) { dxContext_->SetGizmoCtx(ctx); }
 #endif
 private:
+	// インスタンス数がバッファに入らなくなっていたら、大きくして作り直す
+	void EnsureInstanceCapacity(InstancedModel* model);
+	static constexpr int kInstanceGrowRate = 2; // 作り直すときに容量を何倍にするか
+
 	void InitializePlane();
 	void InitializeRing();
 	void InitializeCylinder();

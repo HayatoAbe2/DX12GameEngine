@@ -26,12 +26,15 @@ public:
 	void DrawSceneWindow(D3D12_GPU_DESCRIPTOR_HANDLE handle, RECT windowRect);
 
 	Vector2 GetSceneWindowSize() { return sceneWindowSize_; }
+	// シーンの画像の左上(ウィンドウのクライアント座標)
+	Vector2 GetSceneImageOrigin() { return sceneImageOrigin_; }
 #ifdef USE_IMGUI
 	void SetGizmoCtx(const GizmoCtx& ctx) { gizmoCtx_ = ctx; }
 	bool IsSceneHovered() { return isSceneHovered_; }
 #endif
 private:
 	Vector2 sceneWindowSize_{};
+	Vector2 sceneImageOrigin_{};
 #ifdef USE_IMGUI
 	GizmoCtx gizmoCtx_{};
 	bool isSceneHovered_ = false;

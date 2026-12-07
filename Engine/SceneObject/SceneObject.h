@@ -17,6 +17,9 @@ public:
 	// タグ(ゲーム側で自由に利用可能)
 	std::string tag;
 
+	// まとまり(ゲーム側で自由に利用可能。空ならなし)。例: どの出口のバリアか("north" など)
+	std::string group;
+
 protected:
 	const uint32_t id_;
 };

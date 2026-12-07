@@ -55,6 +55,8 @@ public:
 	///
 
 	Vector2 GetWindowSize() const;
+	// シーンが映っている範囲の左上(ウィンドウのクライアント座標。ImGuiなしなら 0,0)。GetWindowSize と合わせて、マウス位置をシーン上の位置に直すのに使う
+	Vector2 GetSceneOrigin() const;
 	// 実際のクライアント領域の大きさ(ピクセル)
 	Vector2 GetRenderWindowSize() const;
 

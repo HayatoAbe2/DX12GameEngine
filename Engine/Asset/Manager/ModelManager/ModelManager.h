@@ -39,7 +39,6 @@ private:
 	std::unique_ptr<ModelNode> CloneNode(const ModelNode& node);
 	SubMeshRuntime CreateSubMesh(uint32_t numVertices);
 	SubMeshData CreateSubMeshData(aiMesh* aiMesh, const Skeleton& skeleton);
-	void CreateInstancingSRV(InstancedModel* model, const int numInstance_);
 	Matrix4x4 ConvertAssimpMatrixToLHRow(const aiMatrix4x4& m);
 	Skeleton CreateSkeleton(const ModelNode& rootNode);
 	int32_t CreateJoint(const ModelNode & node, const std::optional<int32_t>&parent, std::vector<Joint>&joints);

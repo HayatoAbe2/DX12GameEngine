@@ -41,6 +41,11 @@ void MapCheck::Update(const std::vector<std::vector<Tile>>& map) {
 				float scale = rate * tileSize_;
 				model->SetScale(i, Vector3{scale, scale, scale});
 			}
+		} else if (model->tag == kClosedBarrierTag) {
+			// 使わない出口をふさぐバリアは、戦闘に関係なく常に出ている
+			for (int i = 0; i < model->GetNumInstance(); ++i) {
+				model->SetScale(i, Vector3{ tileSize_, tileSize_, tileSize_ });
+			}
 		}
 	}
 

@@ -240,6 +240,10 @@ void Renderer::EndRenderTexture() {
 }
 
 void Renderer::DrawModelInstance(InstancedModel* model, LightManager* lightManager, BlendMode blendMode, ShaderHandle shader) {
+	// 後から追加してバッファに入らなくなっていたら、大きくして作り直す
+	EnsureInstanceCapacity(model);
+	if (model->GetNumInstance() == 0) { return; } // 全部消したとき
+
 	// GPUに渡すデータの更新
 	const D3D12_GPU_VIRTUAL_ADDRESS cameraCBV = UpdateCameraCBV();
 	const D3D12_GPU_VIRTUAL_ADDRESS lightCBV = UpdateLightCBV(lightManager);
@@ -569,6 +573,22 @@ void Renderer::DrawMesh(Model* model, const MeshData& meshData, const MeshRuntim
 
 		// ドローコール
 		cmdList->DrawIndexedInstanced(UINT(data[i].indices_.size()), 1, 0, 0, 0);
+	}
+}
+
+void Renderer::EnsureInstanceCapacity(InstancedModel* model) {
+	if (!model->NeedsInstanceBufferGrow()) { return; }
+
+	// 足すたびに作り直さないよう、倍にしていく
+	const int capacity = (std::max)(model->GetNumInstance(), model->GetInstanceCapacity() * kInstanceGrowRate);
+	Microsoft::WRL::ComPtr<ID3D12Resource> oldResource =
+		model->CreateInstanceBuffer(dxContext_->GetBufferManager(), dxContext_->GetSRVManager(), capacity);
+
+	// 前のバッファは、このフレームの描画で使っているかもしれないので、GPUが終わってから消す
+	if (oldResource) {
+		if (auto releaseList = dxContext_->GetDeferredReleaseList().lock()) {
+			releaseList->resources.push_back(std::move(oldResource));
+		}
 	}
 }
 

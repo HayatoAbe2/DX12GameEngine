@@ -3,6 +3,9 @@
 
 class Camera;
 
+// 使わない出口をふさぐバリアのタグ(FloorGenerator が "barrier" から付け替える)。戦闘に関係なく常に出ていて通れない
+constexpr const char* kClosedBarrierTag = "closedBarrier";
+
 // マップタイル
 enum class Tile {
 	None,

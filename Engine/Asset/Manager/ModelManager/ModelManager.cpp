@@ -220,22 +220,11 @@ std::unique_ptr<InstancedModel> ModelManager::Load(uint32_t id, uint32_t texture
 		auto cacheData = it->second;
 		model->CopyModelData(cacheData, bufferManager_, cbManager_);
 
-		model->SetNumInstance(numInstance);
-		// インスタンス数分のtransformリソース
-		Microsoft::WRL::ComPtr<ID3D12Resource> instanceTransformResource = bufferManager_->CreateUploadBuffer(sizeof(InstanceGPUData) * numInstance);
-		InstanceGPUData* transformData = nullptr;
-		instanceTransformResource->Map(0, nullptr, reinterpret_cast<void**>(&transformData));
-		// 単位行列を書き込んでおく
+		// インスタンス(初期位置は原点)と、その数分のバッファ
 		for (int i = 0; i < numInstance; ++i) {
-			transformData[i].World = MakeIdentity4x4();
-			transformData[i].WVP = MakeIdentity4x4();
-			transformData[i].WorldInverseTranspose = MakeIdentity4x4();
-			model->AddInstanceTransform();
+			model->AddInstance({});
 		}
-
-		model->SetInstanceResource(instanceTransformResource);
-		model->SetInstanceTransformData(transformData);
-		CreateInstancingSRV(model.get(), numInstance);
+		model->CreateInstanceBuffer(bufferManager_, descriptorManager_, numInstance);
 		return model; // キャッシュにあったのでそれを返す
 	}
 
@@ -341,22 +330,11 @@ std::unique_ptr<InstancedModel> ModelManager::Load(uint32_t id, uint32_t texture
 	/// インスタンシング用の設定
 	///
 
-	model->SetNumInstance(numInstance);
-	// インスタンス数分のtransformリソース
-	Microsoft::WRL::ComPtr<ID3D12Resource> instanceTransformResource = bufferManager_->CreateUploadBuffer(sizeof(InstanceGPUData) * numInstance);
-	InstanceGPUData* transformData = nullptr;
-	instanceTransformResource->Map(0, nullptr, reinterpret_cast<void**>(&transformData));
-	// 単位行列を書き込んでおく
+	// インスタンス(初期位置は原点)と、その数分のバッファ
 	for (int i = 0; i < numInstance; ++i) {
-		transformData[i].World = MakeIdentity4x4();
-		transformData[i].WVP = MakeIdentity4x4();
-		transformData[i].WorldInverseTranspose = MakeIdentity4x4();
-		model->AddInstanceTransform();
+		model->AddInstance({});
 	}
-
-	model->SetInstanceResource(instanceTransformResource);
-	model->SetInstanceTransformData(transformData);
-	CreateInstancingSRV(model.get(), numInstance);
+	model->CreateInstanceBuffer(bufferManager_, descriptorManager_, numInstance);
 
 	return model;
 }
@@ -498,16 +476,6 @@ SubMeshData ModelManager::CreateSubMeshData(aiMesh* aiMesh, const Skeleton& skel
 	}
 
 	return data;
-}
-
-void ModelManager::CreateInstancingSRV(InstancedModel* model, const int numInstance_) {
-	auto slot = descriptorManager_->AllocateSlot();
-	auto index = slot->GetIndex();
-	descriptorManager_->CreateStructuredBufferSRV(index, model->GetInstanceResource().Get(), numInstance_, sizeof(InstanceGPUData));
-
-	// SRVハンドル
-	model->SetSRVHandle(descriptorManager_->GetGPUHandle(index));
-	model->SetInstanceSRVSlot(std::move(slot));
 }
 
 std::unique_ptr<ModelNode> ModelManager::ReadNode(aiNode* aiNode) {

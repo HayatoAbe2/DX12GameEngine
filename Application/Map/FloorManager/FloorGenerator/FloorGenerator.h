@@ -33,6 +33,9 @@ private:
 	// 部屋タイプの決定
 	RoomType SelectRoomType();
 
+	// 使わない出口をふさぐ(道はそのままで、その出口のバリアを常に出ている閉じたバリアにする)
+	void CloseExit(Direction direction, const Vector2& exitPosition);
+
 	Room floor_;
 
 	// 出口方向の割り当て

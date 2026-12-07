@@ -159,10 +159,13 @@ void ImGuiManager::DrawSceneWindow(D3D12_GPU_DESCRIPTOR_HANDLE handle, RECT wind
 	ImVec2 size = ImGui::GetItemRectSize();
 	sceneWindowSize_.x = size.x;
 	sceneWindowSize_.y = size.y;
+	// 画像の左上(マウス位置をシーン上の位置に直すのに使う)
+	ImVec2 origin = ImGui::GetItemRectMin();
+	sceneImageOrigin_ = { origin.x, origin.y };
 
 	if (gizmoCtx_.isActive) {
-		Vector2 winSize = GameContext::GetInstance().GetWindowSize();
-		ImGuizmo::SetRect(0, 0, winSize.x, winSize.y);
+		// ギズモはシーンの画像に重ねる
+		ImGuizmo::SetRect(sceneImageOrigin_.x, sceneImageOrigin_.y, sceneWindowSize_.x, sceneWindowSize_.y);
 		ImGuizmo::SetDrawlist();
 		ImGuizmo::Manipulate(
 			gizmoCtx_.view,

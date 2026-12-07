@@ -1,5 +1,8 @@
 #include "FloorGenerator.h"
 #include "RunRandom/RunRandom.h"
+#include "Map/MapTile.h"
+#include <algorithm>
+#include <cmath>
 
 Room* FloorGenerator::GenerateFloor(const FloorConfig& config) {
 	// 最初の部屋
@@ -25,6 +28,66 @@ void FloorGenerator::EnsureNextRooms(Room& room, int depth, const FloorConfig& c
 		// 部屋タイプ設定
 		next.type = config.RoomTypeAt(nextDepth, room.type, RunRandom::Get().Float(RandomStream::Map, 0.0f, 1.0f));
 		room.nextRooms.push_back(std::move(next));
+	}
+}
+
+namespace {
+	// 出口のバリアの group(シーンエディタの出口の道具が付ける名前と同じ)
+	const char* ExitGroupKey(Direction direction) {
+		switch (direction) {
+		case Direction::North: return "north";
+		case Direction::East:  return "east";
+		case Direction::South: return "south";
+		case Direction::West:  return "west";
+		}
+		return "";
+	}
+
+	constexpr float kExitBarrierDistance = 6.0f;	// group のない古い部屋データで、出口のバリアとみなす距離
+}
+
+void FloorGenerator::CloseExit(Direction direction, const Vector2& exitPosition) {
+	auto& ctx = GameContext::GetInstance();
+	auto& scene = ctx.Scene();
+	BaseScene* current = scene.GetCurrentScene();
+
+	// この出口に紐づいたバリア(シーンエディタの出口の道具で置いたもの)は、そのまま閉じたバリアにする
+	// (バリアの大きさは MapCheck が戦闘の状態で 0~1マスに変えるので、大きさ0でも置いてあるバリア)
+	const std::string key = ExitGroupKey(direction);
+	bool found = false;
+	for (InstancedModel* barrier : scene.FindInstancedModelsByTag("barrier")) {
+		if (barrier->group != key) { continue; }
+		barrier->tag = kClosedBarrierTag;
+		found = true;
+	}
+	if (found) { return; }
+
+	// 紐づけのない古い部屋データ: 出口の近くのバリアを、閉じたバリアのモデルへ移す
+	for (InstancedModel* barrier : scene.FindInstancedModelsByTag("barrier")) {
+		if (!barrier->group.empty()) { continue; }
+
+		std::vector<Transform> closed;
+		for (int i = barrier->GetNumInstance() - 1; i >= 0; --i) {
+			const Transform t = barrier->GetTransforms()[i];
+			if (Length(ToXZ(t.translate) - exitPosition) > kExitBarrierDistance) { continue; }
+			closed.push_back(t);
+			if (barrier->GetNumInstance() > 1) {
+				barrier->RemoveInstance(i);
+			} else {
+				// 最後の1個ならオブジェクトごと閉じたバリアにする
+				barrier->tag = kClosedBarrierTag;
+				closed.pop_back();
+				break;
+			}
+		}
+		if (closed.empty()) { continue; }
+
+		auto model = ctx.Asset().LoadInstancedModel(barrier->GetDirectoryPath(), barrier->name, 1);
+		model->tag = kClosedBarrierTag;
+		model->group = key;
+		model->SetTransforms(0, closed[0]);
+		for (size_t i = 1; i < closed.size(); ++i) { model->AddInstance(closed[i]); }
+		current->AddObject(std::move(model));
 	}
 }
 
@@ -99,6 +162,13 @@ void FloorGenerator::LoadRoom(Room* room, Direction enterDir) {
 		}
 	}
 
+	// 出口を作らなかった出入口(行き止まりにする)
+	struct UnusedExit {
+		Direction direction;
+		Vector2 position;
+	};
+	std::vector<UnusedExit> unusedExits;
+
 	// 出入口
 	for (auto& model : models) {
 		if (model->tag == "westConnector" ||
@@ -124,6 +194,7 @@ void FloorGenerator::LoadRoom(Room* room, Direction enterDir) {
 
 			// 向かい側以外には出口を作らない(部屋に向かい側の出入口がなければ、最初に見つかったものを使う)
 			if (isSingleExit && hasFrontConnector && dir != frontDir) {
+				unusedExits.push_back({ dir, ToXZ(transform.translate) });
 				continue;
 			}
 
@@ -136,8 +207,15 @@ void FloorGenerator::LoadRoom(Room* room, Direction enterDir) {
 				connector.connectedRoom = isLastRoom ? nullptr : &room->nextRooms[room->connector.size()];
 				connector.direction = dir;
 				room->connector.push_back(connector);
+			} else {
+				unusedExits.push_back({ dir, ToXZ(transform.translate) });
 			}
 		}
+	}
+
+	// 使わない出口は、バリアを出したままにして行き止まりにする
+	for (const UnusedExit& exit : unusedExits) {
+		CloseExit(exit.direction, exit.position);
 	}
 
 	// タイル色を変える
