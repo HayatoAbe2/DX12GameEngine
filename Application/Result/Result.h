@@ -1,6 +1,7 @@
 #pragma once
 #include "GameCommon.h"
 #include "Fade/Fade.h"
+#include "UI/Icons/WeaponIcons.h"
 #include <array>
 #include <string>
 #include <vector>
@@ -68,7 +69,7 @@ private:
 	std::vector<StatRow> stats_;
 
 	// 最後の装備
-	std::vector<std::unique_ptr<Sprite>> weaponIcons_;
+	std::vector<std::unique_ptr<WeaponIconSprite>> weaponIcons_;
 	std::vector<Sprite*> passiveIcons_;	// プレイヤーのものを借りる(リザルト後は使わない)
 
 	// ---- 演出の時刻(秒) ----

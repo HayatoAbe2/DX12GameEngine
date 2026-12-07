@@ -23,8 +23,11 @@
 #include <dxcapi.h>
 
 #include <vector>
+#include <memory>
 
 #include "externals/DirectXTex/DirectXTex.h"
+
+class RenderTexture;
 
 enum class RenderPass {
 	Scene,
@@ -33,6 +36,14 @@ enum class RenderPass {
 
 class DirectXContext {
 public:
+	/// <summary>
+	/// GPUが使い終わるまで解放を待つもの(フレーム終了時のGPU待機後に解放する)
+	/// </summary>
+	struct DeferredReleaseList {
+		std::vector<Microsoft::WRL::ComPtr<ID3D12Resource>> resources;
+		std::vector<uint32_t> rtvIndices;
+		std::vector<uint32_t> dsvIndices;
+	};
 
 	/// <summary>
 	/// 初期化
@@ -63,6 +74,24 @@ public:
 
 	// 現在の描画パス
 	RenderPass GetCurrentPass() const { return currentPass_; }
+
+	/// <summary>
+	/// 描画先をレンダーテクスチャに切り替える(EndRenderTextureまで、BeginPassによる切り替えは行わない)
+	/// </summary>
+	/// <param name="renderTexture">描画先</param>
+	/// <param name="clear">trueなら色と深度をクリア</param>
+	void BeginRenderTexture(RenderTexture* renderTexture, bool clear);
+
+	/// <summary>
+	/// レンダーテクスチャへの描画を終え、メイン画面の描画先(現在のパス)に戻す
+	/// </summary>
+	void EndRenderTexture();
+
+	// レンダーテクスチャに描画中か
+	bool IsRenderingToTexture() const { return activeRenderTexture_ != nullptr; }
+
+	// 解放待ちリスト(レンダーテクスチャなどが、GPUの完了後に解放するために使う)
+	std::weak_ptr<DeferredReleaseList> GetDeferredReleaseList() const { return deferredRelease_; }
 
 	// このフレームでOutlineMaskパスを使ったか(使った後に描画するスプライトは、下のマスクを消す)
 	bool IsOutlineMaskUsed() const { return outlineMaskUsed_; }
@@ -99,6 +128,12 @@ private:
 		D3D12_RESOURCE_STATES* state;
 	};
 	void ApplyPostEffect(PostEffectType type, const PostBuffer& src, const PostBuffer& dst);
+
+	// 解放待ちリストの中身を解放する(GPUの完了待ち後に呼ぶ)
+	void FlushDeferredRelease();
+
+	// 描画の途中でコマンドリストが作り直されたときに、ヒープ・描画先・ビューポートを設定し直す
+	void RestoreFrameState();
 
 	// TransitionBarrier
 	void Transition(ID3D12GraphicsCommandList* cmd, ID3D12Resource* resource, D3D12_RESOURCE_STATES& current, D3D12_RESOURCE_STATES next);
@@ -246,6 +281,15 @@ private:
 
 	// このフレームでOutlineMaskパスを使ったか
 	bool outlineMaskUsed_ = false;
+
+	// 描画中のレンダーテクスチャ(なければメイン画面に描画)
+	RenderTexture* activeRenderTexture_ = nullptr;
+
+	// BeginFrameからEndFrameまでの間か
+	bool inFrame_ = false;
+
+	// 解放待ちリスト
+	std::shared_ptr<DeferredReleaseList> deferredRelease_ = std::make_shared<DeferredReleaseList>();
 
 	D3D12_RESOURCE_STATES renderTextureState_[2]{
 		D3D12_RESOURCE_STATE_RENDER_TARGET,

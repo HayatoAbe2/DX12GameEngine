@@ -2,6 +2,7 @@
 #include "GameCommon.h"
 #include "Engine/App/WindowConfig.h"
 #include <Objects/Weapon/Weapon.h>
+#include "UI/Icons/WeaponIcons.h"
 #include <array>
 #include <string>
 
@@ -22,24 +23,13 @@ private:
 	void UpdateSlide();
 	// 数値の文字列(整数なら小数点なし)
 	static std::string FormatNumber(float value);
-	// モデル名からアイコンを選ぶ
-	Sprite* FindIcon(const std::string& modelName);
 
 	// 枠(画像サイズ 620x240)
 	std::unique_ptr<Sprite> frame_;
 	static constexpr Vector2 kFrameSize = { 620.0f, 240.0f };
 
 	// 武器アイコン
-	enum class IconType {
-		AssaultRifle,
-		Pistol,
-		Shotgun,
-		Spellbook,
-		Wavegun,
-		Count
-	};
-	std::array<std::unique_ptr<Sprite>, size_t(IconType::Count)> icons_;
-	Sprite* icon_ = nullptr;
+	std::unique_ptr<WeaponIconSprite> icon_;
 
 	// 表示する文字列
 	struct StatText {

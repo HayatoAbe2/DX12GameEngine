@@ -42,6 +42,19 @@ public:
 
 	// モデルの補正を変える(エディタのプレビュー用。モデルと銃口に反映する)
 	void SetModelOffset(const WeaponModelOffset& offset);
+
+	/// <summary>
+	/// モデルのいちばん上のノードに補正を入れる(武器エディタのプレビューでも使う)
+	/// </summary>
+	/// <returns>補正後のいちばん上のノードの行列(モデルがなければ単位行列)</returns>
+	static Matrix4x4 ApplyModelOffsetToModel(Model* model, const WeaponModelOffset& offset);
+
+	/// <summary>
+	/// 補正後のモデルを囲む箱(武器の座標)。プレビュー・アイコンのカメラ合わせに使う
+	/// </summary>
+	/// <param name="rootMatrix">ApplyModelOffsetToModelの戻り値</param>
+	/// <returns>頂点がなければ false</returns>
+	static bool GetModelBounds(Model* model, const Matrix4x4& rootMatrix, Vector3& minPos, Vector3& maxPos);
 	// 弾を出す位置を外から決める(プレイヤー用)。銃口の位置で、間に壁があれば壁の手前。
 	// blocked: 壁で手前にずらした(弾の半径ぶん前に出さない)。設定しなければ従来どおり pos から計算する
 	void SetMuzzle(const Vector3& muzzle, bool blocked) {

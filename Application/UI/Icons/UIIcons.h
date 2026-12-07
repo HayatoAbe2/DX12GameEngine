@@ -5,7 +5,7 @@
 #include <string>
 
 /// <summary>
-/// UIで使うアイコン(部屋・武器)とレア度の色
+/// UIで使うアイコン(部屋)とレア度の色
 /// ポーズメニュー・リザルトで共通に使う
 /// </summary>
 namespace UIIcons {
@@ -33,15 +33,7 @@ namespace UIIcons {
 		}
 	}
 
-	// 武器のアイコン画像(モデル名から。なければ空)
-	inline std::string WeaponIconPath(const std::string& modelName) {
-		if (modelName == "AssaultRifle.obj") { return "Resources/Images/Control/equipmentAssaultRifle.png"; }
-		if (modelName == "Pistol.obj")       { return "Resources/Images/Control/equipmentPistol.png"; }
-		if (modelName == "Shotgun.obj")      { return "Resources/Images/Control/equipmentShotgun.png"; }
-		if (modelName == "Spellbook.obj")    { return "Resources/Images/Control/equipmentSpellbook.png"; }
-		if (modelName == "Wavegun.obj")      { return "Resources/Images/Control/equipmentWavegun.png"; }
-		return "";
-	}
+	// 武器のアイコンは WeaponIcons(モデルから作る)を使う
 
 	// レア度の色(明るい背景でも暗い背景でも読める色)
 	inline Vector4 RarityColor(Rarity rarity) {

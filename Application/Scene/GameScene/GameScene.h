@@ -98,6 +98,9 @@ private:
 	// 武器マネージャー
 	std::unique_ptr<WeaponManager> weaponManager_ = nullptr;
 
+	// 武器アイコン(モデルを横から描いたもの。UIから WeaponIcons::Get() で使う)
+	std::unique_ptr<WeaponIcons> weaponIcons_ = nullptr;
+
 	// アイテムマネージャー
 	std::unique_ptr<ItemManager> itemManager_ = nullptr;
 

@@ -12,19 +12,10 @@ WeaponSummaryUI::WeaponSummaryUI() {
 	frame_->SetPivot({ 0.0f,0.0f });
 	frame_->SetSize(kFrameSize);
 
-	// 武器アイコン(装備UIと同じ画像)
-	const std::array<const char*, size_t(IconType::Count)> iconPaths = {
-		"Resources/Images/Control/equipmentAssaultRifle.png",
-		"Resources/Images/Control/equipmentPistol.png",
-		"Resources/Images/Control/equipmentShotgun.png",
-		"Resources/Images/Control/equipmentSpellbook.png",
-		"Resources/Images/Control/equipmentWavegun.png",
-	};
-	for (size_t i = 0; i < icons_.size(); ++i) {
-		icons_[i] = asset.LoadSprite(iconPaths[i]);
-		icons_[i]->SetPivot({ 0.5f,0.5f });
-		icons_[i]->SetSize({ kIconSize, kIconSize });
-	}
+	// 武器アイコン(装備UIと同じ見た目)
+	icon_ = std::make_unique<WeaponIconSprite>();
+	icon_->SetPivot({ 0.5f,0.5f });
+	icon_->SetSize({ kIconSize, kIconSize });
 
 	// 項目名
 	stats_[kDamage].label = "ダメージ";
@@ -80,8 +71,8 @@ void WeaponSummaryUI::SetContents(const WeaponData& data) {
 	name_ = data.GetDisplayName();
 
 	// ---- アイコン(レア度で色分け) ----
-	icon_ = FindIcon(data.modelName);
-	if (icon_) {
+	icon_->SetWeapon(data);
+	{
 		Vector4 color = { 1.0f,1.0f,1.0f,1.0f };
 		switch (data.rarity) {
 		case Rarity::Common:    color = { 0.5f,0.5f,0.5f,1.0f }; break;
@@ -100,15 +91,6 @@ void WeaponSummaryUI::SetContents(const WeaponData& data) {
 	case Rarity::Legendary: nameColor_ = { 0.7f,0.45f,0.0f,1.0f }; break;
 	default:                nameColor_ = kTextColor; break;
 	}
-}
-
-Sprite* WeaponSummaryUI::FindIcon(const std::string& modelName) {
-	if (modelName == "AssaultRifle.obj") { return icons_[size_t(IconType::AssaultRifle)].get(); }
-	if (modelName == "Pistol.obj") { return icons_[size_t(IconType::Pistol)].get(); }
-	if (modelName == "Shotgun.obj") { return icons_[size_t(IconType::Shotgun)].get(); }
-	if (modelName == "Spellbook.obj") { return icons_[size_t(IconType::Spellbook)].get(); }
-	if (modelName == "Wavegun.obj") { return icons_[size_t(IconType::Wavegun)].get(); }
-	return nullptr;
 }
 
 std::string WeaponSummaryUI::FormatNumber(float value) {
@@ -139,10 +121,8 @@ void WeaponSummaryUI::Draw() {
 	render.DrawSprite(frame_.get());
 
 	// アイコン
-	if (icon_) {
-		icon_->SetPosition(origin + kIconCenter);
-		render.DrawSprite(icon_);
-	}
+	icon_->SetPosition(origin + kIconCenter);
+	icon_->Draw();
 
 	// ステータス
 	TextStyle labelStyle;

@@ -2,10 +2,16 @@
 #include "Data/WeaponSerializer.h"
 #include "Editor/EditorFile.h"
 #include "Editor/NameReferences.h"
+#include "Objects/Weapon/Weapon.h"
+#include "Engine/Contexts/GameContext/GameContext.h"
+#include "Engine/Scene/Camera/Camera.h"
+#include "Engine/Graphics/GPUResource/RenderTexture/RenderTexture.h"
 #include <algorithm>
+#include <cfloat>
 #include <cmath>
 #include <filesystem>
 #include <format>
+#include <numbers>
 
 #ifdef USE_IMGUI
 #include "imgui.h"
@@ -17,6 +23,17 @@ namespace {
 	constexpr const char* kWeaponDir = "Resources/Data/Weapons";
 	constexpr const char* kModelDir = "Resources/Models/Weapons";
 	constexpr const char* kEnemySuffix = "_Enemy";
+
+	// モデルのプレビュー
+	constexpr uint32_t kPreviewTextureSize = 256;			// レンダーテクスチャの大きさ(px)
+	constexpr float kPreviewDisplaySize = 200.0f;			// ImGuiでの表示の大きさ(px)
+	const Vector4 kPreviewClearColor = { 0.10f, 0.10f, 0.12f, 1.0f };	// 背景色
+	constexpr float kPreviewFovY = 0.45f;					// カメラの縦の画角(ラジアン)
+	constexpr float kPreviewMargin = 1.15f;					// モデルの周りの余白(倍率)
+	constexpr float kPreviewMinRadius = 0.01f;				// モデルが小さすぎるときの大きさ
+	constexpr float kPreviewNearClip = 0.01f;				// カメラの手前の描画範囲
+	constexpr float kPreviewRotateSpeed = 1.0f;				// 自動で回すときの速さ(ラジアン/秒)
+	constexpr float kPreviewLightDown = 0.6f;				// 光を上から当てる度合い
 
 	// 名前に使える文字(ファイル名とjsonのキーを兼ねるため)
 	bool IsValidName(const std::string& name) {
@@ -30,6 +47,9 @@ namespace {
 WeaponEditor::WeaponEditor() {
 	Scan();
 }
+
+// プレビュー用のメンバが前方宣言なので、ここで破棄する
+WeaponEditor::~WeaponEditor() = default;
 
 std::string WeaponEditor::Snapshot(const WeaponData& weapon) {
 	return WeaponSerializer::ToJson(weapon).dump();
@@ -534,6 +554,12 @@ void WeaponEditor::DrawEditor(Entry& entry) {
 			ImGui::TreePop();
 		}
 
+		// モデルのプレビュー
+		if (ImGui::TreeNodeEx("モデルのプレビュー", ImGuiTreeNodeFlags_DefaultOpen)) {
+			DrawModelPreview(w);
+			ImGui::TreePop();
+		}
+
 		// レア度
 		static const char* kRarityNames[] = { "Common", "Rare", "Epic", "Legendary" };
 		int rarity = std::clamp(int(w.rarity) - 1, 0, 3);
@@ -769,5 +795,79 @@ void WeaponEditor::DrawPreview(const WeaponData& w) {
 	if (range > 60.0f) {
 		ImGui::TextDisabled("(射程が長いため、図は60までを表示しています)");
 	}
+#endif
+}
+
+void WeaponEditor::DrawModelPreview(const WeaponData& w) {
+#ifdef USE_IMGUI
+	if (w.modelName.empty() || std::find(models_.begin(), models_.end(), w.modelName) == models_.end()) {
+		ImGui::TextDisabled("(モデルがありません)");
+		return;
+	}
+
+	auto& ctx = GameContext::GetInstance();
+	auto& render = ctx.Render();
+
+	// 描画先とカメラ(初めて開いたときに作る)
+	if (!previewTexture_) {
+		previewTexture_ = render.CreateRenderTexture(kPreviewTextureSize, kPreviewTextureSize, kPreviewClearColor);
+		previewCamera_ = std::make_unique<Camera>();
+	}
+
+	// モデル(変わったときだけ読み込む)
+	const bool modelChanged = !previewModel_ || previewModelName_ != w.modelName;
+	if (modelChanged) {
+		previewModel_ = ctx.Asset().LoadModel(kModelDir, w.modelName);
+		previewModelName_ = w.modelName;
+	}
+	if (!previewModel_) { return; }
+
+	// 補正(変わったときだけ)。カメラを合わせるため、補正後のモデルの中心と大きさも求める
+	if (modelChanged || !(previewOffset_ == w.modelOffset)) {
+		previewOffset_ = w.modelOffset;
+		const Matrix4x4 rootMatrix = Weapon::ApplyModelOffsetToModel(previewModel_.get(), previewOffset_);
+		Vector3 minPos{};
+		Vector3 maxPos{};
+		if (Weapon::GetModelBounds(previewModel_.get(), rootMatrix, minPos, maxPos)) {
+			previewCenter_ = (minPos + maxPos) * 0.5f;
+			previewRadius_ = (std::max)(Length(maxPos - minPos) * 0.5f, kPreviewMinRadius);
+		} else {
+			previewCenter_ = {};
+			previewRadius_ = 1.0f;
+		}
+	}
+
+	// 操作
+	ImGui::Checkbox("回転させる", &previewRotate_);
+	ImGui::SameLine();
+	if (ImGui::SmallButton("横向きに戻す")) {
+		previewYaw_ = 0.0f;
+		previewRotate_ = false;
+	}
+	if (previewRotate_) {
+		previewYaw_ = std::fmod(previewYaw_ + kPreviewRotateSpeed * ctx.GetDeltatime(), 2.0f * std::numbers::pi_v<float>);
+	}
+
+	// カメラ: +X側から横向きに見る(武器の前 +Z が右)。モデル全体が収まる距離に置く
+	const float yaw = -std::numbers::pi_v<float> *0.5f + previewYaw_;
+	const Vector3 forward = { std::sin(yaw), 0.0f, std::cos(yaw) };
+	const float distance = previewRadius_ * kPreviewMargin / std::sin(kPreviewFovY * 0.5f);
+	previewCamera_->transform_ = { { 1.0f, 1.0f, 1.0f }, { 0.0f, yaw, 0.0f }, previewCenter_ - forward * distance };
+	previewCamera_->Update();
+	previewCamera_->projectionMatrix_ = MakePerspectiveFovMatrix(kPreviewFovY, previewTexture_->GetAspect(), kPreviewNearClip, distance + previewRadius_ * 2.0f);
+
+	// 光はカメラの向きから、少し上から当てる
+	DirectionalLight light;
+	light.direction = Normalize(Vector3{ forward.x, -kPreviewLightDown, forward.z });
+	render.SetPreviewDirectionalLight(light);
+
+	// レンダーテクスチャに描いて表示
+	render.BeginRenderTexture(previewTexture_.get(), previewCamera_.get());
+	render.DrawModel(previewModel_.get());
+	render.EndRenderTexture();
+
+	ImGui::Image((ImTextureID)previewTexture_->GetSRVHandle().ptr, ImVec2(kPreviewDisplaySize, kPreviewDisplaySize));
+#else
+	(void)w;
 #endif
 }

@@ -66,6 +66,8 @@ void CommandListManager::ExecuteAndWait() {
 
 	Wait();
 	Reset();
+
+	if (onExecuteAndWait_) { onExecuteAndWait_(); }
 }
 
 void CommandListManager::Wait() {

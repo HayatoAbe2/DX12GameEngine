@@ -75,6 +75,8 @@ public:
 	void SetTextureRect(float x, float y, float w, float h);
 	// テクスチャの大きさ(ピクセル)
 	Vector2 GetTextureSize() const;
+	// テクスチャの差し替え(レンダーテクスチャを包んだTextureなども使える)
+	void SetTexture(std::shared_ptr<Texture> texture) { material_->SetTexture(std::move(texture)); }
 
 	void ImGuiEdit();
 

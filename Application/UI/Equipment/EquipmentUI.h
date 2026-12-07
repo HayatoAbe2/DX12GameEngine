@@ -1,6 +1,7 @@
 #pragma once
 #include "GameCommon.h"
 #include "Rarity.h"
+#include "UI/Icons/WeaponIcons.h"
 
 class Player;
 
@@ -21,20 +22,9 @@ private:
 
 	Player* player_ = nullptr;
 
-	Sprite* equipment_ = nullptr;
-	Sprite* equipment2_ = nullptr;
-
-	std::unique_ptr<Sprite> equipAssaultRifle_ = nullptr;
-	std::unique_ptr<Sprite> equipPistol_ = nullptr;
-	std::unique_ptr<Sprite> equipShotgun_ = nullptr;
-	std::unique_ptr<Sprite> equipFireBall_ = nullptr;
-	std::unique_ptr<Sprite> equipWavegun_ = nullptr;
-
-	std::unique_ptr<Sprite> equipAssaultRifle2_ = nullptr;
-	std::unique_ptr<Sprite> equipPistol2_ = nullptr;
-	std::unique_ptr<Sprite> equipShotgun2_ = nullptr;
-	std::unique_ptr<Sprite> equipFireBall2_ = nullptr;
-	std::unique_ptr<Sprite> equipWavegun2_ = nullptr;
+	// 武器アイコン(持っている武器 / もう1つの武器)
+	std::unique_ptr<WeaponIconSprite> equipment_ = nullptr;
+	std::unique_ptr<WeaponIconSprite> equipment2_ = nullptr;
 
 	std::unique_ptr<Sprite> ammo_ = nullptr;
 	std::unique_ptr<Sprite> ammo2_ = nullptr;
@@ -54,8 +44,6 @@ private:
 
 	// レア度ごとの武器アイコンの色
 	static Vector4 RarityIconColor(Rarity rarity);
-	// 武器のモデル名からアイコンを選ぶ(main: 持っている武器用 / sub: もう1つの武器用)。見つからなければ current のまま
-	Sprite* SelectIcon(const std::string& modelName, bool isMain, Sprite* current) const;
 
 };
 

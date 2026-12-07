@@ -53,6 +53,11 @@ std::vector<std::string> WeaponManager::GetWeaponNames() const {
 	return names;
 }
 
+const WeaponData* WeaponManager::GetWeaponData(const std::string& name) const {
+	const auto it = weaponDataMap.find(name);
+	return it != weaponDataMap.end() ? &it->second : nullptr;
+}
+
 std::vector<std::string> WeaponManager::GetEnemyAttackNames() const {
 	const std::string suffix = kEnemySuffix;
 	std::vector<std::string> names;

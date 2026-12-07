@@ -13,35 +13,18 @@ Vector4 EquipmentUI::RarityIconColor(Rarity rarity) {
 	}
 }
 
-Sprite* EquipmentUI::SelectIcon(const std::string& modelName, bool isMain, Sprite* current) const {
-	if (modelName == "AssaultRifle.obj") { return isMain ? equipAssaultRifle_.get() : equipAssaultRifle2_.get(); }
-	if (modelName == "Pistol.obj") { return isMain ? equipPistol_.get() : equipPistol2_.get(); }
-	if (modelName == "Shotgun.obj") { return isMain ? equipShotgun_.get() : equipShotgun2_.get(); }
-	if (modelName == "Spellbook.obj") { return isMain ? equipFireBall_.get() : equipFireBall2_.get(); }
-	if (modelName == "Wavegun.obj") { return isMain ? equipWavegun_.get() : equipWavegun2_.get(); }
-	return current;
-}
-
 void EquipmentUI::Initialize(Player* player) {
 	player_ = player;
 
 	auto& ctx = GameContext::GetInstance();
 	auto& asset = ctx.Asset();
 
-	equipAssaultRifle_ = asset.LoadSprite("Resources/Images/Control/equipmentAssaultRifle.png");
-	equipPistol_ = asset.LoadSprite("Resources/Images/Control/equipmentPistol.png");
-	equipShotgun_ = asset.LoadSprite("Resources/Images/Control/equipmentShotgun.png");
-	equipFireBall_ = asset.LoadSprite("Resources/Images/Control/equipmentSpellbook.png");
-	equipWavegun_ = asset.LoadSprite("Resources/Images/Control/equipmentWavegun.png");
-
-	equipAssaultRifle2_ = asset.LoadSprite("Resources/Images/Control/equipmentAssaultRifle.png");
-	equipPistol2_ = asset.LoadSprite("Resources/Images/Control/equipmentPistol.png");
-	equipShotgun2_ = asset.LoadSprite("Resources/Images/Control/equipmentShotgun.png");
-	equipFireBall2_ = asset.LoadSprite("Resources/Images/Control/equipmentSpellbook.png");
-	equipWavegun2_ = asset.LoadSprite("Resources/Images/Control/equipmentWavegun.png");
-
-	equipment_ = equipPistol_.get();
-	equipment2_ = equipShotgun_.get();
+	equipment_ = std::make_unique<WeaponIconSprite>();
+	equipment_->SetSize(kMainWeaponUIData.size);
+	equipment_->SetPosition(kMainWeaponUIData.pos);
+	equipment2_ = std::make_unique<WeaponIconSprite>();
+	equipment2_->SetSize(kSubWeaponUIData.size);
+	equipment2_->SetPosition(kSubWeaponUIData.pos);
 
 	// 操作
 	shootUIKey = asset.LoadSprite(ControlIcons::kKeyboardTexture);
@@ -74,19 +57,15 @@ void EquipmentUI::Update() {
 		// 所持武器レア度
 		auto weapon = player_->GetWeapon();
 
-		// 武器アイコン(アイコンを選んでから、レア度の色を付ける)
-		equipment_ = SelectIcon(weapon->GetData().modelName, true, equipment_);
+		// 武器アイコン(枠にレア度の色を付ける)
+		equipment_->SetWeapon(weapon->GetData());
 		equipment_->SetColor(RarityIconColor(weapon->GetData().rarity));
-		equipment_->SetSize(kMainWeaponUIData.size);
-		equipment_->SetPosition(kMainWeaponUIData.pos);
 
 		auto weapon2 = player_->GetSubWeapon();
 		if (weapon2 != nullptr) {
 			// 二個目
-			equipment2_ = SelectIcon(weapon2->GetData().modelName, false, equipment2_);
+			equipment2_->SetWeapon(weapon2->GetData());
 			equipment2_->SetColor(RarityIconColor(weapon2->GetData().rarity));
-			equipment2_->SetSize(kSubWeaponUIData.size);
-			equipment2_->SetPosition(kSubWeaponUIData.pos);
 
 			const float usedRate2 = 1.0f - weapon2->GetCharge() / weapon2->GetData().stats.maxCharge;
 			ammo2_->SetSize({ kSubWeaponUIData.size.x * usedRate2, kSubWeaponUIData.size.y });
@@ -114,7 +93,7 @@ void EquipmentUI::Draw() {
 		} else {
 			render.DrawSprite(shootUIKey.get());
 		}
-		render.DrawSprite(equipment_);
+		equipment_->Draw();
 		render.DrawSprite(ammo_.get());
 	}
 
@@ -128,7 +107,7 @@ void EquipmentUI::Draw() {
 		} else {
 			render.DrawSprite(swapUIKey.get());
 		}
-		render.DrawSprite(equipment2_);
+		equipment2_->Draw();
 		render.DrawSprite(ammo2_.get());
 	}
 }

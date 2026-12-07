@@ -1,6 +1,7 @@
 #pragma once
 #include "Engine/App/WindowConfig.h"
 #include "GameCommon.h"
+#include "UI/Icons/WeaponIcons.h"
 #include <array>
 #include <string>
 #include <vector>
@@ -68,7 +69,7 @@ private:
 	// 通った部屋のアイコン
 	std::vector<std::unique_ptr<Sprite>> routeIcons_;
 	// 武器のアイコン(メイン・サブ)
-	std::array<std::unique_ptr<Sprite>, 2> weaponIcons_;
+	std::array<std::unique_ptr<WeaponIconSprite>, 2> weaponIcons_;
 	// パッシブのアイコン(プレイヤーのものを借りるので、閉じたら元に戻す)
 	struct BorrowedSprite {
 		Sprite* sprite = nullptr;

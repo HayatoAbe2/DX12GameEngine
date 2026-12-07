@@ -106,6 +106,10 @@ void GameScene::Initialize() {
 	weaponManager_ = std::make_unique<WeaponManager>();
 	weaponManager_->Initialize();
 
+	// 武器アイコン(UIより先に作る。武器データにある武器は、開始直後から1フレームに1つずつ描いておく)
+	weaponIcons_ = std::make_unique<WeaponIcons>();
+	weaponIcons_->Prepare(*weaponManager_);
+
 	// アイテムマネージャー
 	itemManager_ = std::make_unique<ItemManager>();
 	itemManager_->Initialize(weaponManager_.get(), enemyManager_.get(), bulletManager_.get());
@@ -372,6 +376,9 @@ void GameScene::Draw() {
 		render.AddPostEffect(PostEffectType::Outline);
 	}
 
+	// まだ描いていない武器アイコンを描く(レンダーテクスチャへ。1フレームに1つ)
+	weaponIcons_->BakePending();
+
 	if (fade_->GetPhase() != FadePhase::None) {
 		render.AddPostEffect(PostEffectType::RadialBlur);
 	}
@@ -430,6 +437,7 @@ void GameScene::Draw() {
 	spawnEditor_->Draw(enemyManager_->GetEnemyNames());
 	floorEditor_->Draw();
 	weaponEditor_->Draw();
+	weaponIcons_->DrawImGui();
 
 	// モデル補正をプレイヤーが持っている武器に反映
 	{

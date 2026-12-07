@@ -33,6 +33,16 @@ void Renderer::Initialize(DirectXContext* dxContext) {
 	dummyLightBuffer_->Map(0, nullptr, reinterpret_cast<void**>(&dummyLight_));
 	*dummyLight_ = LightsForGPU{}; // 霧などは無効の状態にしておく
 
+	// レンダーテクスチャ描画用のカメラ位置・ライト
+	previewCameraBuffer_ = dxContext_->GetBufferManager()->CreateUploadBuffer(sizeof(CameraForGPU));
+	previewCameraBuffer_->Map(0, nullptr, reinterpret_cast<void**>(&previewCameraData_));
+	previewLightBuffer_ = dxContext_->GetBufferManager()->CreateUploadBuffer(sizeof(LightsForGPU));
+	previewLightBuffer_->Map(0, nullptr, reinterpret_cast<void**>(&previewLight_));
+	*previewLight_ = LightsForGPU{}; // 霧は無効
+	// 平行光源だけにする
+	for (auto& light : previewLight_->pointLights) { light.intensity = 0.0f; }
+	for (auto& light : previewLight_->spotLights) { light.intensity = 0.0f; }
+
 	skinningSystem_ = std::make_unique<SkinningSystem>();
 	particleCompute_ = std::make_unique<ParticleCompute>();
 
@@ -128,15 +138,15 @@ void Renderer::UpdateSpriteTransform(Sprite* sprite) {
 
 void Renderer::DrawModel(Model* model, LightManager* lightManager, BlendMode blendMode, ShaderHandle shader) {
 	// GPUに渡すデータの更新
-	cameraData_->position = camera_->transform_.translate;
-	if (lightManager) { lightManager->Update(); }
+	const D3D12_GPU_VIRTUAL_ADDRESS cameraCBV = UpdateCameraCBV();
+	const D3D12_GPU_VIRTUAL_ADDRESS lightCBV = UpdateLightCBV(lightManager);
 
 	auto cmdList = dxContext_->GetCommandListManager()->GetCommandList();
 	auto pso = dxContext_->GetPipelineStateManager()->GetPSO(MainPSOType::Standard, blendMode);
 	auto rootSig = dxContext_->GetRootSignatureManager()->GetRootSignature(RootSignatures::Standard).Get();
 	// エフェクト(加算など)のモデルは、下にアウトラインが出ないようにマスクに印を付ける
 	const bool markCover = IsScenePass() && blendMode != BlendMode::None && blendMode != BlendMode::Normal && ShouldMarkOutlineCover();
-	if (dxContext_->GetCurrentPass() == RenderPass::OutlineMask) {
+	if (IsOutlineMaskPass()) {
 		// OutlineMaskパスでは、マスク用のシェーダーで描画
 		// 加算にして r(アウトラインをかける)だけを足し、先に描いたパーティクルなどの印(g)は残す
 		shader = outlineMaskShader_;
@@ -166,9 +176,9 @@ void Renderer::DrawModel(Model* model, LightManager* lightManager, BlendMode ble
 	cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
 	// カメラ
-	cmdList->SetGraphicsRootConstantBufferView(4, cameraBuffer_->GetGPUVirtualAddress());
+	cmdList->SetGraphicsRootConstantBufferView(4, cameraCBV);
 	// ライト
-	cmdList->SetGraphicsRootConstantBufferView(5, lightManager->GetLightResource()->GetGPUVirtualAddress());
+	cmdList->SetGraphicsRootConstantBufferView(5, lightCBV);
 
 	DrawNode(model, cmdList, model->GetRootNode(), MakeIdentity4x4());
 
@@ -182,18 +192,62 @@ void Renderer::DrawModel(Model* model, LightManager* lightManager, BlendMode ble
 }
 
 bool Renderer::ShouldMarkOutlineCover() const {
+	// レンダーテクスチャにはアウトラインをかけないので、印も付けない
+	if (dxContext_->IsRenderingToTexture()) { return false; }
 	return dxContext_->IsOutlineMaskUsed() || dxContext_->HasPostEffect(PostEffectType::Outline);
+}
+
+D3D12_GPU_VIRTUAL_ADDRESS Renderer::UpdateCameraCBV() {
+	if (IsRenderingToTexture()) {
+		// メイン画面のカメラ位置は書き換えない
+		previewCameraData_->position = camera_->transform_.translate;
+		return previewCameraBuffer_->GetGPUVirtualAddress();
+	}
+	cameraData_->position = camera_->transform_.translate;
+	return cameraBuffer_->GetGPUVirtualAddress();
+}
+
+D3D12_GPU_VIRTUAL_ADDRESS Renderer::UpdateLightCBV(LightManager* lightManager) {
+	if (IsRenderingToTexture()) {
+		// 霧なし・平行光源だけのライト
+		return previewLightBuffer_->GetGPUVirtualAddress();
+	}
+	if (lightManager) {
+		lightManager->Update();
+		return lightManager->GetLightResource()->GetGPUVirtualAddress();
+	}
+	return dummyLightBuffer_->GetGPUVirtualAddress();
+}
+
+std::unique_ptr<RenderTexture> Renderer::CreateRenderTexture(uint32_t width, uint32_t height, const Vector4& clearColor) {
+	auto renderTexture = std::make_unique<RenderTexture>();
+	renderTexture->Initialize(dxContext_, width, height, clearColor);
+	return renderTexture;
+}
+
+void Renderer::BeginRenderTexture(RenderTexture* renderTexture, Camera* camera, bool clear) {
+	assert(camera);
+	dxContext_->BeginRenderTexture(renderTexture, clear);
+	// カメラを差し替え(DirectXContext側のカメラはポストエフェクト用なので、メイン画面のままにする)
+	cameraBeforeRenderTexture_ = camera_;
+	camera_ = camera;
+}
+
+void Renderer::EndRenderTexture() {
+	dxContext_->EndRenderTexture();
+	camera_ = cameraBeforeRenderTexture_;
+	cameraBeforeRenderTexture_ = nullptr;
 }
 
 void Renderer::DrawModelInstance(InstancedModel* model, LightManager* lightManager, BlendMode blendMode, ShaderHandle shader) {
 	// GPUに渡すデータの更新
-	cameraData_->position = camera_->transform_.translate;
-	if (lightManager) { lightManager->Update(); }
+	const D3D12_GPU_VIRTUAL_ADDRESS cameraCBV = UpdateCameraCBV();
+	const D3D12_GPU_VIRTUAL_ADDRESS lightCBV = UpdateLightCBV(lightManager);
 
 	auto cmdList = dxContext_->GetCommandListManager()->GetCommandList();
 	auto pso = dxContext_->GetPipelineStateManager()->GetPSO(MainPSOType::Instancing, blendMode);
 	auto rootSig = dxContext_->GetRootSignatureManager()->GetRootSignature(RootSignatures::Instancing).Get();
-	if (dxContext_->GetCurrentPass() == RenderPass::OutlineMask) {
+	if (IsOutlineMaskPass()) {
 		// OutlineMaskパスでは、マスク用のシェーダーで描画(DrawModelと同じく加算で、先に付けた印を残す)
 		shader = outlineMaskInstanceShader_;
 		blendMode = BlendMode::Add;
@@ -218,13 +272,9 @@ void Renderer::DrawModelInstance(InstancedModel* model, LightManager* lightManag
 	// インスタンス用SRVの設定
 	cmdList->SetGraphicsRootDescriptorTable(4, model->GetParticleSRVHandle());
 	// カメラ
-	cmdList->SetGraphicsRootConstantBufferView(5, cameraBuffer_->GetGPUVirtualAddress());
-	if (lightManager) {
-		// ライト
-		cmdList->SetGraphicsRootConstantBufferView(6, lightManager->GetLightResource()->GetGPUVirtualAddress());
-	} else {
-		cmdList->SetGraphicsRootConstantBufferView(6, dummyLightBuffer_->GetGPUVirtualAddress());
-	}
+	cmdList->SetGraphicsRootConstantBufferView(5, cameraCBV);
+	// ライト
+	cmdList->SetGraphicsRootConstantBufferView(6, lightCBV);
 
 	DrawNodeInstance(model, cmdList, model->GetRootNode(), MakeIdentity4x4());
 }
@@ -276,6 +326,8 @@ void Renderer::DrawParticles(ParticleSystem* particleSys, BlendMode blendMode) {
 void Renderer::DrawGPUParticle(ParticleSystem* particleSys, BlendMode blendMode) {
 	// Scene以外のパスではモデル以外は描画しない
 	if (!IsScenePass()) { return; }
+	// ビュー行列のバッファがメイン画面用の1つだけなので、レンダーテクスチャには描かない
+	if (IsRenderingToTexture()) { return; }
 
 	Material* material = particleSys->GetMaterial();
 	// マテリアル更新
@@ -1026,6 +1078,8 @@ void Renderer::InitializeSkybox() {
 void Renderer::DrawSkybox(Texture* texture, LightManager* lightManager) {
 	// Scene以外のパスではモデル以外は描画しない
 	if (!IsScenePass()) { return; }
+	// 行列のバッファが1つしかなく、メイン画面の描画を上書きしてしまうので、レンダーテクスチャには描かない
+	if (IsRenderingToTexture()) { return; }
 
 	skybox.transformData->WVP = skybox.transformData->World * camera_->viewMatrix_ * camera_->projectionMatrix_;
 

@@ -59,9 +59,8 @@ void Result::Setup(Player* player) {
 	if (player) {
 		for (Weapon* weapon : { player->GetWeapon(), player->GetSubWeapon() }) {
 			if (!weapon) { continue; }
-			std::string path = UIIcons::WeaponIconPath(weapon->GetData().modelName);
-			if (path.empty()) { continue; }
-			auto icon = asset.LoadSprite(path);
+			auto icon = std::make_unique<WeaponIconSprite>();
+			icon->SetWeapon(weapon->GetData());
 			icon->SetPivot({ 0.5f, 0.5f });
 			icon->SetColor(UIIcons::RarityColor(weapon->GetData().rarity));
 			weaponIcons_.push_back(std::move(icon));
@@ -302,7 +301,7 @@ void Result::DrawEquipment() {
 	for (auto& icon : weaponIcons_) {
 		icon->SetSize({ weaponSize * pop, weaponSize * pop });
 		icon->SetPosition({ x + weaponSize * 0.5f, y });
-		render.DrawSprite(icon.get());
+		icon->Draw();
 		x += weaponSize + gap;
 	}
 	if (!weaponIcons_.empty() && !passiveIcons_.empty()) { x += 24.0f; }

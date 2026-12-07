@@ -50,9 +50,8 @@ void PauseMenu::Open() {
 	for (size_t i = 0; i < weapons.size(); ++i) {
 		weaponIcons_[i].reset();
 		if (!weapons[i]) { continue; }
-		std::string path = UIIcons::WeaponIconPath(weapons[i]->GetData().modelName);
-		if (path.empty()) { continue; }
-		weaponIcons_[i] = asset.LoadSprite(path);
+		weaponIcons_[i] = std::make_unique<WeaponIconSprite>();
+		weaponIcons_[i]->SetWeapon(weapons[i]->GetData());
 		weaponIcons_[i]->SetPivot({ 0.5f, 0.5f });
 		weaponIcons_[i]->SetSize({ kWeaponIconSize, kWeaponIconSize });
 		weaponIcons_[i]->SetColor(UIIcons::RarityColor(weapons[i]->GetData().rarity));
@@ -244,7 +243,7 @@ void PauseMenu::DrawInfo() {
 
 		if (weaponIcons_[i]) {
 			weaponIcons_[i]->SetPosition({ left + kWeaponIconSize * 0.5f, y + kWeaponIconSize * 0.5f });
-			GameContext::GetInstance().Render().DrawSprite(weaponIcons_[i].get());
+			weaponIcons_[i]->Draw();
 		}
 		float textX = left + kWeaponIconSize + 16.0f;
 		Vector2 slotSize = Text(slotNames[i], { textX, y + 4.0f }, 18.0f, kSubTextColor);

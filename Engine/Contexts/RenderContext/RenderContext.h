@@ -48,6 +48,17 @@ public:
 
 	// レンダーパス変更(clearがtrueなら切り替え先をクリア)
 	void BeginPass(RenderPass pass, bool clear = false) { renderer_->BeginPass(pass, clear); }
+
+	// レンダーテクスチャ(画面外の描画先)の作成。表示はGetSRVHandle()をスプライトやImGui::Imageに渡す
+	std::unique_ptr<RenderTexture> CreateRenderTexture(uint32_t width, uint32_t height, const Vector4& clearColor = { 0.0f, 0.0f, 0.0f, 0.0f }) {
+		return renderer_->CreateRenderTexture(width, height, clearColor);
+	}
+	// レンダーテクスチャへの描画開始(EndRenderTextureまで、指定のカメラと霧なしのライトで描画。ポストエフェクトはかからない)
+	void BeginRenderTexture(RenderTexture* renderTexture, Camera* camera, bool clear = true) { renderer_->BeginRenderTexture(renderTexture, camera, clear); }
+	// レンダーテクスチャへの描画終了(メイン画面の描画先とカメラに戻す)
+	void EndRenderTexture() { renderer_->EndRenderTexture(); }
+	// プレビュー用の平行光源(レンダーテクスチャへの描画で使う)
+	void SetPreviewDirectionalLight(const DirectionalLight& light) { renderer_->SetPreviewDirectionalLight(light); }
 private:
 	Renderer* renderer_ = nullptr;
 	LightManager* lightManager_ = nullptr;

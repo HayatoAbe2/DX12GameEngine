@@ -17,6 +17,8 @@
 #include "Engine/Graphics/SkinningSystem/SkinningSystem.h"
 #include "Engine/Graphics/Renderer/ParticleCompute/ParticleCompute.h"
 #include "Engine/Graphics/Text/TextRenderer.h"
+#include "Engine/Graphics/GPUResource/RenderTexture/RenderTexture.h"
+#include <memory>
 
 class Model;
 class InstancedModel;
@@ -114,6 +116,34 @@ public:
 	// レンダーパス切り替え
 	void BeginPass(RenderPass pass, bool clear) { dxContext_->BeginPass(pass, clear); }
 
+	/// <summary>
+	/// レンダーテクスチャの作成
+	/// </summary>
+	/// <param name="width">幅(px)</param>
+	/// <param name="height">高さ(px)</param>
+	/// <param name="clearColor">描画開始時にクリアする色</param>
+	std::unique_ptr<RenderTexture> CreateRenderTexture(uint32_t width, uint32_t height, const Vector4& clearColor);
+
+	/// <summary>
+	/// レンダーテクスチャへの描画開始。EndRenderTextureまでのモデル描画は、指定のカメラとプレビュー用のライト(霧なし)で行う
+	/// アウトラインのマスクやポストエフェクトはかからない。Skybox・GPUパーティクルは描画されない
+	/// プレビュー用のカメラ位置・ライトは1フレームに1つなので、1フレームで描くレンダーテクスチャは同じカメラ・ライトになる
+	/// </summary>
+	/// <param name="renderTexture">描画先</param>
+	/// <param name="camera">描画に使うカメラ(射影行列はrenderTexture->GetAspect()で作っておく)</param>
+	/// <param name="clear">trueなら色と深度をクリア</param>
+	void BeginRenderTexture(RenderTexture* renderTexture, Camera* camera, bool clear = true);
+
+	// レンダーテクスチャへの描画終了(メイン画面の描画先とカメラに戻す)
+	void EndRenderTexture();
+
+	// レンダーテクスチャに描画中か
+	bool IsRenderingToTexture() const { return dxContext_->IsRenderingToTexture(); }
+
+	// プレビュー用の平行光源(レンダーテクスチャへの描画で使う)
+	void SetPreviewDirectionalLight(const DirectionalLight& light) { previewLight_->directionalLight = light; }
+	const DirectionalLight& GetPreviewDirectionalLight() const { return previewLight_->directionalLight; }
+
 #ifdef USE_IMGUI
 	bool GetSceneWindowHovered() { return dxContext_->GetSceneWindowHovered(); }
 	void SetGizmoCtx(const GizmoCtx& ctx) { dxContext_->SetGizmoCtx(ctx); }
@@ -127,8 +157,15 @@ private:
 	void InitializeCircle();
 	void InitializeSkybox();
 
-	// Scene以外のパス(OutlineMaskなど)ではモデル以外を描画しないための確認
-	bool IsScenePass() { return dxContext_->GetCurrentPass() == RenderPass::Scene; }
+	// Scene以外のパス(OutlineMaskなど)ではモデル以外を描画しないための確認(レンダーテクスチャに描画中はScene扱い)
+	bool IsScenePass() { return IsRenderingToTexture() || dxContext_->GetCurrentPass() == RenderPass::Scene; }
+	// OutlineMaskパスに描画中か(レンダーテクスチャに描画中は違う)
+	bool IsOutlineMaskPass() { return !IsRenderingToTexture() && dxContext_->GetCurrentPass() == RenderPass::OutlineMask; }
+
+	// 描画先に合わせて、カメラ位置を書き込んでCBVを返す(レンダーテクスチャに描画中はプレビュー用)
+	D3D12_GPU_VIRTUAL_ADDRESS UpdateCameraCBV();
+	// 描画先に合わせて、ライトを更新してCBVを返す(レンダーテクスチャに描画中はプレビュー用。lightManagerがなければダミー)
+	D3D12_GPU_VIRTUAL_ADDRESS UpdateLightCBV(LightManager* lightManager);
 
 	DirectXContext* dxContext_ = nullptr;
 
@@ -164,6 +201,14 @@ private:
 
 	LightsForGPU* dummyLight_;
 	Microsoft::WRL::ComPtr<ID3D12Resource> dummyLightBuffer_;
+
+	// レンダーテクスチャ描画用のカメラ位置・ライト(霧なし)
+	CameraForGPU* previewCameraData_ = nullptr;
+	Microsoft::WRL::ComPtr<ID3D12Resource> previewCameraBuffer_;
+	LightsForGPU* previewLight_ = nullptr;
+	Microsoft::WRL::ComPtr<ID3D12Resource> previewLightBuffer_;
+	// レンダーテクスチャ描画前のカメラ(描画後に戻す)
+	Camera* cameraBeforeRenderTexture_ = nullptr;
 
 	struct ShapeData {
 		Microsoft::WRL::ComPtr<ID3D12Resource> vertexResource = nullptr;

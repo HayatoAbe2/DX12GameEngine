@@ -2,6 +2,7 @@
 #include <d3d12.h>
 #include <cstdint>
 #include <wrl.h>
+#include <functional>
 
 class DeviceManager;
 
@@ -54,7 +55,12 @@ public:
 
 	void Reset();
 
+	// ExecuteAndWaitでコマンドリストを作り直した後に呼ぶ処理
+	// (描画の途中でテクスチャを読み込んだときに、描画先などの設定を戻すため)
+	void SetOnExecuteAndWait(std::function<void()> callback) { onExecuteAndWait_ = std::move(callback); }
+
 private:
+	std::function<void()> onExecuteAndWait_;
 
 	// フェンス
 	Microsoft::WRL::ComPtr<ID3D12Fence> fence_ = nullptr;

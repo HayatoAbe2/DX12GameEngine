@@ -285,6 +285,7 @@ if exist "$(WindowsSdkDir)bin\$(WindowsSdkVersion)\x64\dxil.dll" copy "$(Windows
     <ClCompile Include="Engine\Math\Matrix4x4\Matrix4x4.cpp" />
     <ClCompile Include="Engine\SceneObject\Model\Model.cpp" />
     <ClCompile Include="Engine\Graphics\GPUResource\RenderTargetManager\RenderTargetManager.cpp" />
+    <ClCompile Include="Engine\Graphics\GPUResource\RenderTexture\RenderTexture.cpp" />
     <ClCompile Include="Engine\Scene\SceneManager\SceneManager.cpp" />
     <ClCompile Include="Engine\Graphics\Pipeline\ShaderCompiler\ShaderCompiler.cpp" />
     <ClCompile Include="Engine\SceneObject\Sprite\Sprite.cpp" />
@@ -331,6 +332,7 @@ if exist "$(WindowsSdkDir)bin\$(WindowsSdkVersion)\x64\dxil.dll" copy "$(Windows
     <ClCompile Include="Engine\SceneObject\Video\VideoTexture\VideoTexture.cpp" />
     <ClCompile Include="Engine\SceneObject\Video\VideoPlayer\VideoPlayer.cpp" />
     <ClCompile Include="Application\UI\WeaponSummary\WeaponSummary.cpp" />
+    <ClCompile Include="Application\UI\Icons\WeaponIcons.cpp" />
     <ClCompile Include="Application\Effect\Death\DeathEffect.cpp" />
     <ClCompile Include="Application\UI\PauseMenu\PauseMenu.cpp" />
     <ClCompile Include="Application\Effect\HitStop\HitStop.cpp" />
@@ -650,6 +652,7 @@ if exist "$(WindowsSdkDir)bin\$(WindowsSdkVersion)\x64\dxil.dll" copy "$(Windows
     <ClInclude Include="Engine\Math\Matrix4x4\Matrix4x4.h" />
     <ClInclude Include="Engine\SceneObject\Model\Model.h" />
     <ClInclude Include="Engine\Graphics\GPUResource\RenderTargetManager\RenderTargetManager.h" />
+    <ClInclude Include="Engine\Graphics\GPUResource\RenderTexture\RenderTexture.h" />
     <ClInclude Include="Engine\Scene\SceneManager\SceneManager.h" />
     <ClInclude Include="Engine\Graphics\Pipeline\ShaderCompiler\ShaderCompiler.h" />
     <ClInclude Include="Engine\SceneObject\Sprite\Sprite.h" />
@@ -716,6 +719,7 @@ if exist "$(WindowsSdkDir)bin\$(WindowsSdkVersion)\x64\dxil.dll" copy "$(Windows
     <ClInclude Include="Application\Effect\Death\DeathEffect.h" />
     <ClInclude Include="Application\UI\PauseMenu\PauseMenu.h" />
     <ClInclude Include="Application\UI\Icons\UIIcons.h" />
+    <ClInclude Include="Application\UI\Icons\WeaponIcons.h" />
     <ClInclude Include="Application\UI\Icons\MenuInput.h" />
     <ClInclude Include="Application\UI\Icons\ControlIcons.h" />
     <ClInclude Include="Application\UI\UIStyle.h" />

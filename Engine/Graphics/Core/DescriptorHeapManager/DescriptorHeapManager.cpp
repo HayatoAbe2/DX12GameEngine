@@ -2,10 +2,10 @@
 #include <cassert>
 
 void DescriptorHeapManager::Initialize(ID3D12Device* device) {
-		// RTV用のヒープでディスクリプタの数は6(SwapChain2 + RenderTexture2 + SceneView + OutlineMask)。RTVはShader内で触るものではないので、ShaderVisibleはfalse
-		rtvDescriptorHeap_ = CreateDescriptorHeap(device, D3D12_DESCRIPTOR_HEAP_TYPE_RTV, 6, false);
-		// DSV用のヒープでディスクリプタの数は1。DSVはShader内で触るものではないので、ShaderVisibleはfalse
-		dsvDescriptorHeap_ = CreateDescriptorHeap(device, D3D12_DESCRIPTOR_HEAP_TYPE_DSV, 1, false);
+		// RTV用のヒープ。固定分(SwapChain2 + RenderTexture2 + SceneView + OutlineMask)の後ろにレンダーテクスチャ用を確保する。RTVはShader内で触るものではないので、ShaderVisibleはfalse
+		rtvDescriptorHeap_ = CreateDescriptorHeap(device, D3D12_DESCRIPTOR_HEAP_TYPE_RTV, kFixedRTVCount + kMaxExtraRenderTargetCount, false);
+		// DSV用のヒープ。固定分(メイン画面)の後ろにレンダーテクスチャ用を確保する。DSVはShader内で触るものではないので、ShaderVisibleはfalse
+		dsvDescriptorHeap_ = CreateDescriptorHeap(device, D3D12_DESCRIPTOR_HEAP_TYPE_DSV, kFixedDSVCount + kMaxExtraRenderTargetCount, false);
 		// DescriptorSizeを取得
 		descriptorSizeRTV_ = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
 		descriptorSizeDSV_ = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_DSV);
@@ -39,4 +39,16 @@ D3D12_GPU_DESCRIPTOR_HANDLE DescriptorHeapManager::GetGPUDescriptorHandle(
 	D3D12_GPU_DESCRIPTOR_HANDLE handleGPU = descriptorHeap->GetGPUDescriptorHandleForHeapStart();
 	handleGPU.ptr += (descriptorSize * index);
 	return handleGPU;
+}
+
+uint32_t DescriptorHeapManager::IndexAllocator::Allocate() {
+	// 解放済みの番号があれば再利用
+	if (!freeList.empty()) {
+		uint32_t index = freeList.back();
+		freeList.pop_back();
+		return index;
+	}
+	// 上限を超えたら、kMaxExtraRenderTargetCountを増やす
+	assert(next < max);
+	return next++;
 }

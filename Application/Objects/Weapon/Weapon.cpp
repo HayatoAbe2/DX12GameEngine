@@ -24,8 +24,9 @@ void Weapon::SetModelOffset(const WeaponModelOffset& offset) {
 	ApplyModelOffset();
 }
 
-void Weapon::ApplyModelOffset() {
-	const WeaponModelOffset& o = data_.modelOffset;
+Matrix4x4 Weapon::ApplyModelOffsetToModel(Model* model, const WeaponModelOffset& o) {
+	if (!model || !model->GetRootNode()) { return MakeIdentity4x4(); }
+
 	constexpr float kDegToRad = std::numbers::pi_v<float> / 180.0f;
 	Transform correction;
 	correction.scale = { o.scale, o.scale, o.scale };
@@ -35,14 +36,34 @@ void Weapon::ApplyModelOffset() {
 
 	// 静的なモデルは「ノード → モデルのトランスフォーム」の順に掛けて描画されるので、
 	// いちばん上のノードに補正を入れると、持っているとき・床に落ちているときの全てに効く
-	Matrix4x4 rootMatrix = MakeIdentity4x4();
-	for (Model* model : { model_.get(), shadowModel_.get() }) {
-		if (!model || !model->GetRootNode()) { continue; }
-		ModelNode* root = model->GetRootNode();
-		const Matrix4x4 base = MakeAffineMatrix(root->transform.scale, root->transform.rotate, root->transform.translate);
-		root->localMatrix = base * correctionMatrix;
-		if (model == model_.get()) { rootMatrix = root->localMatrix; }
+	ModelNode* root = model->GetRootNode();
+	const Matrix4x4 base = MakeAffineMatrix(root->transform.scale, root->transform.rotate, root->transform.translate);
+	root->localMatrix = base * correctionMatrix;
+	return root->localMatrix;
+}
+
+bool Weapon::GetModelBounds(Model* model, const Matrix4x4& rootMatrix, Vector3& minPos, Vector3& maxPos) {
+	minPos = { FLT_MAX, FLT_MAX, FLT_MAX };
+	maxPos = { -FLT_MAX, -FLT_MAX, -FLT_MAX };
+	if (!model || !model->GetData()) { return false; }
+	bool hasVertex = false;
+	for (const auto& mesh : model->GetData()->meshes) {
+		for (const auto& sub : mesh.subMeshes) {
+			for (const auto& v : sub.vertices_) {
+				const Vector3 p = TransformVector(Vector3{ v.position.x, v.position.y, v.position.z }, rootMatrix);
+				minPos = { (std::min)(minPos.x, p.x), (std::min)(minPos.y, p.y), (std::min)(minPos.z, p.z) };
+				maxPos = { (std::max)(maxPos.x, p.x), (std::max)(maxPos.y, p.y), (std::max)(maxPos.z, p.z) };
+				hasVertex = true;
+			}
+		}
 	}
+	return hasVertex;
+}
+
+void Weapon::ApplyModelOffset() {
+	const WeaponModelOffset& o = data_.modelOffset;
+	const Matrix4x4 rootMatrix = ApplyModelOffsetToModel(model_.get(), o);
+	ApplyModelOffsetToModel(shadowModel_.get(), o);
 
 	// 銃口
 	if (o.useMuzzle) {

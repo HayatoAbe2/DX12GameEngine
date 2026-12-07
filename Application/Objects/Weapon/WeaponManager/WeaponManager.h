@@ -21,6 +21,8 @@ public:
 
 	// 読み込まれている武器名(ソート済み)
 	std::vector<std::string> GetWeaponNames() const;
+	// プレイヤー用武器のデータ(無ければ nullptr)
+	const WeaponData* GetWeaponData(const std::string& name) const;
 	// 敵用の武器名(末尾の _Enemy を除いたもの。GetEnemyAttack に渡す名前)
 	std::vector<std::string> GetEnemyAttackNames() const;
 	// 敵用武器のデータ(無ければ nullptr)

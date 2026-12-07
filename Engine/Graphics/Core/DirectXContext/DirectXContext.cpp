@@ -1,4 +1,5 @@
 #include "DirectXContext.h"
+#include "Engine/Graphics/GPUResource/RenderTexture/RenderTexture.h"
 #include <Windows.h>
 
 #include <cassert>
@@ -35,6 +36,10 @@ void DirectXContext::Initialize(HWND hwnd, Logger* logger) {
 	// コマンドリストマネージャー初期化
 	commandListManager_ = std::make_unique<CommandListManager>();
 	commandListManager_->Initialize(deviceManager_.get());
+	// 描画の途中でテクスチャの読み込みなどによりコマンドリストが作り直されたら、描画の設定を戻す
+	commandListManager_->SetOnExecuteAndWait([this] {
+		if (inFrame_) { RestoreFrameState(); }
+		});
 
 	// スワップチェーンの生成
 	InitializeSwapChain(hwnd);
@@ -199,6 +204,10 @@ void DirectXContext::Initialize(HWND hwnd, Logger* logger) {
 void DirectXContext::Finalize() {
 	commandListManager_->Wait();
 
+	// 解放待ちのものを解放し、以降に破棄されるレンダーテクスチャは直接解放するようにする
+	FlushDeferredRelease();
+	deferredRelease_.reset();
+
 	descriptorHeapManager_.reset();
 	deviceManager_.reset();
 
@@ -300,9 +309,15 @@ void DirectXContext::BeginFrame() {
 
 	// ポストエフェクトリセット
 	postEffects_.clear();
+
+	inFrame_ = true;
 }
 
 void DirectXContext::EndFrame() {
+	// レンダーテクスチャのEndRenderTextureの呼び忘れ
+	assert(!activeRenderTexture_);
+	inFrame_ = false;
+
 	auto cmdList = commandListManager_->GetCommandList();
 
 	PostBuffer buffer[2]{ {
@@ -437,11 +452,90 @@ void DirectXContext::EndFrame() {
 
 	// GPUの処理が終わったので、解放予約したディスクリプタを再利用可能にする
 	descriptorManager_->FlushPendingFree();
+	FlushDeferredRelease();
 
 	fixFPS_->Update();
 }
 
+void DirectXContext::BeginRenderTexture(RenderTexture* renderTexture, bool clear) {
+	assert(renderTexture && renderTexture->GetColorResource());
+	// 入れ子にはしない(先にEndRenderTextureを呼ぶ)
+	assert(!activeRenderTexture_);
+	activeRenderTexture_ = renderTexture;
+
+	auto cmdList = commandListManager_->GetCommandList();
+
+	// SRV→RTV
+	Transition(cmdList.Get(), renderTexture->GetColorResource(), renderTexture->GetColorState(), D3D12_RESOURCE_STATE_RENDER_TARGET);
+
+	D3D12_CPU_DESCRIPTOR_HANDLE rtvHandle = renderTexture->GetRTVHandle();
+	D3D12_CPU_DESCRIPTOR_HANDLE dsvHandle = renderTexture->GetDSVHandle();
+	cmdList->OMSetRenderTargets(1, &rtvHandle, false, &dsvHandle);
+	if (clear) {
+		const Vector4& color = renderTexture->GetClearColor();
+		float clearColor[] = { color.x, color.y, color.z, color.w };
+		cmdList->ClearRenderTargetView(rtvHandle, clearColor, 0, nullptr);
+		cmdList->ClearDepthStencilView(dsvHandle, D3D12_CLEAR_FLAG_DEPTH, 1.0f, 0, 0, nullptr);
+	}
+
+	// ビューポート・シザーをレンダーテクスチャのサイズに
+	cmdList->RSSetViewports(1, &renderTexture->GetViewport());
+	cmdList->RSSetScissorRects(1, &renderTexture->GetScissorRect());
+}
+
+void DirectXContext::EndRenderTexture() {
+	assert(activeRenderTexture_);
+	auto cmdList = commandListManager_->GetCommandList();
+
+	// RTV→SRV(この後、スプライトやImGuiで表示できるようにする)
+	Transition(cmdList.Get(), activeRenderTexture_->GetColorResource(), activeRenderTexture_->GetColorState(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+	activeRenderTexture_ = nullptr;
+
+	// メイン画面の描画先(切り替え前のパス)に戻す
+	BeginPass(currentPass_);
+	cmdList->RSSetViewports(1, &viewport_);
+	cmdList->RSSetScissorRects(1, &scissorRect_);
+}
+
+void DirectXContext::RestoreFrameState() {
+	auto cmdList = commandListManager_->GetCommandList();
+
+	// 描画用のDescriptorHeap
+	ID3D12DescriptorHeap* descriptorHeapsRaw[] = { descriptorManager_->GetHeap().Get() };
+	cmdList->SetDescriptorHeaps(1, descriptorHeapsRaw);
+
+	if (activeRenderTexture_) {
+		// レンダーテクスチャに描画中
+		D3D12_CPU_DESCRIPTOR_HANDLE rtvHandle = activeRenderTexture_->GetRTVHandle();
+		D3D12_CPU_DESCRIPTOR_HANDLE dsvHandle = activeRenderTexture_->GetDSVHandle();
+		cmdList->OMSetRenderTargets(1, &rtvHandle, false, &dsvHandle);
+		cmdList->RSSetViewports(1, &activeRenderTexture_->GetViewport());
+		cmdList->RSSetScissorRects(1, &activeRenderTexture_->GetScissorRect());
+	} else {
+		// メイン画面の現在のパス
+		BeginPass(currentPass_);
+		cmdList->RSSetViewports(1, &viewport_);
+		cmdList->RSSetScissorRects(1, &scissorRect_);
+	}
+}
+
+void DirectXContext::FlushDeferredRelease() {
+	if (!deferredRelease_) { return; }
+	deferredRelease_->resources.clear();
+	for (uint32_t index : deferredRelease_->rtvIndices) {
+		descriptorHeapManager_->FreeRTV(index);
+	}
+	for (uint32_t index : deferredRelease_->dsvIndices) {
+		descriptorHeapManager_->FreeDSV(index);
+	}
+	deferredRelease_->rtvIndices.clear();
+	deferredRelease_->dsvIndices.clear();
+}
+
 void DirectXContext::BeginPass(RenderPass pass, bool clear) {
+	// レンダーテクスチャに描画中は切り替えない(EndRenderTextureでメイン画面に戻す)
+	if (activeRenderTexture_) { return; }
+
 	auto cmdList = commandListManager_->GetCommandList();
 
 	// 深度は全パス共通

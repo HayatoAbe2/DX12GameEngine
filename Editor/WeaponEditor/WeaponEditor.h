@@ -1,9 +1,14 @@
 #pragma once
 #include <functional>
+#include <memory>
 #include <string>
 #include <vector>
 #include "Objects/Weapon/WeaponStatus.h"
 #include "Editor/EditHistory.h"
+
+class Model;
+class Camera;
+class RenderTexture;
 
 /// <summary>
 /// 武器エディタ(ImGui)。Resources/Data/Weapons のjsonを編集して保存する
@@ -11,6 +16,7 @@
 class WeaponEditor {
 public:
 	WeaponEditor();
+	~WeaponEditor();
 	void Draw();
 
 	// 保存・削除した後に呼ばれる(ゲームの武器データの再読み込み用)
@@ -42,6 +48,8 @@ private:
 	void DrawEditor(Entry& entry);
 	void DrawPreview(const WeaponData& weapon);
 	void DrawModelOffset(WeaponModelOffset& offset);
+	// モデルを横から描いたプレビュー(レンダーテクスチャ)
+	void DrawModelPreview(const WeaponData& weapon);
 	void DrawPopups();
 
 	// 操作
@@ -76,6 +84,17 @@ private:
 
 	// 直前の操作結果
 	std::string status_;
+
+	// モデルのプレビュー(開いたときに作る)
+	std::unique_ptr<RenderTexture> previewTexture_;
+	std::unique_ptr<Camera> previewCamera_;
+	std::unique_ptr<Model> previewModel_;
+	std::string previewModelName_;		// 読み込み済みのモデル名
+	WeaponModelOffset previewOffset_;	// 反映済みの補正
+	Vector3 previewCenter_{};			// 補正後のモデルの中心
+	float previewRadius_ = 1.0f;		// 補正後のモデルを囲む球の半径
+	float previewYaw_ = 0.0f;			// 横から見た向きからの回転(ラジアン)
+	bool previewRotate_ = false;		// 自動で回す
 
 	std::function<void()> onApplied_;
 	std::function<void(const std::string&)> onSpawn_;

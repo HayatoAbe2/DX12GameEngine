@@ -105,6 +105,9 @@
     <ClCompile Include="Engine\Graphics\GPUResource\RenderTargetManager\RenderTargetManager.cpp">
       <Filter>Engine\Graphics</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Graphics\GPUResource\RenderTexture\RenderTexture.cpp">
+      <Filter>Engine\Graphics</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Math\Vector4\Vector4.cpp">
       <Filter>Engine\Math</Filter>
     </ClCompile>
@@ -279,6 +282,7 @@
     <ClCompile Include="Engine\SceneObject\Video\VideoTexture\VideoTexture.cpp" />
     <ClCompile Include="Engine\SceneObject\Video\VideoPlayer\VideoPlayer.cpp" />
     <ClCompile Include="Application\UI\WeaponSummary\WeaponSummary.cpp" />
+    <ClCompile Include="Application\UI\Icons\WeaponIcons.cpp" />
     <ClCompile Include="Application\Effect\Death\DeathEffect.cpp" />
     <ClCompile Include="Application\UI\PauseMenu\PauseMenu.cpp" />
     <ClCompile Include="Application\Effect\HitStop\HitStop.cpp" />
@@ -415,6 +419,9 @@
       <Filter>Engine\Graphics</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Graphics\GPUResource\RenderTargetManager\RenderTargetManager.h">
+      <Filter>Engine\Graphics</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Graphics\GPUResource\RenderTexture\RenderTexture.h">
       <Filter>Engine\Graphics</Filter>
     </ClInclude>
     <ClInclude Include="Engine\App\App.h">
@@ -663,6 +670,7 @@
     <ClInclude Include="Application\Effect\Death\DeathEffect.h" />
     <ClInclude Include="Application\UI\PauseMenu\PauseMenu.h" />
     <ClInclude Include="Application\UI\Icons\UIIcons.h" />
+    <ClInclude Include="Application\UI\Icons\WeaponIcons.h" />
     <ClInclude Include="Application\UI\Icons\MenuInput.h" />
     <ClInclude Include="Application\UI\Icons\ControlIcons.h" />
     <ClInclude Include="Application\UI\UIStyle.h" />
