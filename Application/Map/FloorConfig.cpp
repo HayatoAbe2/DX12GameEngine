@@ -32,6 +32,10 @@ std::optional<RoomType> FloorConfig::FixedTypeAt(int depth) const {
 	return std::nullopt;
 }
 
+bool FloorConfig::IsFixedDepth(int depth) const {
+	return depth >= bossDepth || FixedTypeAt(depth).has_value();
+}
+
 std::vector<float> FloorConfig::RoomTypeProbabilities(int depth, RoomType parent) const {
 	std::vector<float> weights(roomRates.size(), 0.0f);
 	float total = 0.0f;

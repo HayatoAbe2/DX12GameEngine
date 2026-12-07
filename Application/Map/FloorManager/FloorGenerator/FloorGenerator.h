@@ -28,6 +28,8 @@ public:
 	Direction GetOpposite(Direction direction) { return opposite.at(direction); }
 
 private:
+	static constexpr size_t kBranchCount = 3; // 種類が決まっていない階層でつなぐ部屋の数
+
 	// 部屋タイプの決定
 	RoomType SelectRoomType();
 

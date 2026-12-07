@@ -91,7 +91,7 @@ private:
 	std::unique_ptr<Sprite> dodgeControlPad_ = nullptr;
 	static constexpr SpriteData kDodgeControlUIData = { {1110,360}, { 50, 50 } };
 	std::unique_ptr<Sprite> dodge_ = nullptr;
-	std::unique_ptr<Sprite> dodgeFill_ = nullptr;	// クールダウン中に、左から明るくしていく部分(dodge_ と同じ画像)
+	std::unique_ptr<Sprite> dodgeFill_ = nullptr;	// クールダウン中に、下から明るくしていく部分(dodge_ と同じ画像)
 	static constexpr SpriteData kDodgeUIData = { {1171,358}, { 80, 53.3f } };
 	// 回避のクールダウン中は、回避の表示を暗くして、残り時間に合わせて左から明るくする
 	static constexpr Vector4 kDodgeCooldownColor = { 0.35f, 0.35f, 0.35f, 0.8f };

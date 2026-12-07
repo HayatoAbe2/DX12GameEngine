@@ -20,7 +20,7 @@ void FloorManager::Initialize() {
 	generator_ = std::make_unique<FloorGenerator>();
 	currentRoom_ = generator_->GenerateFloor(config_);
 	rootRoom_ = currentRoom_;
-	generator_->EnsureNextRooms(*currentRoom_, currentDepth_, config_); // 次の部屋(3つ)だけ作る
+	generator_->EnsureNextRooms(*currentRoom_, currentDepth_, config_); // 次の部屋だけ作る(種類が決まっている階層は1つ、それ以外は3つ)
 	generator_->LoadRoom(currentRoom_, Direction::North);
 }
 

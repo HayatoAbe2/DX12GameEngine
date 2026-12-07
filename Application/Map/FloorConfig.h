@@ -102,6 +102,9 @@ struct FloorConfig {
 	// その階層で固定されている種類(固定がなければ空)
 	std::optional<RoomType> FixedTypeAt(int depth) const;
 
+	// その階層の部屋の種類が決まっているか(ボス・固定の部屋)。決まっていれば選択肢は1つだけにする
+	bool IsFixedDepth(int depth) const;
+
 	// 部屋タイプごとの実際の確率(roomRates と同じ並び。合計1、抽選できる物がなければ全て0)。
 	// depth: これから決める部屋の階層 / parent: 直前の部屋のタイプ
 	std::vector<float> RoomTypeProbabilities(int depth, RoomType parent) const;

@@ -59,7 +59,7 @@ UIDrawer::UIDrawer(Player* player, FloorManager* floorManager, ItemManager* item
 	dodge_->SetSize(kDodgeUIData.size);
 	dodge_->SetPosition(kDodgeUIData.pos);
 	dodgeFill_ = asset.LoadSprite("Resources/Images/Control/Dodge.png");
-	dodgeFill_->SetPosition(kDodgeUIData.pos); // 左上が基準なので、幅を縮めると右側が欠ける
+	dodgeFill_->SetPosition(kDodgeUIData.pos); // 描画のたびに、たまった分に合わせて位置と高さを決める
 }
 
 void UIDrawer::Update() {
@@ -146,7 +146,7 @@ void UIDrawer::Draw() {
 
 	// プレイヤーUI
 #pragma region PlayerUI
-	// 操作(回避のクールダウン中は暗くして、たまった分だけ左から明るくする)
+	// 操作(回避のクールダウン中は暗くして、たまった分だけ下から明るくする)
 	const bool dodgeCooling = player_->IsDodgeCoolingDown();
 	const Vector4 dodgeColor = dodgeCooling ? kDodgeCooldownColor : kDodgeReadyColor;
 	dodge_->SetColor(dodgeColor);
@@ -154,10 +154,12 @@ void UIDrawer::Draw() {
 	if (dodgeCooling) {
 		const float progress = std::clamp(player_->GetDodgeCooldownProgress(), 0.0f, 1.0f);
 		if (progress > 0.0f) {
-			// 表示の幅と、画像の切り取る幅を同じ割合で縮める(画像は伸び縮みしない)
+			// 下から上に増やす。表示の高さと、画像の切り取る高さを同じ割合で縮め、下端をそろえる(画像は伸び縮みしない)
 			const Vector2 textureSize = dodgeFill_->GetTextureSize();
-			dodgeFill_->SetSize({ kDodgeUIData.size.x * progress, kDodgeUIData.size.y });
-			dodgeFill_->SetTextureRect(0.0f, 0.0f, textureSize.x * progress, textureSize.y);
+			const float emptyRate = 1.0f - progress;
+			dodgeFill_->SetPosition({ kDodgeUIData.pos.x, kDodgeUIData.pos.y + kDodgeUIData.size.y * emptyRate });
+			dodgeFill_->SetSize({ kDodgeUIData.size.x, kDodgeUIData.size.y * progress });
+			dodgeFill_->SetTextureRect(0.0f, textureSize.y * emptyRate, textureSize.x, textureSize.y * progress);
 			dodgeFill_->SetColor(kDodgeReadyColor);
 			render.DrawSprite(dodgeFill_.get());
 		}

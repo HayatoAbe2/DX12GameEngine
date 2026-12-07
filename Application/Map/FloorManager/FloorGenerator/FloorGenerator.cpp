@@ -17,7 +17,9 @@ void FloorGenerator::EnsureNextRooms(Room& room, int depth, const FloorConfig& c
 		return; // ボス部屋(最後の部屋)の先は作らない
 	}
 
-	while (room.nextRooms.size() < 3) { // 3部屋接続
+	// 種類が決まっている階層(ボス・固定)は、同じ部屋が並ぶだけなので1部屋だけつなぐ
+	const size_t count = config.IsFixedDepth(nextDepth) ? 1 : kBranchCount;
+	while (room.nextRooms.size() < count) {
 		Room next;
 
 		// 部屋タイプ設定
@@ -85,6 +87,18 @@ void FloorGenerator::LoadRoom(Room* room, Direction enterDir) {
 		}
 	}
 
+	// 次の部屋が1つだけ(種類が決まっている階層)なら、入ってきた方向の向かい側だけを出口にする
+	const bool isSingleExit = room->nextRooms.size() == 1;
+	const Direction frontDir = GetOpposite(room->startDirection);
+	bool hasFrontConnector = false;
+	for (auto& model : models) {
+		auto it = exitDir.find(model->tag);
+		if (it != exitDir.end() && it->second == frontDir) {
+			hasFrontConnector = true;
+			break;
+		}
+	}
+
 	// 出入口
 	for (auto& model : models) {
 		if (model->tag == "westConnector" ||
@@ -106,6 +120,11 @@ void FloorGenerator::LoadRoom(Room* room, Direction enterDir) {
 				continue;
 			} else if (room->startPos.x == 0 && room->startPos.y == 0) {
 				room->startPos = ToXZ(transform.translate);
+			}
+
+			// 向かい側以外には出口を作らない(部屋に向かい側の出入口がなければ、最初に見つかったものを使う)
+			if (isSingleExit && hasFrontConnector && dir != frontDir) {
+				continue;
 			}
 
 			// 出入口を作成
