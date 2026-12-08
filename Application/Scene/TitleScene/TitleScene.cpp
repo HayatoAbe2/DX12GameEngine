@@ -40,7 +40,7 @@ void TitleScene::Initialize() {
 	// BGM
 	BgmPlayer::Get().Play(BgmPlayer::kMainBgm);
 
-	video_ = asset.LoadVideo("Resources/Movie/DemoMovie.mp4", true);
+	video_ = asset.LoadVideo("Resources/Video/Demo.mp4", true);
 	if (video_->IsOpen()) {
 		videoSprite_ = asset.LoadSprite(video_->GetTexture());
 		videoSprite_->SetSize(ctx.GetUISize());
