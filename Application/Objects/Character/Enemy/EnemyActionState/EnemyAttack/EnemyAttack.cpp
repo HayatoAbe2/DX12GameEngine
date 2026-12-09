@@ -53,6 +53,7 @@ void EnemyAttack::Update(Enemy* enemy, Player* player, MapCheck* mapCheck, Bulle
 		Vector2 attackDirection = ToXZ(Normalize(player->GetTransform().translate - transform.translate));
 		transform.rotate = { 0,-std::atan2(attackDirection.y, attackDirection.x) + std::numbers::pi_v<float> / 2.0f,0 };
 		enemy->SetAttackDir(attackDirection);
+		enemy->SetAttackTarget(ToXZ(player->GetTransform().translate));
 
 		if (rotateTimer_.GetState() != TimerState::Running) {
 			// 方向転換の間隔

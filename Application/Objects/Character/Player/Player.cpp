@@ -304,6 +304,15 @@ void Player::Update(Camera* camera, BulletManager* bulletManager, EnemyManager* 
 				std::cos(transform_.rotate.y) * tuning.weaponHoldDistance }; // 前方に配置
 			UpdateMuzzle(weapon_.get());
 			if (subWeapon_) { UpdateMuzzle(subWeapon_.get()); }
+			// 範囲攻撃を置く位置(自動ターゲットの敵。いなければ武器ごとの前方)
+			for (Weapon* weapon : { weapon_.get(), subWeapon_.get() }) {
+				if (!weapon) { continue; }
+				if (hasTarget_) {
+					weapon->SetTarget(ToXZ(targetPos_));
+				} else {
+					weapon->ClearTarget();
+				}
+			}
 
 			bool isFiring = input.mouse.IsPress(MouseButton::Left) || input.gamepad.GetRTrigger() > kTriggerThreshold;
 			weapon_->Update(transform_.translate, attackDirection_, bulletManager, this, isFiring);

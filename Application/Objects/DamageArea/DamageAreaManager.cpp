@@ -1,9 +1,16 @@
 #include "DamageAreaManager.h"
+#include "Effect/EffectManager.h"
 
-void DamageAreaManager::Update() {
+void DamageAreaManager::Update(EffectManager* effectManager) {
 	// 更新
 	for (auto& a : areas_) {
 		a->Update();
+
+		// 判定が出たときの爆発(置いた範囲攻撃)
+		if (a->IsJustActivated() && a->IsExplodeOnActive() && effectManager) {
+			const Circle circle = a->GetCollider();
+			effectManager->SpawnExplodeEffect({ circle.center.x, 0.5f, circle.center.y }, circle.radius);
+		}
 	}
 
 	// 削除
@@ -11,6 +18,16 @@ void DamageAreaManager::Update() {
 		return a->IsDead();
 		}
 	);
+}
+
+void DamageAreaManager::Draw() {
+	for (auto& a : areas_) {
+		a->Draw();
+	}
+}
+
+void DamageAreaManager::Reset() {
+	areas_.clear();
 }
 
 void DamageAreaManager::AddArea(DamageAreaParam param, Team team) {

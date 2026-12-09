@@ -65,6 +65,8 @@ public:
 	EnemyStatus GetStatus() const { return status_; }
 
 	void SetAttackDir(Vector2 dir) { attackDir_ = dir; }
+	// 範囲攻撃を置く位置(XZ。プレイヤーの位置)
+	void SetAttackTarget(const Vector2& target) { attackTarget_ = target; }
 	void SetState(std::unique_ptr<EnemyActionState> state) { nextState_ = std::move(state); }
 	bool IsAttacking() const { return isAttacking_; }
 	Weapon* GetCurrentWeapon() { return currentWeapon_; }
@@ -99,6 +101,8 @@ private:
 
 	// 攻撃方向
 	Vector2 attackDir_;
+	// 範囲攻撃を置く位置(XZ)
+	Vector2 attackTarget_{};
 
 	// プレイヤー
 	Player* target_ = nullptr;

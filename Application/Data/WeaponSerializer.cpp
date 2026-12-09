@@ -215,6 +215,15 @@ WeaponData FromJson(const std::string& name, const json& j) {
 			o.interval = Get(*v, "interval", 0.1f);
 			w.traits.burst = o;
 		}
+		if (const json* v = Obj(*traits, "areaAttack")) {
+			AreaAttackParam o{};
+			o.radius = Get(*v, "radius", 2.0f);
+			o.delay = Get(*v, "delay", 0.8f);
+			o.duration = Get(*v, "duration", 0.0f);
+			o.hitInterval = Get(*v, "hitInterval", 0.5f);
+			o.offset = Get(*v, "offset", 3.0f);
+			w.traits.areaAttack = o;
+		}
 	}
 
 	return w;
@@ -308,6 +317,12 @@ ojson ToJson(const WeaponData& w) {
 	if (w.traits.burst) {
 		weaponTraits["burst"] = { { "count", w.traits.burst->count }, { "interval", F(w.traits.burst->interval) } };
 	}
+	if (w.traits.areaAttack) {
+		const auto& a = *w.traits.areaAttack;
+		weaponTraits["areaAttack"] = {
+			{ "radius", F(a.radius) }, { "delay", F(a.delay) }, { "duration", F(a.duration) },
+			{ "hitInterval", F(a.hitInterval) }, { "offset", F(a.offset) } };
+	}
 	if (!weaponTraits.empty()) { j["traits"] = weaponTraits; }
 
 	j["rarity"] = w.rarity;
@@ -369,6 +384,18 @@ std::vector<DataIssue> Validate(const WeaponData& w) {
 		if (w.stats.shootCoolTime < total) {
 			warn(std::format("クールタイム({:.2f}秒)がバーストの所要時間({:.2f}秒)より短く、次の射撃と重なります", w.stats.shootCoolTime, total));
 		}
+	}
+	if (w.traits.areaAttack) {
+		const auto& a = *w.traits.areaAttack;
+		if (a.radius <= 0.0f) { error("範囲攻撃の半径は0より大きくしてください"); }
+		if (a.delay < 0.0f || a.duration < 0.0f) { error("範囲攻撃の時間は0以上にしてください"); }
+		if (a.duration > 0.0f && a.hitInterval <= 0.0f) { warn("範囲攻撃の当たる間隔が0以下のため、残っている間は毎フレーム当たります"); }
+		if (w.traits.multiShot) { warn("範囲攻撃を置く武器は、同時発射が効きません"); }
+		const auto& bt = w.bullet.traits;
+		const bool hasBulletTrait = bt.move.orbit || bt.move.wave || bt.move.accel || bt.onHitAnything.explode ||
+			bt.onHitWall.ricochet || bt.onHitEnemy.piercing || bt.onHitEnemy.slow || bt.onHitEnemy.flame ||
+			bt.onHitEnemy.freeze || bt.onHitEnemy.volt;
+		if (hasBulletTrait) { warn("範囲攻撃を置く武器は弾を撃たないため、弾の性質(移動・ヒット時)は効きません"); }
 	}
 
 	// 弾の性質

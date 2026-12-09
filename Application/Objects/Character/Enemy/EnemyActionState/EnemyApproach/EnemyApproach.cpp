@@ -59,6 +59,7 @@ void EnemyApproach::StartAttack(Enemy* enemy, Player* player) {
 	// 攻撃の向き
 	Vector2 attackDirection = ToXZ(Normalize(player->GetTransform().translate - enemy->GetTransform().translate));
 	enemy->SetAttackDir(attackDirection);
+	enemy->SetAttackTarget(ToXZ(player->GetTransform().translate));
 }
 
 void EnemyApproach::UpdateRoute(Enemy* enemy, Player* player, MapCheck* mapCheck) {

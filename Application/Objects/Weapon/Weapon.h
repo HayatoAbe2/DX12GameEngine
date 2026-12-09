@@ -63,9 +63,15 @@ public:
 		hasMuzzle_ = true;
 	}
 
+	// 範囲攻撃を置く位置(ターゲット)を外から決める。ターゲットがいなければ ClearTarget(前方 offset の位置に置く)
+	void SetTarget(const Vector2& target) { target_ = target; }
+	void ClearTarget() { target_.reset(); }
+
 private:
 	// 弾の発射
 	float Fire(const Vector3& pos, const Vector2& dir, BulletManager* bulletManager, Character* from);
+	// 範囲攻撃の設置(ターゲットがいればその位置、いなければ前方 offset の位置)
+	void PlaceArea(const Vector3& pos, const Vector2& dir, BulletManager* bulletManager, Character* from, float damage);
 	void SetChargeStartTimer();
 	// 溜めエフェクト
 	void SpawnChargeEffect();
@@ -87,6 +93,8 @@ private:
 	Vector3 muzzle_{};
 	bool isMuzzleBlocked_ = false;
 	bool hasMuzzle_ = false;
+	// 範囲攻撃を置く位置(XZ)。なければ前方に置く
+	std::optional<Vector2> target_;
 	// 弾の中心(銃口から弾の半径ぶん前。壁で手前にずらしたときはそのまま)
 	Vector2 ShootPosition(const Vector3& pos, const Vector2& dir, float bulletRadius) const;
 

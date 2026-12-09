@@ -147,6 +147,7 @@ void Enemy::Update(MapCheck* mapCheck, Player* player, BulletManager* bulletMana
 	transform_.translate.z = pos.y;
 
 	if (currentWeapon_) {
+		currentWeapon_->SetTarget(attackTarget_); // バーストの2発目以降もプレイヤーの位置に置く
 		currentWeapon_->Update(transform_.translate, attackDir_, bulletManager, this);
 	}
 }
@@ -175,6 +176,7 @@ void Enemy::Attack(BulletManager* bulletManager) {
 	--remainingAttacks_;
 
 	// 攻撃してクールタイム設定
+	currentWeapon_->SetTarget(attackTarget_);
 	float time = currentWeapon_->Trigger(model_->GetTransform().translate, attackDir_, bulletManager, this);
 	attackCoolTimer_.Start(time);
 

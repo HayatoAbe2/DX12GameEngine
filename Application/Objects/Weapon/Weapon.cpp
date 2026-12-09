@@ -3,6 +3,7 @@
 #include "Objects/Character/Player/Player.h"
 #include "Effect/CameraShake/CameraShake.h"
 #include <algorithm>
+#include <cassert>
 #include <cfloat>
 #include <numbers>
 
@@ -208,8 +209,17 @@ float Weapon::Fire(const Vector3& pos, const Vector2& dir, BulletManager* bullet
 	// 位置は溜める前の弾の大きさで決める(溜めエフェクトと同じ中心。溜めても前にずれない)
 	Vector2 shootPos = ShootPosition(pos, dir, data_.bullet.radius);
 
-	// 複数弾
-	if (data_.traits.multiShot && data_.traits.multiShot->count > 1) {
+	if (data_.traits.areaAttack) {
+		// 範囲攻撃の設置(弾は撃たない。溜めた分のダメージは足す)
+		float damage = data_.bullet.damage;
+		if (data_.traits.charge) {
+			const float rate = data_.traits.charge->currentTime / data_.traits.charge->time;
+			damage += data_.traits.charge->damage * rate;
+		}
+		PlaceArea(pos, dir, bulletManager, from, damage);
+
+	} else if (data_.traits.multiShot && data_.traits.multiShot->count > 1) {
+		// 複数弾
 		int count = data_.traits.multiShot->count;
 		// 度からラジアンに変換
 		float maxAngle = data_.traits.multiShot->maxAngle * std::numbers::pi_v<float> / 180.0f;
@@ -263,6 +273,30 @@ float Weapon::Fire(const Vector3& pos, const Vector2& dir, BulletManager* bullet
 	}
 
 	return data_.stats.shootCoolTime;
+}
+
+void Weapon::PlaceArea(const Vector3& pos, const Vector2& dir, BulletManager* bulletManager, Character* from, float damage) {
+	DamageAreaManager* damageAreaManager = bulletManager->GetDamageAreaManager();
+	assert(damageAreaManager && "BulletManager に範囲攻撃の追加先が設定されていません");
+	if (!damageAreaManager) { return; }
+
+	const AreaAttackParam& area = *data_.traits.areaAttack;
+
+	DamageAreaParam param;
+	// ターゲットがいればその位置、いなければ前方に置く
+	const Vector2 center = target_ ? *target_ : ToXZ(pos) + dir * area.offset;
+	param.circle = { area.radius, center };
+	param.team = from->GetTeam();
+	param.damage = damage;
+	param.delay = area.delay;
+	param.duration = area.duration;
+	param.hitInterval = area.hitInterval;
+	param.showWarning = true;
+	param.explodeOnActive = true;
+	param.color = data_.bullet.color;
+	param.source = data_.bullet.source;
+	param.owner = from->GetLogName();
+	damageAreaManager->AddArea(param, from->GetTeam());
 }
 
 void Weapon::SetChargeStartTimer() {

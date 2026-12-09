@@ -40,7 +40,21 @@ struct BurstParam {
 	Vector2 dir;
 };
 
-struct WeaponStats { 
+// 範囲攻撃の設置(弾を撃つ代わりに、ダメージ範囲を置く。ダメージ・色は弾のデータを使う)
+struct AreaAttackParam {
+	// 範囲の半径
+	float radius;
+	// 置いてから判定が出るまでの時間(秒)。この間は予告の輪を出す
+	float delay;
+	// 判定が出ている時間(秒)。0なら一瞬(爆発と同じ)
+	float duration;
+	// 判定が出ている間、同じ相手に続けて当たるまでの間隔(秒)
+	float hitInterval;
+	// ターゲットがいないときに置く、前方の距離
+	float offset;
+};
+
+struct WeaponStats {
 	// 減速率
 	float weight;
 	// 射撃クールダウン
@@ -79,6 +93,7 @@ struct WeaponTrait {
 	std::optional<MultiShotParam> multiShot;
 	std::optional<ChargeParam> charge;
 	std::optional<BurstParam> burst;
+	std::optional<AreaAttackParam> areaAttack;
 };
 
 // 強化などの変更

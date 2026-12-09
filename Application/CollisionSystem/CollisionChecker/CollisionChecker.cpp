@@ -79,10 +79,12 @@ void CollisionChecker::CheckPlayer(Player* player, DamageArea* area) {
 		return;
 	}
 
-	if (area->IsDead()) return;
+	if (area->IsDead() || !area->CanHit(player)) return;
 
 	Circle circle = { player->GetRadius(), ToXZ(player->GetTransform().translate) };
 	if (CheckCollision(circle, area->GetCollider())) {
+		// 残る範囲攻撃は、同じ相手には間隔を空けて当たる(回避したときも間隔を空ける)
+		area->RecordHit(player);
 		if (player->IsDodging()) {
 			// 回避
 			player->OnDodge();
@@ -149,11 +151,13 @@ void CollisionChecker::CheckEnemy(Enemy* enemy, DamageArea* area, Player* player
 	auto& audio = ctx.Audio();
 
 	// 死亡演出中の敵・敵のエリアは判定しない
-	if (enemy->IsDead() || area->GetTeam() == Team::Enemy || !area->IsEnable()) { return; }
+	if (enemy->IsDead() || area->GetTeam() == Team::Enemy || !area->IsEnable() || !area->CanHit(enemy)) { return; }
 
 	Circle circle = { enemy->GetRadius(), ToXZ(enemy->GetTransform().translate) };
 
 	if (CheckCollision(circle, area->GetCollider())) {
+		// 残る範囲攻撃は、同じ相手には間隔を空けて当たる
+		area->RecordHit(enemy);
 		float enemyHpBefore = enemy->GetStatus().hp;
 		enemy->Hit(area->GetDamage(), circle.center, 0);
 		LogDealt(enemy, enemyHpBefore, area->GetSource());

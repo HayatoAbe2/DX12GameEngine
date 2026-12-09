@@ -624,6 +624,21 @@ void WeaponEditor::DrawEditor(Entry& entry) {
 			EditorUtil::DragInt("連続回数", &bu.count, 0.1f, 1, 60);
 			EditorUtil::DragFloat("間隔(秒)", &bu.interval, 0.005f, 0.0f, 5.0f, "%.3f");
 		});
+
+		AreaAttackParam areaDefault{};
+		areaDefault.radius = 2.0f;
+		areaDefault.delay = 0.8f;
+		areaDefault.duration = 0.0f;
+		areaDefault.hitInterval = 0.5f;
+		areaDefault.offset = 3.0f;
+		EditorUtil::Section("範囲攻撃の設置(areaAttack)", w.traits.areaAttack, areaDefault, [](AreaAttackParam& a) {
+			ImGui::TextDisabled("弾の代わりに範囲攻撃を置きます");
+			EditorUtil::DragFloat("半径", &a.radius, 0.05f, 0.0f, 30.0f);
+			EditorUtil::DragFloat("判定が出るまで(秒)", &a.delay, 0.01f, 0.0f, 10.0f);
+			EditorUtil::DragFloat("判定が残る時間(秒)", &a.duration, 0.01f, 0.0f, 30.0f);
+			EditorUtil::DragFloat("同じ相手に当たる間隔(秒)", &a.hitInterval, 0.01f, 0.0f, 10.0f);
+			EditorUtil::DragFloat("ターゲットなしの距離(前方)", &a.offset, 0.05f, 0.0f, 30.0f);
+		});
 	}
 
 	// ---- 弾の性質 ----
@@ -743,6 +758,19 @@ void WeaponEditor::DrawModelOffset(WeaponModelOffset& o) {
 
 void WeaponEditor::DrawPreview(const WeaponData& w) {
 #ifdef USE_IMGUI
+	// 範囲攻撃を置く武器は弾を撃たないので、置く範囲だけを出す
+	if (w.traits.areaAttack) {
+		const AreaAttackParam& a = *w.traits.areaAttack;
+		ImGui::Text("範囲攻撃: 半径 %.1f / ダメージ %.1f", a.radius, w.bullet.damage);
+		ImGui::Text("ターゲットの位置に置く(いなければ前方 %.1f)", a.offset);
+		if (a.duration > 0.0f) {
+			ImGui::Text("判定: %.2f秒後から %.2f秒残る(%.2f秒ごとに当たる)", a.delay, a.duration, a.hitInterval);
+		} else {
+			ImGui::Text("判定: %.2f秒後に一瞬", a.delay);
+		}
+		return;
+	}
+
 	const float range = WeaponSerializer::EstimateRange(w);
 	if (range >= WeaponSerializer::kMaxRange) {
 		ImGui::Text("射程: 壁に当たるまで");

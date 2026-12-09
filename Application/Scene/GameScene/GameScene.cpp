@@ -98,6 +98,8 @@ void GameScene::Initialize() {
 
 	// ダメージエリア
 	damageAreaManager_ = std::make_unique<DamageAreaManager>();
+	// 武器が置く範囲攻撃は、弾の管理を通して出す
+	bulletManager_->SetDamageAreaManager(damageAreaManager_.get());
 
 	// 敵
 	enemyManager_ = std::make_unique<EnemyManager>(floorManager_.get());
@@ -307,7 +309,7 @@ void GameScene::Update() {
 				bulletManager_->Update(mapCheck_.get(), effectManager_.get(), damageAreaManager_.get());
 
 				// ダメージエリア処理
-				damageAreaManager_->Update();
+				damageAreaManager_->Update(effectManager_.get());
 
 				// 衝突判定
 				collisionSystem_->Update(player_.get(), mapCheck_.get());
@@ -411,6 +413,7 @@ void GameScene::Draw() {
 	BaseScene::DrawTransparentObjects();
 	player_->DrawTransparent();
 	enemyManager_->DrawTransparent();
+	damageAreaManager_->Draw(); // 範囲攻撃の予告(床の輪なので弾より先)
 	bulletManager_->Draw(camera_.get());
 	itemManager_->DrawTransparent();
 	effectManager_->Draw(camera_.get());
@@ -465,6 +468,7 @@ void GameScene::Reset() {
 	enemyManager_->Reset();
 	itemManager_->Reset();
 	bulletManager_->Reset();
+	damageAreaManager_->Reset();
 	player_->Stop();
 
 	// プレイヤー位置
