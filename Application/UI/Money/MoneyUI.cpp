@@ -2,7 +2,6 @@
 #include "Wallet/Wallet.h"
 
 MoneyUI::MoneyUI(Wallet& wallet) : wallet_(wallet) {
-	wallet_ = wallet;
 	wallet_.Initialize(this);
 
 	auto& ctx = GameContext::GetInstance();

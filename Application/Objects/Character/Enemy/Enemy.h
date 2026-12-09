@@ -51,10 +51,8 @@ public:
 	// 攻撃をやり直すとき(攻撃状態に入るとき)に呼ぶ
 	void ResetAttackAnimation() { attackAnimationStarted_ = false; }
 
-	// 死亡した(HPが0以下 / 落下)。死亡アニメーション中も true
-	bool IsDead() { return isDead_; }
 	// 取り除ける
-	bool IsRemovable() { return isDead_ && !animator_.IsDying(); }
+	bool IsRemovable() const { return isDead_ && !animator_.IsDying(); }
 	// 穴に落ちて消えた
 	bool HasFallen() const { return hasFallen_; }
 	float moneyRate_ = 1.0f;
@@ -68,7 +66,7 @@ public:
 
 	void SetAttackDir(Vector2 dir) { attackDir_ = dir; }
 	void SetState(std::unique_ptr<EnemyActionState> state) { nextState_ = std::move(state); }
-	bool IsAttacking() { return isAttacking_; }
+	bool IsAttacking() const { return isAttacking_; }
 	Weapon* GetCurrentWeapon() { return currentWeapon_; }
 	Timer& GetAttackTimer() { return attackCoolTimer_; }
 	void Slow();

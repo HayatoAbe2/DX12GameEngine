@@ -21,8 +21,8 @@ public:
 	// アイテム排出
 	bool CheckDrop();
 
-	bool IsDead() { return isDead_; }
-	Vector2 GetPosition() { return position_; }
+	bool IsDead() const { return isDead_; }
+	Vector2 GetPosition() const { return position_; }
 private:
 	// モデル
 	std::unique_ptr<Model> model_;

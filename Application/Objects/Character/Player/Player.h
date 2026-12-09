@@ -62,7 +62,7 @@ public:
 		return result;
 	}
 	Wallet& GetWallet() { return wallet_; }
-	bool IsDodging() { return GetCurrentState() == PlayerState::Dodge; }
+	bool IsDodging() const { return GetCurrentState() == PlayerState::Dodge; }
 	// 回避のクールダウン中か(UIの表示用)
 	bool IsDodgeCoolingDown() const { return dodgeCooldownTimer_.IsActive(); }
 	// 回避のクールダウンの進み具合(0:回避した直後 → 1:回避できる)
@@ -75,7 +75,7 @@ public:
 	void AddPassive(std::unique_ptr<Passive> passive);
 
 	// 現在の行動状態
-	PlayerState GetCurrentState();
+	PlayerState GetCurrentState() const;
 
 	void Stop();
 

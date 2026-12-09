@@ -24,11 +24,11 @@ public:
 	const Team GetTeam() const { return team_; }
 	const Circle& GetCollider() const { return collider_; }
 	BulletData& GetData() { return data_; }
-	float GetDamage() { return data_.damage; }
-	float GetKnockback() { return data_.knockback; }
-	bool IsDead() { return isDead_; }
-	bool CanErase() { return canErase_; }
-	Vector2 GetPrePos() { return prePos_; }
+	float GetDamage() const { return data_.damage; }
+	float GetKnockback() const { return data_.knockback; }
+	bool IsDead() const { return isDead_; }
+	bool CanErase() const { return canErase_; }
+	Vector2 GetPrePos() const { return prePos_; }
 	// この敵に当たれるか(貫通弾は、同じ敵には間隔を空けないと当たらない)
 	bool CanHit(const Character* target) const;
 	// 当たった敵を記録する(貫通弾の、同じ敵への連続ヒットの間隔用)

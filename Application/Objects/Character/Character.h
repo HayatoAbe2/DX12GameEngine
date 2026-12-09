@@ -13,14 +13,14 @@ class MapCheck;
 class Character {
 public:
 	// トランスフォーム
-	virtual Transform GetTransform() { return transform_; }
+	virtual Transform GetTransform() const { return transform_; }
 	virtual void SetTransform(const Transform& transform) { transform_ = transform; }
 	virtual void SetPosition(const Vector2 position) { transform_.translate = { position.x, transform_.translate.y, position.y }; }
 
 	void MovePos(const Vector2& velocity);
 
 	// 前フレーム位置
-	virtual Vector3 GetPrePos() { return prePos_; }
+	virtual Vector3 GetPrePos() const { return prePos_; }
 
 	// 半径
 	float GetRadius() const { return radius_; }
@@ -39,17 +39,17 @@ public:
 	const std::string& GetLogName() const { return logName_; }
 
 	// HP
-	float GetHP() { return hp_; }
-	float GetMaxHP() { return maxHp_; }
+	float GetHP() const { return hp_; }
+	float GetMaxHP() const { return maxHp_; }
 
 	// 死亡状態
-	bool IsDead() { return isDead_; }
+	bool IsDead() const { return isDead_; }
 
 	// 飛行
-	bool CanFly() { return canFly_; }
+	bool CanFly() const { return canFly_; }
 
 	// 無敵
-	bool IsInvincible() { return invincibleTimer_.IsActive(); }
+	bool IsInvincible() const { return invincibleTimer_.IsActive(); }
 
 	// 回復
 	void Heal(int addHP, int addMaxHP = 0) {

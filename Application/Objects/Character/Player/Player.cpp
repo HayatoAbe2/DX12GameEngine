@@ -820,7 +820,7 @@ void Player::AddPassive(std::unique_ptr<Passive> passive) {
 	passives_.push_back(std::move(passive));
 }
 
-PlayerState Player::GetCurrentState() {
+PlayerState Player::GetCurrentState() const {
 	if (actionState_) {
 		return actionState_->GetCurrentState();
 	} else {

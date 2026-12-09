@@ -23,13 +23,13 @@ public:
 	// プレイヤーに向かって移動(自動取得時)
 	void MoveToPlayer(Vector2 pos);
 
-	Vector2 GetPosition() { return position_; }
-	bool CanInteract() { return canInteract_; }
-	bool CanAutoGet() { return canAutoGet_; }
+	Vector2 GetPosition() const { return position_; }
+	bool CanInteract() const { return canInteract_; }
+	bool CanAutoGet() const { return canAutoGet_; }
 	// 部屋のクリアを待たずにプレイヤーへ吸い寄せるか(出現の演出が終わってから)
 	bool CanAttractAnytime() const { return attractAnytime_ && attractDelay_ <= 0.0f; }
 
-	bool IsDead() { return isDead_; }
+	bool IsDead() const { return isDead_; }
 	void Erase();
 
 protected:

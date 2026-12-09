@@ -19,17 +19,17 @@ public:
 	void Update(const std::vector<std::vector<Tile>>& map);
 
 	// 衝突判定と座標修正
-	bool ResolveCollisionX(Vector2& pos, float radius, bool isFlying);
-	bool ResolveCollisionY(Vector2& pos, float radius, bool isFlying);
+	bool ResolveCollisionX(Vector2& pos, float radius, bool isFlying) const;
+	bool ResolveCollisionY(Vector2& pos, float radius, bool isFlying) const;
 
 	// 壁に接触
-	bool IsHitWall(const Vector2& pos, float radius);
+	bool IsHitWall(const Vector2& pos, float radius) const;
 	// 落下判定
-	bool IsFall(const Vector2& pos);
+	bool IsFall(const Vector2& pos) const;
 	// ゴール判定
-	bool IsGoal(const Vector2& pos, float radius, bool canGoal);
+	bool IsGoal(const Vector2& pos, float radius, bool canGoal) const;
 	// 敵からの視認
-	bool EnemyCanSeePlayer(const Vector3& enemyPos, const Vector3& playerPos);
+	bool EnemyCanSeePlayer(const Vector3& enemyPos, const Vector3& playerPos) const;
 	// start から end への線分が、壁(戦闘中はバリアも)に最初に入る位置の割合(0〜1)。当たらなければ 1 より大きい値
 	float LineHitWall(const Vector2& start, const Vector2& end) const;
 

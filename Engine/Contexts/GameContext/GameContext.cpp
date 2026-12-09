@@ -12,14 +12,11 @@ GameContext::GameContext(Renderer* renderer, AudioSystem* audio, InputSystem* in
 	input_(std::make_unique<InputContext>(input)),
 	light_(std::make_unique<LightContext>(lightManager)),
 	render_(std::make_unique<RenderContext>(renderer, lightManager)),
-	scene_(std::make_unique<SceneContext>(sceneManager, sceneEditor)) {
-
-	std::mt19937 randomEngine(randomDevice_());
-	randomEngine_ = randomEngine;
-	fixFps_ = fixFps;
-
-	hwnd_ = input->GetHwnd();
-	renderer_ = renderer;
+	scene_(std::make_unique<SceneContext>(sceneManager, sceneEditor)),
+	fixFps_(fixFps),
+	randomEngine_(randomDevice_()),
+	hwnd_(input->GetHwnd()),
+	renderer_(renderer) {
 }
 
 Vector2 GameContext::GetWindowSize() const {

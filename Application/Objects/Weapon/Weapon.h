@@ -34,8 +34,8 @@ public:
 	// 与えるダメージ(弾・溜め・爆発・炎上)に倍率をかける(敵の難易度用)
 	void ScaleDamage(float rate);
 	
-	float GetCharge() { return charge_; }
-	bool CanChange() { return canChange_; }
+	float GetCharge() const { return charge_; }
+	bool CanChange() const { return canChange_; }
 
 	// 銃口の位置(補正後の武器の座標。前が +Z。武器の拡大前)
 	const Vector3& GetMuzzleLocal() const { return muzzleLocal_; }

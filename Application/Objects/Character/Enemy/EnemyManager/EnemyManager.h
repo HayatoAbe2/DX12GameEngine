@@ -48,7 +48,7 @@ public:
 
 	// 撃破エフェクトを出す先
 	void SetEffectManager(EffectManager* effectManager) { effectManager_ = effectManager; }
-	bool HasRemainEnemies() { if (inactiveEnemies_.empty()) return false; return true; }
+	bool HasRemainEnemies() const { return !inactiveEnemies_.empty(); }
 private:
 	// 敵1体が落とすお金(難易度の倍率を掛ける)
 	static constexpr int kDropMoney = 15;

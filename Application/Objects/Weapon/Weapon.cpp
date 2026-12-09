@@ -6,14 +6,13 @@
 #include <cfloat>
 #include <numbers>
 
-Weapon::Weapon(const WeaponData& data, std::unique_ptr<Model> model, std::unique_ptr<Model> shadowModel) {
-	data_ = data;
-	charge_ = data_.stats.maxCharge;
+Weapon::Weapon(const WeaponData& data, std::unique_ptr<Model> model, std::unique_ptr<Model> shadowModel) :
+	data_(data),
+	model_(std::move(model)),
+	shadowModel_(std::move(shadowModel)),
+	charge_(data.stats.maxCharge) {
 	// ログ用: この武器の弾であること
 	data_.bullet.source = data_.GetDisplayName();
-
-	model_ = std::move(model);
-	shadowModel_ = std::move(shadowModel);
 
 	ApplyModelOffset();
 }

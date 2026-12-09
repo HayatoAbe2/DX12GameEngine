@@ -61,7 +61,7 @@ int MapCheck::WorldToMapY(float y) const {
 	return static_cast<int>(std::floor(y / tileSize_ + 0.5f)) + static_cast<int>(map_.size()) / 2;
 }
 
-bool MapCheck::ResolveCollisionX(Vector2& pos, float radius, bool isFlying) {
+bool MapCheck::ResolveCollisionX(Vector2& pos, float radius, bool isFlying) const {
 	bool isHit = false;
 	int mapH = static_cast<int>(map_.size());
 	int mapW = static_cast<int>(map_[0].size());
@@ -137,7 +137,7 @@ bool MapCheck::ResolveCollisionX(Vector2& pos, float radius, bool isFlying) {
 	return isHit;
 }
 
-bool MapCheck::ResolveCollisionY(Vector2& pos, float radius, bool isFlying) {
+bool MapCheck::ResolveCollisionY(Vector2& pos, float radius, bool isFlying) const {
 	bool isHit = false;
 	int mapH = static_cast<int>(map_.size());
 	int mapW = static_cast<int>(map_[0].size());
@@ -211,7 +211,7 @@ bool MapCheck::ResolveCollisionY(Vector2& pos, float radius, bool isFlying) {
 	return isHit;
 }
 
-bool MapCheck::IsHitWall(const Vector2& pos, float radius) {
+bool MapCheck::IsHitWall(const Vector2& pos, float radius) const {
 	int mapH = static_cast<int>(map_.size());
 	int mapW = static_cast<int>(map_[0].size());
 
@@ -252,7 +252,7 @@ bool MapCheck::IsHitWall(const Vector2& pos, float radius) {
 	return false;
 }
 
-bool MapCheck::IsFall(const Vector2& pos) {
+bool MapCheck::IsFall(const Vector2& pos) const {
 	int mapH = static_cast<int>(map_.size());
 	int mapW = static_cast<int>(map_[0].size());
 
@@ -279,7 +279,7 @@ bool MapCheck::IsFall(const Vector2& pos) {
 	return true;
 }
 
-bool MapCheck::IsGoal(const Vector2& pos, float radius, bool canGoal) {
+bool MapCheck::IsGoal(const Vector2& pos, float radius, bool canGoal) const {
 	if (!canGoal) { return false; }
 
 	int mapH = static_cast<int>(map_.size());
@@ -321,7 +321,7 @@ bool MapCheck::IsGoal(const Vector2& pos, float radius, bool canGoal) {
 	return false;
 }
 
-bool MapCheck::EnemyCanSeePlayer(const Vector3& enemyPos, const Vector3& playerPos) {
+bool MapCheck::EnemyCanSeePlayer(const Vector3& enemyPos, const Vector3& playerPos) const {
 	return LineHitWall(ToXZ(enemyPos), ToXZ(playerPos)) > 1.0f;
 }
 
