@@ -26,7 +26,7 @@ struct ChargeParam {
 
 	bool charging = false;
 };
-// バースト
+// バースト射撃
 struct BurstParam {
 	// 連続射撃回数
 	int count;
@@ -40,18 +40,27 @@ struct BurstParam {
 	Vector2 dir;
 };
 
-// 範囲攻撃の設置(弾を撃つ代わりに、ダメージ範囲を置く。ダメージ・色は弾のデータを使う)
+// 弓なりに飛ぶ弾の演出
+struct AreaLobParam {
+	// 放物線の頂点の高さ
+	float height;
+};
+
+// 範囲攻撃の設置
 struct AreaAttackParam {
 	// 範囲の半径
 	float radius;
-	// 置いてから判定が出るまでの時間(秒)。この間は予告の輪を出す
+	// 判定が出るまでの時間(秒)
 	float delay;
-	// 判定が出ている時間(秒)。0なら一瞬(爆発と同じ)
+	// 判定が出ている時間(秒)
 	float duration;
-	// 判定が出ている間、同じ相手に続けて当たるまでの間隔(秒)
+	// 同じ相手に当たる間隔(秒)
 	float hitInterval;
-	// ターゲットがいないときに置く、前方の距離
+	// ターゲットがいないときに置く距離
 	float offset;
+
+	// 弓なりに飛ぶ弾(飛ぶ時間 = delay。なければ予告の輪だけ)
+	std::optional<AreaLobParam> lob;
 };
 
 struct WeaponStats {
@@ -83,7 +92,7 @@ struct BulletData {
 	// 弾の色
 	Vector4 color;
 
-	// ---- ログ用(データファイルには保存しない) ----
+	// ログ用
 	std::string source;	// 何による攻撃か(武器名・パッシブ名)
 	std::string owner;	// 撃ったキャラ(敵の種類名)
 };

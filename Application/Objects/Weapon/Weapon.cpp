@@ -2,6 +2,7 @@
 #include "Objects/Character/Enemy/Enemy.h"
 #include "Objects/Character/Player/Player.h"
 #include "Effect/CameraShake/CameraShake.h"
+#include "Map/MapCheck.h"
 #include <algorithm>
 #include <cassert>
 #include <cfloat>
@@ -168,7 +169,7 @@ void Weapon::Update(const Vector3& pos, const Vector2& dir, BulletManager* bulle
 			float rate = data_.traits.charge->currentTime / data_.traits.charge->time;
 			float radius = data_.bullet.radius + rate * chargeRatio_;
 			Vector2 center = ShootPosition(pos, dir, data_.bullet.radius);
-			float height = hasMuzzle_ ? muzzle_.y : 0.5f;
+			float height = hasMuzzle_ ? muzzle_.y : kEnemyMuzzleHeight;
 			chargeEffect_->Update({ center.x, height, center.y }, radius, rate);
 		}
 	}
@@ -284,7 +285,7 @@ void Weapon::PlaceArea(const Vector3& pos, const Vector2& dir, BulletManager* bu
 
 	DamageAreaParam param;
 	// ターゲットがいればその位置、いなければ前方に置く
-	const Vector2 center = target_ ? *target_ : ToXZ(pos) + dir * area.offset;
+	const Vector2 center = target_ ? *target_ : ForwardAreaPosition(pos, dir, area.offset, from, bulletManager->GetMapCheck());
 	param.circle = { area.radius, center };
 	param.team = from->GetTeam();
 	param.damage = damage;
@@ -294,9 +295,33 @@ void Weapon::PlaceArea(const Vector3& pos, const Vector2& dir, BulletManager* bu
 	param.showWarning = true;
 	param.explodeOnActive = true;
 	param.color = data_.bullet.color;
+	// 弓なりに飛ぶ弾(銃口から。弾の大きさは弾の設定)
+	if (area.lob) {
+		const Vector2 start = ShootPosition(pos, dir, 0.0f);
+		param.showLob = true;
+		param.lobStart = { start.x, hasMuzzle_ ? muzzle_.y : kEnemyMuzzleHeight, start.y };
+		param.lobHeight = area.lob->height;
+		param.lobRadius = data_.bullet.radius;
+	}
 	param.source = data_.bullet.source;
 	param.owner = from->GetLogName();
 	damageAreaManager->AddArea(param, from->GetTeam());
+}
+
+Vector2 Weapon::ForwardAreaPosition(const Vector3& pos, const Vector2& dir, float offset, Character* from, const MapCheck* mapCheck) const {
+	const Vector2 forward = ToXZ(pos) + dir * offset;
+	if (!mapCheck) { return forward; }
+
+	// 撃ったキャラの中心から前方の位置までの間に壁があれば、壁の手前にする(壁の向こうに置かない)
+	const Vector2 start = ToXZ(from->GetTransform().translate);
+	const float t = mapCheck->LineHitWall(start, forward);
+	if (t > 1.0f) { return forward; }
+
+	const Vector2 toForward = forward - start;
+	const float distance = Length(toForward);
+	if (distance <= 0.0001f) { return start; }
+	const float safe = (std::max)(distance * t - kAreaWallMargin, 0.0f);
+	return start + toForward / distance * safe;
 }
 
 void Weapon::SetChargeStartTimer() {

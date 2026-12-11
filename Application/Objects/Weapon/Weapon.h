@@ -8,6 +8,7 @@
 #include "Effect/Charge/ChargeEffect.h"
 
 class BulletManager;
+class MapCheck;
 
 /// <summary>
 /// 武器
@@ -72,6 +73,8 @@ private:
 	float Fire(const Vector3& pos, const Vector2& dir, BulletManager* bulletManager, Character* from);
 	// 範囲攻撃の設置(ターゲットがいればその位置、いなければ前方 offset の位置)
 	void PlaceArea(const Vector3& pos, const Vector2& dir, BulletManager* bulletManager, Character* from, float damage);
+	// ターゲットがいないときに範囲攻撃を置く位置
+	Vector2 ForwardAreaPosition(const Vector3& pos, const Vector2& dir, float offset, Character* from, const MapCheck* mapCheck) const;
 	void SetChargeStartTimer();
 	// 溜めエフェクト
 	void SpawnChargeEffect();
@@ -95,6 +98,10 @@ private:
 	bool hasMuzzle_ = false;
 	// 範囲攻撃を置く位置(XZ)。なければ前方に置く
 	std::optional<Vector2> target_;
+	// 銃口を外から決めていない(敵など)ときの、弾を出す高さ
+	static constexpr float kEnemyMuzzleHeight = 0.5f;
+	// ターゲットなしの範囲攻撃を壁で止めるとき、壁からどれだけ手前に置くか
+	static constexpr float kAreaWallMargin = 0.1f;
 	// 弾の中心(銃口から弾の半径ぶん前。壁で手前にずらしたときはそのまま)
 	Vector2 ShootPosition(const Vector3& pos, const Vector2& dir, float bulletRadius) const;
 

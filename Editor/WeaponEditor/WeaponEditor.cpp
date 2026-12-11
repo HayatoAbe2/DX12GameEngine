@@ -638,6 +638,14 @@ void WeaponEditor::DrawEditor(Entry& entry) {
 			EditorUtil::DragFloat("判定が残る時間(秒)", &a.duration, 0.01f, 0.0f, 30.0f);
 			EditorUtil::DragFloat("同じ相手に当たる間隔(秒)", &a.hitInterval, 0.01f, 0.0f, 10.0f);
 			EditorUtil::DragFloat("ターゲットなしの距離(前方)", &a.offset, 0.05f, 0.0f, 30.0f);
+
+			// 見た目
+			AreaLobParam lobDefault{};
+			lobDefault.height = 3.0f;
+			EditorUtil::Section("弓なりに飛ぶ弾(lob)", a.lob, lobDefault, [](AreaLobParam& l) {
+				ImGui::TextDisabled("判定が出るまでの時間で、銃口から着弾点まで飛びます(見た目だけ)");
+				EditorUtil::DragFloat("いちばん高いところ", &l.height, 0.05f, 0.0f, 30.0f);
+			});
 		});
 	}
 
@@ -767,6 +775,9 @@ void WeaponEditor::DrawPreview(const WeaponData& w) {
 			ImGui::Text("判定: %.2f秒後から %.2f秒残る(%.2f秒ごとに当たる)", a.delay, a.duration, a.hitInterval);
 		} else {
 			ImGui::Text("判定: %.2f秒後に一瞬", a.delay);
+		}
+		if (a.lob) {
+			ImGui::Text("見た目: 弓なりに飛ぶ弾(高さ %.1f、%.2f秒で着弾)", a.lob->height, a.delay);
 		}
 		return;
 	}

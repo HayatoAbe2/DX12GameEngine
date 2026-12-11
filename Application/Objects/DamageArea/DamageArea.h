@@ -26,7 +26,13 @@ struct DamageAreaParam {
 	// 見た目
 	bool showWarning = false;		// 判定が出るまで、予告の輪を出す
 	bool explodeOnActive = false;	// 判定が出たときに爆発のエフェクトを出す(弾の爆発は弾の側で出すので false)
-	Vector4 color = { 1.0f, 0.3f, 0.2f, 1.0f }; // 予告の輪の色
+	Vector4 color = { 1.0f, 0.3f, 0.2f, 1.0f }; // 予告の輪・弓なりの弾の色
+
+	// 弓なりに飛ぶ弾(判定が出るまでの間、lobStart から着弾点まで放物線で飛ばす。見た目だけ)
+	bool showLob = false;
+	Vector3 lobStart{};		// 飛び始め(銃口)
+	float lobHeight = 0.0f;	// 放物線のいちばん高いところ
+	float lobRadius = 0.3f;	// 弾の大きさ(半径)
 
 	// ログ用
 	std::string source;	// 何による攻撃か
@@ -65,6 +71,12 @@ private:
 	void CreateWarningRings();
 	// 予告の輪の見た目を、残り時間に合わせる
 	void UpdateWarningRings();
+	// 判定が出るまでの進み具合(0 → 1)
+	float WarningProgress() const;
+	// 弓なりの弾の今の位置
+	Vector3 LobPosition() const;
+	// 弓なりの弾(光の玉と尾)を出す
+	void EmitLob();
 
 	DamageAreaParam param_;
 	Team team_;
@@ -90,4 +102,17 @@ private:
 	static constexpr float kRingHeight = 0.05f;		// 床から少し浮かせる
 	static constexpr float kOuterRingAlpha = 0.8f;	// 外周の濃さ
 	static constexpr float kFillRingAlpha = 0.5f;	// 広がる輪の濃さ
+
+	// 弓なりの弾(弾と同じ、光の玉 + 尾)
+	std::unique_ptr<ParticleSystem> lobParticle_;
+	Vector3 lobTrailPrev_{};	// 前回尾を出した位置
+	bool hasLobTrailPrev_ = false;
+	static constexpr float kLobLandHeight = 0.5f;		// 着弾点の高さ(爆発と同じ)
+	static constexpr int kLobParticleNum = 64;
+	static constexpr float kLobGlowScale = 6.5f;		// 外側のぼんやりした光(半径に対する大きさ。弾と同じ)
+	static constexpr float kLobCoreScale = 4.0f;		// 中心の明るい玉
+	static constexpr float kLobCoreWhiteness = 0.65f;	// 中心をどれだけ白に寄せるか
+	static constexpr float kLobTrailScale = 3.2f;		// 尾の大きさ
+	static constexpr int kLobTrailLifeTime = 10;		// 尾が残るフレーム数
+	static constexpr int kLobMaxTrailPerFrame = 4;		// 1フレームに出す尾の最大数
 };

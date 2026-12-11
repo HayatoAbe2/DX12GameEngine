@@ -10,7 +10,7 @@ using json = nlohmann::json;
 using ojson = nlohmann::ordered_json;
 
 // 小数点以下での誤差を修正
-ojson F(float v) {
+ojson FixFloat(float v) {
 	if (!std::isfinite(v)) { return 0.0; }
 	char buffer[64];
 	const auto result = std::to_chars(buffer, buffer + sizeof(buffer), v);
@@ -48,7 +48,7 @@ Vector3 GetVec3(const json& j, const char* key, const Vector3& defaultValue) {
 		return defaultValue;
 	}
 }
-ojson Vec3(const Vector3& v) { return ojson::array({ F(v.x), F(v.y), F(v.z) }); }
+ojson Vec3(const Vector3& v) { return ojson::array({ FixFloat(v.x), FixFloat(v.y), FixFloat(v.z) }); }
 
 } // namespace
 
@@ -222,6 +222,11 @@ WeaponData FromJson(const std::string& name, const json& j) {
 			o.duration = Get(*v, "duration", 0.0f);
 			o.hitInterval = Get(*v, "hitInterval", 0.5f);
 			o.offset = Get(*v, "offset", 3.0f);
+			if (const json* lob = Obj(*v, "lob")) {
+				AreaLobParam l{};
+				l.height = Get(*lob, "height", 3.0f);
+				o.lob = l;
+			}
 			w.traits.areaAttack = o;
 		}
 	}
@@ -237,26 +242,26 @@ ojson ToJson(const WeaponData& w) {
 	if (!w.modelOffset.IsDefault()) {
 		const auto& o = w.modelOffset;
 		ojson m = ojson::object();
-		m["scale"] = F(o.scale);
+		m["scale"] = FixFloat(o.scale);
 		m["rotate"] = Vec3(o.rotate);
 		m["translate"] = Vec3(o.translate);
 		if (o.useMuzzle) { m["muzzle"] = Vec3(o.muzzle); }
 		j["modelOffset"] = m;
 	}
 	if (!w.description.empty()) { j["description"] = w.description; }
-	j["weight"] = F(w.stats.weight);
-	j["shootCoolTime"] = F(w.stats.shootCoolTime);
-	j["maxCharge"] = F(w.stats.maxCharge);
-	j["chargeTime"] = F(w.stats.chargeTime);
+	j["weight"] = FixFloat(w.stats.weight);
+	j["shootCoolTime"] = FixFloat(w.stats.shootCoolTime);
+	j["maxCharge"] = FixFloat(w.stats.maxCharge);
+	j["chargeTime"] = FixFloat(w.stats.chargeTime);
 
 	// 弾
 	ojson bullet = ojson::object();
-	bullet["damage"] = F(w.bullet.damage);
-	bullet["radius"] = F(w.bullet.radius);
-	bullet["speed"] = F(w.bullet.speed);
+	bullet["damage"] = FixFloat(w.bullet.damage);
+	bullet["radius"] = FixFloat(w.bullet.radius);
+	bullet["speed"] = FixFloat(w.bullet.speed);
 	bullet["lifeTime"] = w.bullet.lifeTime;
-	bullet["knockback"] = F(w.bullet.knockback);
-	bullet["color"] = ojson::array({ F(w.bullet.color.x), F(w.bullet.color.y), F(w.bullet.color.z), F(w.bullet.color.w) });
+	bullet["knockback"] = FixFloat(w.bullet.knockback);
+	bullet["color"] = ojson::array({ FixFloat(w.bullet.color.x), FixFloat(w.bullet.color.y), FixFloat(w.bullet.color.z), FixFloat(w.bullet.color.w) });
 
 	// 弾の性質
 	const auto& t = w.bullet.traits;
@@ -264,18 +269,18 @@ ojson ToJson(const WeaponData& w) {
 
 	ojson move = ojson::object();
 	if (t.move.orbit) {
-		move["orbit"] = { { "radius", F(t.move.orbit->radius) }, { "speed", F(t.move.orbit->speed) } };
+		move["orbit"] = { { "radius", FixFloat(t.move.orbit->radius) }, { "speed", FixFloat(t.move.orbit->speed) } };
 	}
 	if (t.move.wave) {
-		move["wave"] = { { "amplitude", F(t.move.wave->amplitude) }, { "speed", F(t.move.wave->speed) }, { "maxAngle", F(t.move.wave->maxAngle) } };
+		move["wave"] = { { "amplitude", FixFloat(t.move.wave->amplitude) }, { "speed", FixFloat(t.move.wave->speed) }, { "maxAngle", FixFloat(t.move.wave->maxAngle) } };
 	}
 	if (t.move.accel) {
-		move["accel"] = { { "rate", F(t.move.accel->rate) } };
+		move["accel"] = { { "rate", FixFloat(t.move.accel->rate) } };
 	}
 	if (!move.empty()) { traits["move"] = move; }
 
 	if (t.onHitAnything.explode) {
-		traits["onHitAnything"] = { { "explode", { { "damage", F(t.onHitAnything.explode->damage) }, { "radius", F(t.onHitAnything.explode->radius) } } } };
+		traits["onHitAnything"] = { { "explode", { { "damage", FixFloat(t.onHitAnything.explode->damage) }, { "radius", FixFloat(t.onHitAnything.explode->radius) } } } };
 	}
 
 	if (t.onHitWall.ricochet) {
@@ -285,20 +290,20 @@ ojson ToJson(const WeaponData& w) {
 
 	ojson onHitEnemy = ojson::object();
 	if (t.onHitEnemy.piercing) {
-		onHitEnemy["piercing"] = { { "count", t.onHitEnemy.piercing->count }, { "hitInterval", F(t.onHitEnemy.piercing->hitInterval) } };
+		onHitEnemy["piercing"] = { { "count", t.onHitEnemy.piercing->count }, { "hitInterval", FixFloat(t.onHitEnemy.piercing->hitInterval) } };
 	}
 	if (t.onHitEnemy.slow) {
-		onHitEnemy["slow"] = { { "rate", F(t.onHitEnemy.slow->rate) }, { "time", F(t.onHitEnemy.slow->time) } };
+		onHitEnemy["slow"] = { { "rate", FixFloat(t.onHitEnemy.slow->rate) }, { "time", FixFloat(t.onHitEnemy.slow->time) } };
 	}
 	if (t.onHitEnemy.flame) {
 		const auto& f = *t.onHitEnemy.flame;
-		onHitEnemy["flame"] = { { "stack", F(f.stack) }, { "interval", F(f.interval) }, { "damage", F(f.damage) } };
+		onHitEnemy["flame"] = { { "stack", FixFloat(f.stack) }, { "interval", FixFloat(f.interval) }, { "damage", FixFloat(f.damage) } };
 	}
 	if (t.onHitEnemy.freeze) {
-		onHitEnemy["freeze"] = { { "stack", F(t.onHitEnemy.freeze->stack) } };
+		onHitEnemy["freeze"] = { { "stack", FixFloat(t.onHitEnemy.freeze->stack) } };
 	}
 	if (t.onHitEnemy.volt) {
-		onHitEnemy["volt"] = { { "range", F(t.onHitEnemy.volt->range) }, { "damage", F(t.onHitEnemy.volt->damage) } };
+		onHitEnemy["volt"] = { { "range", FixFloat(t.onHitEnemy.volt->range) }, { "damage", FixFloat(t.onHitEnemy.volt->damage) } };
 	}
 	if (!onHitEnemy.empty()) { traits["onHitEnemy"] = onHitEnemy; }
 
@@ -309,19 +314,22 @@ ojson ToJson(const WeaponData& w) {
 	ojson weaponTraits = ojson::object();
 	if (w.traits.multiShot) {
 		const auto& m = *w.traits.multiShot;
-		weaponTraits["multiShot"] = { { "count", int(m.count) }, { "maxAngle", F(m.maxAngle) }, { "random", m.random } };
+		weaponTraits["multiShot"] = { { "count", int(m.count) }, { "maxAngle", FixFloat(m.maxAngle) }, { "random", m.random } };
 	}
 	if (w.traits.charge) {
-		weaponTraits["charge"] = { { "time", F(w.traits.charge->time) }, { "damage", F(w.traits.charge->damage) } };
+		weaponTraits["charge"] = { { "time", FixFloat(w.traits.charge->time) }, { "damage", FixFloat(w.traits.charge->damage) } };
 	}
 	if (w.traits.burst) {
-		weaponTraits["burst"] = { { "count", w.traits.burst->count }, { "interval", F(w.traits.burst->interval) } };
+		weaponTraits["burst"] = { { "count", w.traits.burst->count }, { "interval", FixFloat(w.traits.burst->interval) } };
 	}
 	if (w.traits.areaAttack) {
 		const auto& a = *w.traits.areaAttack;
 		weaponTraits["areaAttack"] = {
-			{ "radius", F(a.radius) }, { "delay", F(a.delay) }, { "duration", F(a.duration) },
-			{ "hitInterval", F(a.hitInterval) }, { "offset", F(a.offset) } };
+			{ "radius", FixFloat(a.radius) }, { "delay", FixFloat(a.delay) }, { "duration", FixFloat(a.duration) },
+			{ "hitInterval", FixFloat(a.hitInterval) }, { "offset", FixFloat(a.offset) } };
+		if (a.lob) {
+			weaponTraits["areaAttack"]["lob"] = { { "height", FixFloat(a.lob->height) } };
+		}
 	}
 	if (!weaponTraits.empty()) { j["traits"] = weaponTraits; }
 
@@ -391,6 +399,7 @@ std::vector<DataIssue> Validate(const WeaponData& w) {
 		if (a.delay < 0.0f || a.duration < 0.0f) { error("範囲攻撃の時間は0以上にしてください"); }
 		if (a.duration > 0.0f && a.hitInterval <= 0.0f) { warn("範囲攻撃の当たる間隔が0以下のため、残っている間は毎フレーム当たります"); }
 		if (w.traits.multiShot) { warn("範囲攻撃を置く武器は、同時発射が効きません"); }
+		if (a.lob && a.delay <= 0.0f) { warn("判定が出るまでの時間が0のため、弓なりの弾は見えません(飛ぶ時間 = 判定が出るまで)"); }
 		const auto& bt = w.bullet.traits;
 		const bool hasBulletTrait = bt.move.orbit || bt.move.wave || bt.move.accel || bt.onHitAnything.explode ||
 			bt.onHitWall.ricochet || bt.onHitEnemy.piercing || bt.onHitEnemy.slow || bt.onHitEnemy.flame ||

@@ -118,6 +118,8 @@ void GameScene::Initialize() {
 
 	// マップ判定
 	mapCheck_ = std::make_unique<MapCheck>(mapTile_->GetMap(), mapTile_->GetTileSize());
+	// 武器が範囲攻撃を置くときに、壁を調べる
+	bulletManager_->SetMapCheck(mapCheck_.get());
 
 	// プレイヤー
 	player_ = std::make_unique<Player>();
