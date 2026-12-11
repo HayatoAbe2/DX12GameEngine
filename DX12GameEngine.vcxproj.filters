@@ -249,6 +249,7 @@
     <ClCompile Include="Engine\Asset\Manager\ParticleManager\ParticleManager.cpp" />
     <ClCompile Include="Engine\Graphics\Renderer\ParticleCompute\ParticleCompute.cpp" />
     <ClCompile Include="Application\Objects\Item\Passive\Passive.cpp" />
+    <ClCompile Include="Application\Objects\Item\Passive\PassiveCatalog.cpp" />
     <ClCompile Include="Application\Objects\Item\Passive\Counter\Counter.cpp" />
     <ClCompile Include="Application\Objects\Item\Passive\Reload\ReloadBoost.cpp" />
     <ClCompile Include="Application\Objects\Item\Passive\Lightning\Lightning.cpp" />
@@ -654,7 +655,7 @@
     <ClInclude Include="Application\Objects\Item\World\Chest\Chest.h" />
     <ClInclude Include="Application\Objects\Item\Passive\Heal\Heal.h" />
     <ClInclude Include="Application\Objects\Item\Passive\ExtraAttack\ExtraAttack.h" />
-    <ClInclude Include="Application\Objects\Item\Passive\PassiveItems.h" />
+    <ClInclude Include="Application\Objects\Item\Passive\PassiveCatalog.h" />
     <ClInclude Include="Application\Objects\Item\World\Interactable.h" />
     <ClInclude Include="Application\UI\Passive\PassiveUI.h" />
     <ClInclude Include="Application\Effect\Charge\ChargeEffect.h" />

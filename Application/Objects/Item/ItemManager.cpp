@@ -10,7 +10,7 @@
 #include "Objects/Item/World/WorldPassive/WorldPassive.h"
 #include "Objects/Item/World/WorldMoney/WorldMoney.h"
 #include "Objects/Item/World/WorldHeal/WorldHeal.h"
-#include "Objects/Item/Passive/PassiveItems.h"
+#include "Objects/Item/Passive/PassiveCatalog.h"
 #include "Effect/EffectManager.h"
 #include "Engine/App/WindowConfig.h"
 #include "UI/Icons/ControlIcons.h"
@@ -202,62 +202,20 @@ void ItemManager::SpawnHeal(Vector3 pos) {
 }
 
 void ItemManager::SpawnPassive(Vector3 pos, bool isForSale) {
-	auto& ctx = GameContext::GetInstance();
-	auto& asset = ctx.Asset();
-	std::unique_ptr<Passive> p;
-	PassiveContext passiveCtx = { enemyManager_, bulletManager_ };
+	const int count = static_cast<int>(PassiveCatalog::Count());
 
 	// 全て出現済みならスキップ
-	if (usedPassiveNumbers_.size() >= int(PASSIVEITEM::Count)) return;
+	if (static_cast<int>(usedPassiveNumbers_.size()) >= count) return;
 
 	// 未使用の番号が出るまで抽選
-	PASSIVEITEM r;
+	int r;
 	do {
-		r = static_cast<PASSIVEITEM>(RunRandom::Get().Int(RandomStream::Loot, 0, int(PASSIVEITEM::Count) - 1));
-	} while (usedPassiveNumbers_.contains(static_cast<int>(r)));
+		r = RunRandom::Get().Int(RandomStream::Loot, 0, count - 1);
+	} while (usedPassiveNumbers_.contains(r));
 	// 未使用の番号だけを登録
-	usedPassiveNumbers_.insert(static_cast<int>(r));
+	usedPassiveNumbers_.insert(r);
 
-	switch (r) {
-	case PASSIVEITEM::Counter:
-		p = std::make_unique<Counter>(
-			asset.LoadSprite("Resources/Images/Items/16.png"),
-			"被弾時に反撃弾を発射",
-			passiveCtx);
-		break;
-	case PASSIVEITEM::Lightning:
-		p = std::make_unique<Lightning>(
-			asset.LoadSprite("Resources/Images/Items/13.png"),
-			"敵に攻撃すると\n近くの敵にも小ダメージ",
-			passiveCtx);
-		break;
-	case PASSIVEITEM::Reload:
-		p = std::make_unique<ReloadBoost>(
-			asset.LoadSprite("Resources/Images/Items/21.png"),
-			"装備していない武器のリロード加速",
-			passiveCtx);
-		break;
-	case PASSIVEITEM::Heal:
-		p = std::make_unique<Heal>(
-			asset.LoadSprite("Resources/Images/Items/14.png"),
-			"敵を倒すたびに小回復",
-			passiveCtx);
-		break;
-	default:
-		p = std::make_unique<ExtraAttack>(
-			asset.LoadSprite("Resources/Images/Items/6.png"),
-			"倒した敵から追撃弾を発射",
-			passiveCtx);
-		break;
-	}
-	// 名前
-	switch (r) {
-	case PASSIVEITEM::Counter:   p->SetName("反撃の護符"); break;
-	case PASSIVEITEM::Lightning: p->SetName("雷の指輪"); break;
-	case PASSIVEITEM::Reload:    p->SetName("早込めの弾帯"); break;
-	case PASSIVEITEM::Heal:      p->SetName("命の雫"); break;
-	default:                     p->SetName("追撃の紋章"); break;
-	}
+	std::unique_ptr<Passive> p = PassiveCatalog::Create(static_cast<size_t>(r), PassiveContext{ enemyManager_, bulletManager_ });
 
 	auto newItem = std::make_unique<WorldPassive>(std::move(p), pos, Rarity::Rare, isForSale);
 	items_.push_back(std::move(newItem));

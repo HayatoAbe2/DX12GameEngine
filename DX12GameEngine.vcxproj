@@ -308,6 +308,7 @@ if exist "$(WindowsSdkDir)bin\$(WindowsSdkVersion)\x64\dxil.dll" copy "$(Windows
     <ClCompile Include="Engine\Asset\Manager\ParticleManager\ParticleManager.cpp" />
     <ClCompile Include="Engine\Graphics\Renderer\ParticleCompute\ParticleCompute.cpp" />
     <ClCompile Include="Application\Objects\Item\Passive\Passive.cpp" />
+    <ClCompile Include="Application\Objects\Item\Passive\PassiveCatalog.cpp" />
     <ClCompile Include="Application\Objects\Item\Passive\Reload\ReloadBoost.cpp" />
     <ClCompile Include="Application\UI\Money\MoneyUI.cpp" />
     <ClCompile Include="Application\UI\NextRoom\NextRoomUI.cpp" />
@@ -536,7 +537,7 @@ if exist "$(WindowsSdkDir)bin\$(WindowsSdkVersion)\x64\dxil.dll" copy "$(Windows
     <ClInclude Include="Application\Map\Room\RoomData.h" />
     <ClInclude Include="Application\Objects\Character\Player\PlayerActionState\PlayerActionState.h" />
     <ClInclude Include="Application\Objects\Item\World\Interactable.h" />
-    <ClInclude Include="Application\Objects\Item\Passive\PassiveItems.h" />
+    <ClInclude Include="Application\Objects\Item\Passive\PassiveCatalog.h" />
     <ClInclude Include="Application\Objects\Weapon\ShooterInfo\ShooterInfo.h" />
     <ClInclude Include="Application\Objects\Weapon\Trait\BulletTrait.h" />
     <ClInclude Include="Application\Objects\Item\Passive\Counter\Counter.h" />
