@@ -72,7 +72,12 @@ public:
 	}
 
 	void SetWeapon(std::unique_ptr<Weapon> weapon);
+	// 持っている武器を両方なくす(チュートリアルは武器なしで始める)
+	void ClearWeapons();
 	void AddPassive(std::unique_ptr<Passive> passive);
+
+	// 穴に落ちたときにダメージを受けるか(チュートリアル中は受けない)
+	void SetFallDamageEnabled(bool enabled) { isFallDamageEnabled_ = enabled; }
 
 	// 現在の行動状態
 	PlayerState GetCurrentState() const;
@@ -106,6 +111,7 @@ private:
 	Vector2 rawAimDirection_ = {};
 
 	Vector3 landPos_{};
+	bool isFallDamageEnabled_ = true;	// 穴に落ちたときにダメージを受けるか
 	Timer hitColorTimer_;
 
 	// モデル

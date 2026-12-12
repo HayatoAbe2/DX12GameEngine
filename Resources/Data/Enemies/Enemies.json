@@ -198,5 +198,34 @@
             "min": 2,
             "max": 4
         }
+    },
+    "Dummy": {
+        "modelName": "Yeti.glb",
+        "animations": {
+            "idle": {
+                "index": 10
+            },
+            "attack": {
+                "index": 10
+            },
+            "dead": {
+                "index": 0
+            },
+            "hit": {
+                "index": 2
+            }
+        },
+        "hp": 30.0,
+        "radius": 0.9,
+        "moveSpeed": 0.0,
+        "defaultSearchRadius": 0.0,
+        "stunResist": 0.0,
+        "canFly": false,
+        "attackRadius": -1.0,
+        "weapons": [],
+        "spawnCount": {
+            "min": 1,
+            "max": 1
+        }
     }
 }

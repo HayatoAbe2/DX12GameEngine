@@ -39,7 +39,8 @@ public:
 	void CreateEnemy(Vector3 pos, WeaponManager* weaponManager, const std::string& name, const DifficultyLevel& difficulty = {});
 
 	// 次の更新で出現させる(デバッグ・エディタ用。名前は GetEnemyNames() のもの)
-	void RequestSpawn(Vector3 pos, WeaponManager* weaponManager, const std::string& name);
+	// isPractice: 練習用にする(倒してもお金・武器を落とさず、倒した数にも数えない)
+	void RequestSpawn(Vector3 pos, WeaponManager* weaponManager, const std::string& name, bool isPractice = false);
 	void Reset();
 	void Load(WeaponManager* weaponManager, RandomSettings* random);
 	void SpawnCheck(const Vector3& playerPos, MapCheck* mapCheck);
@@ -85,6 +86,7 @@ private:
 		Vector3 pos;
 		WeaponManager* weaponManager = nullptr;
 		std::string name;
+		bool isPractice = false;
 	};
 	std::vector<SpawnRequest> spawnRequests_;
 };

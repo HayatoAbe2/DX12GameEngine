@@ -307,6 +307,8 @@
     <ClCompile Include="Application\Data\RoomPlanSerializer.cpp" />
     <ClCompile Include="Editor\FloorEditor\FloorEditor.cpp" />
     <ClCompile Include="Application\Map\FloorConfig.cpp" />
+    <ClCompile Include="Application\Tutorial\TutorialManager.cpp" />
+    <ClCompile Include="Application\UI\Tutorial\TutorialUI.cpp" />
     <ClCompile Include="Engine\Graphics\Text\GlyphCache.cpp" />
     <ClCompile Include="Engine\Graphics\Text\TextRenderer.cpp" />
     <ClCompile Include="Application\UI\DamagePopup\DamagePopupUI.cpp" />
@@ -705,6 +707,8 @@
     <ClInclude Include="Application\Objects\Character\Reaction\Stun\CharacterStun.h" />
     <ClInclude Include="Application\Objects\Character\Player\PlayerActionState\Dodge\PlayerDodge.h" />
     <ClInclude Include="Application\Map\FloorConfig.h" />
+    <ClInclude Include="Application\Tutorial\TutorialManager.h" />
+    <ClInclude Include="Application\UI\Tutorial\TutorialUI.h" />
     <ClInclude Include="Application\Data\RoomPlanSerializer.h" />
     <ClInclude Include="Editor\FloorEditor\FloorEditor.h" />
     <ClInclude Include="Application\Data\FloorConfigSerializer.h" />

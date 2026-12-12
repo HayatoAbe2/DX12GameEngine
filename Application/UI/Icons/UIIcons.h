@@ -19,6 +19,7 @@ namespace UIIcons {
 		case RoomType::Boss:  name = "skull"; break;
 		case RoomType::Shop:  name = "pouch"; break;
 		case RoomType::Goal:  name = "flag_triangle"; break;
+		case RoomType::Tutorial: name = "weapon"; break; // 武器の扱いを練習する部屋
 		default: break;
 		}
 		return std::string("Resources/Images/UI/Icons/") + name + ".png";

@@ -30,8 +30,13 @@ namespace ControlIcons {
 	inline constexpr Cell kKeySpace = { 16, 4 };		// 回避
 	inline constexpr Cell kMouseLeft = { 14, 2 };		// 撃つ
 	inline constexpr Cell kKeyTab = { 5, 3 };			// 武器の入れ替え
+	inline constexpr Cell kKeyW = { 2, 2 };				// 移動
+	inline constexpr Cell kKeyA = { 4, 14 };
+	inline constexpr Cell kKeyS = { 2, 4 };
+	inline constexpr Cell kKeyD = { 1, 10 };
 
 	// ---- コントローラー ----
+	inline constexpr Cell kPadLeftStick = { 7, 0 };		// 移動
 	inline constexpr Cell kPadA = { 2, 8 };				// 拾う
 	inline constexpr Cell kPadAPressed = { 3, 8 };
 	inline constexpr Cell kPadLT = { 2, 2 };			// 回避

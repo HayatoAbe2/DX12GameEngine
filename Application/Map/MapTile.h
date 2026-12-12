@@ -5,6 +5,9 @@ class Camera;
 
 // 使わない出口をふさぐバリアのタグ(FloorGenerator が "barrier" から付け替える)。戦闘に関係なく常に出ていて通れない
 constexpr const char* kClosedBarrierTag = "closedBarrier";
+// チュートリアルの区切りのゲート(段階を終えるまで通れない)と、開けたあとのゲート(通れる。TutorialManager が付け替える)
+constexpr const char* kTutorialGateTag = "tutorialGate";
+constexpr const char* kTutorialGateOpenTag = "tutorialGateOpen";
 
 // マップタイル
 enum class Tile {

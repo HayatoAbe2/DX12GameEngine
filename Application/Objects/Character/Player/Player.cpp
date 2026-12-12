@@ -789,9 +789,11 @@ void Player::Trigger(BulletManager* bulletManager, Camera* camera) {
 
 void Player::OnFallEnd() {
 	const PlayerTuning& tuning = PlayerTuning::Get();
-	float hpBefore = hp_;
-	hp_ -= maxHp_ * tuning.fallDamageRate;
-	RunLogger::Get().TakeDamage("落下", "", hpBefore - (std::max)(hp_, 0.0f), hp_, maxHp_);
+	if (isFallDamageEnabled_) {
+		float hpBefore = hp_;
+		hp_ -= maxHp_ * tuning.fallDamageRate;
+		RunLogger::Get().TakeDamage("落下", "", hpBefore - (std::max)(hp_, 0.0f), hp_, maxHp_);
+	}
 	invincibleTimer_.Start(tuning.invincibleAfterFall);
 
 	// その前にいた位置に戻す
@@ -819,6 +821,11 @@ void Player::SetWeapon(std::unique_ptr<Weapon> weapon) {
 
 	// 装備
 	weapon_ = std::move(weapon);
+}
+
+void Player::ClearWeapons() {
+	weapon_.reset();
+	subWeapon_.reset();
 }
 
 void Player::AddPassive(std::unique_ptr<Passive> passive) {

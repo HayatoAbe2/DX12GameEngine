@@ -50,6 +50,7 @@ enum class RoomType {
 	Shop,
 	Event,
 	Goal,
+	Tutorial,	// 開始部屋の横の出口から入る練習部屋(階層は進まない。出口から1階へ進む)
 
 	Count
 };
@@ -81,5 +82,11 @@ struct Room {
 	Vector2 startPos;
 };
 
+// 寄り道の出口: 決まった方向の出口を、部屋の木に入っていない部屋へつなぐ(次の部屋の数には数えない)
+struct SideExit {
+	Direction direction;
+	Room* room = nullptr;
+};
+
 // 抽選範囲の数
-constexpr unsigned int roomNumberRange[7] = {1,7,1,1,1,1,1};
+constexpr unsigned int roomNumberRange[int(RoomType::Count)] = {1,7,1,1,1,1,1,1};

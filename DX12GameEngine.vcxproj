@@ -169,6 +169,8 @@ if exist "$(WindowsSdkDir)bin\$(WindowsSdkVersion)\x64\dxil.dll" copy "$(Windows
     <ClCompile Include="Application\Data\RoomPlanSerializer.cpp" />
     <ClCompile Include="Application\Data\WeaponSerializer.cpp" />
     <ClCompile Include="Application\Map\FloorConfig.cpp" />
+    <ClCompile Include="Application\Tutorial\TutorialManager.cpp" />
+    <ClCompile Include="Application\UI\Tutorial\TutorialUI.cpp" />
     <ClCompile Include="Application\Objects\Character\Character.cpp" />
     <ClCompile Include="Application\Objects\Character\Enemy\EnemyActionState\EnemyApproach\EnemyApproach.cpp" />
     <ClCompile Include="Application\Objects\Character\Enemy\EnemyActionState\EnemyAttack\EnemyAttack.cpp" />
@@ -525,6 +527,8 @@ if exist "$(WindowsSdkDir)bin\$(WindowsSdkVersion)\x64\dxil.dll" copy "$(Windows
     <ClInclude Include="Application\Data\RoomPlanSerializer.h" />
     <ClInclude Include="Application\Data\WeaponSerializer.h" />
     <ClInclude Include="Application\Map\FloorConfig.h" />
+    <ClInclude Include="Application\Tutorial\TutorialManager.h" />
+    <ClInclude Include="Application\UI\Tutorial\TutorialUI.h" />
     <ClInclude Include="Application\Map\FloorSetting.h" />
     <ClInclude Include="Application\Objects\Character\Character.h" />
     <ClInclude Include="Application\Objects\Character\CharacterAnimation.h" />

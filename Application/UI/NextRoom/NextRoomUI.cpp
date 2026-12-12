@@ -10,6 +10,16 @@
 
 namespace {
 	const std::string kIconDirectory = "Resources/Images/UI/Icons/";
+
+	// 行ベクトル × 行列(w で割らない)。カメラと同じ面(w = 0)や後ろ(w < 0)の点も、呼び出し側で扱えるようにする
+	Vector4 ToClip(const Vector4& v, const Matrix4x4& m) {
+		return {
+			v.x * m.m[0][0] + v.y * m.m[1][0] + v.z * m.m[2][0] + v.w * m.m[3][0],
+			v.x * m.m[0][1] + v.y * m.m[1][1] + v.z * m.m[2][1] + v.w * m.m[3][1],
+			v.x * m.m[0][2] + v.y * m.m[1][2] + v.z * m.m[2][2] + v.w * m.m[3][2],
+			v.x * m.m[0][3] + v.y * m.m[1][3] + v.z * m.m[2][3] + v.w * m.m[3][3],
+		};
+	}
 }
 
 NextRoomUI::NextRoomUI(FloorManager* floorManager, Player* player)
@@ -42,6 +52,9 @@ void NextRoomUI::RoomIconOf(RoomType type, std::string& name, Vector4& color) {
 		break;
 	case RoomType::Goal:
 		name = "flag_triangle";
+		break;
+	case RoomType::Tutorial:
+		name = "weapon"; // 武器の扱いを練習する部屋
 		break;
 	default:
 		break;
@@ -149,7 +162,7 @@ void NextRoomUI::Update() {
 
 		// ---- 画面上の位置 ----
 		Vector2 worldPos = (connectors[i].collider.min + connectors[i].collider.max) / 2.0f;
-		Vector4 clipPos = TransformVector(Vector4(worldPos.x, kMarkerHeight, worldPos.y, 1.0f), viewProjection);
+		Vector4 clipPos = ToClip(Vector4(worldPos.x, kMarkerHeight, worldPos.y, 1.0f), viewProjection);
 
 		// カメラの後ろにあるときは方向が反転するので戻す
 		float w = clipPos.w;

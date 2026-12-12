@@ -33,7 +33,9 @@ std::vector<std::string> EnemyManager::GetEnemyNames() const {
 void EnemyManager::Update(MapCheck* mapCheck, Player* player, BulletManager* bulletManager, ItemManager* itemManager) {
 	// すぐ出現させる予約(デバッグ用)
 	for (const auto& request : spawnRequests_) {
-		Spawn(MakeEnemies(request.pos, request.weaponManager, request.name));
+		std::vector<std::unique_ptr<Enemy>> enemies = MakeEnemies(request.pos, request.weaponManager, request.name);
+		for (auto& enemy : enemies) { enemy->SetPractice(request.isPractice); }
+		Spawn(std::move(enemies));
 	}
 	spawnRequests_.clear();
 
@@ -45,6 +47,14 @@ void EnemyManager::Update(MapCheck* mapCheck, Player* player, BulletManager* bul
 		std::remove_if(activeEnemies_.begin(), activeEnemies_.end(),
 			[&](const std::unique_ptr<Enemy>& enemy) {
 				if (enemy->IsRemovable()) {
+					// 練習用は、消すだけ(倒した数・お金・武器なし。武器の抽選もしないので、後の抽選はずれない)
+					if (enemy->IsPractice()) {
+						if (effectManager_ && !enemy->HasFallen()) {
+							effectManager_->SpawnDeathEffect(enemy->GetTransform().translate, enemy->GetRadius());
+						}
+						return true;
+					}
+
 					RunStats::Get().kills++;
 					RunLogger::Get().Kill(enemy->GetLogName(), enemy->HasFallen());
 
@@ -105,8 +115,8 @@ void EnemyManager::Spawn(std::vector<std::unique_ptr<Enemy>> enemy) {
 	}
 }
 
-void EnemyManager::RequestSpawn(Vector3 pos, WeaponManager* weaponManager, const std::string& name) {
-	spawnRequests_.push_back({ pos, weaponManager, name });
+void EnemyManager::RequestSpawn(Vector3 pos, WeaponManager* weaponManager, const std::string& name, bool isPractice) {
+	spawnRequests_.push_back({ pos, weaponManager, name, isPractice });
 }
 
 void EnemyManager::CreateEnemy(Vector3 pos, WeaponManager* weaponManager, const std::string& name, const DifficultyLevel& difficulty) {

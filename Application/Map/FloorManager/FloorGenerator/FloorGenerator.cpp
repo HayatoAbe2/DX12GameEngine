@@ -102,7 +102,7 @@ RoomType FloorGenerator::SelectRoomType() {
 	}
 }
 
-void FloorGenerator::LoadRoom(Room* room, Direction enterDir) {
+void FloorGenerator::LoadRoom(Room* room, Direction enterDir, std::vector<Room>& nextRooms, const std::vector<SideExit>& sideExits) {
 	auto& ctx = GameContext::GetInstance();
 	auto& scene = ctx.Scene();
 
@@ -132,6 +132,15 @@ void FloorGenerator::LoadRoom(Room* room, Direction enterDir) {
 
 	case RoomType::Goal:
 		roomName = "goalRoom";
+		break;
+
+	case RoomType::Tutorial:
+		roomName = "tutorialRoom";
+		break;
+
+	default:
+		roomName = "combatRoom";
+		break;
 	}
 
 	room->connector.clear();
@@ -151,7 +160,7 @@ void FloorGenerator::LoadRoom(Room* room, Direction enterDir) {
 	}
 
 	// 次の部屋が1つだけ(種類が決まっている階層)なら、入ってきた方向の向かい側だけを出口にする
-	const bool isSingleExit = room->nextRooms.size() == 1;
+	const bool isSingleExit = nextRooms.size() == 1;
 	const Direction frontDir = GetOpposite(room->startDirection);
 	bool hasFrontConnector = false;
 	for (auto& model : models) {
@@ -168,6 +177,9 @@ void FloorGenerator::LoadRoom(Room* room, Direction enterDir) {
 		Vector2 position;
 	};
 	std::vector<UnusedExit> unusedExits;
+
+	// 次の部屋へつないだ出口の数(寄り道の出口は数えない)
+	size_t exitCount = 0;
 
 	// 出入口
 	for (auto& model : models) {
@@ -192,6 +204,18 @@ void FloorGenerator::LoadRoom(Room* room, Direction enterDir) {
 				room->startPos = ToXZ(transform.translate);
 			}
 
+			// 寄り道の出口は、その部屋へつなぐ(次の部屋の数とは別)
+			const auto sideExit = std::find_if(sideExits.begin(), sideExits.end(),
+				[dir](const SideExit& exit) { return exit.direction == dir; });
+			if (sideExit != sideExits.end()) {
+				RoomConnector connector;
+				connector.collider = { ToXZ(transform.translate - transform.scale * 0.5f), ToXZ(transform.translate + transform.scale * 0.5f) };
+				connector.connectedRoom = sideExit->room;
+				connector.direction = dir;
+				room->connector.push_back(connector);
+				continue;
+			}
+
 			// 向かい側以外には出口を作らない(部屋に向かい側の出入口がなければ、最初に見つかったものを使う)
 			if (isSingleExit && hasFrontConnector && dir != frontDir) {
 				unusedExits.push_back({ dir, ToXZ(transform.translate) });
@@ -200,13 +224,14 @@ void FloorGenerator::LoadRoom(Room* room, Direction enterDir) {
 
 			// 出入口を作成
 			// 最後の部屋(ボス)は次の部屋がないので、出口は全てクリア用(つながる部屋なし)にする
-			const bool isLastRoom = room->nextRooms.empty();
-			if (isLastRoom || room->connector.size() < room->nextRooms.size()) {
+			const bool isLastRoom = nextRooms.empty();
+			if (isLastRoom || exitCount < nextRooms.size()) {
 				RoomConnector connector;
 				connector.collider = { ToXZ(transform.translate - transform.scale * 0.5f), ToXZ(transform.translate + transform.scale * 0.5f) };
-				connector.connectedRoom = isLastRoom ? nullptr : &room->nextRooms[room->connector.size()];
+				connector.connectedRoom = isLastRoom ? nullptr : &nextRooms[exitCount];
 				connector.direction = dir;
 				room->connector.push_back(connector);
+				++exitCount;
 			} else {
 				unusedExits.push_back({ dir, ToXZ(transform.translate) });
 			}

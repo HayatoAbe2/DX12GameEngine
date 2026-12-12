@@ -25,6 +25,7 @@ namespace {
 		case RoomType::Event:  return "Event";
 		case RoomType::Boss:   return "Boss";
 		case RoomType::Goal:   return "Goal";
+		case RoomType::Tutorial: return "Tutorial";
 		default:               return "Unknown";
 		}
 	}

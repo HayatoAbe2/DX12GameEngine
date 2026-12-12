@@ -127,6 +127,7 @@ const char* RoomTypeKey(RoomType type) {
 	case RoomType::Shop:   return "Shop";
 	case RoomType::Event:  return "Event";
 	case RoomType::Goal:   return "Goal";
+	case RoomType::Tutorial: return "Tutorial";
 	default:               return "Combat";
 	}
 }
@@ -140,6 +141,7 @@ const char* RoomTypeLabel(RoomType type) {
 	case RoomType::Shop:   return "ショップ";
 	case RoomType::Event:  return "イベント";
 	case RoomType::Goal:   return "ゴール";
+	case RoomType::Tutorial: return "チュートリアル";
 	default:               return "?";
 	}
 }
@@ -153,6 +155,7 @@ const char* RoomFilePrefix(RoomType type) {
 	case RoomType::Shop:   return "shopRoom";
 	case RoomType::Event:  return "eventRoom";
 	case RoomType::Goal:   return "goalRoom";
+	case RoomType::Tutorial: return "tutorialRoom";
 	default:               return "combatRoom";
 	}
 }

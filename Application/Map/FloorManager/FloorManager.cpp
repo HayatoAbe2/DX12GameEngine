@@ -21,7 +21,12 @@ void FloorManager::Initialize() {
 	currentRoom_ = generator_->GenerateFloor(config_);
 	rootRoom_ = currentRoom_;
 	generator_->EnsureNextRooms(*currentRoom_, currentDepth_, config_); // 次の部屋だけ作る(種類が決まっている階層は1つ、それ以外は3つ)
-	generator_->LoadRoom(currentRoom_, Direction::North);
+
+	// チュートリアル部屋(終了後開始部屋の次の部屋へ進む)
+	tutorialRoom_ = Room{};
+	tutorialRoom_.type = RoomType::Tutorial;
+
+	LoadRoom(currentRoom_, Direction::North);
 }
 
 bool FloorManager::ReloadConfig(std::vector<DataIssue>* issues) {
@@ -107,9 +112,18 @@ void FloorManager::LoadNextRoom(Direction enterDir) {
 			Room* next = connector.connectedRoom;
 			if (!next) { return; } // 最後の部屋の出口(クリア)
 
+			// チュートリアル部屋は階層を進めない(次の部屋は開始部屋のものを使うので、作らない)
+			if (next->type == RoomType::Tutorial) {
+				LoadRoom(next, enterDir);
+				// ダミーの敵がいても戦闘にしない(バリア・戦闘の曲・報酬なし)
+				next->state = RoomState::Cleared;
+				currentRoom_ = next;
+				return;
+			}
+
 			// 入る部屋の次の部屋を作る(出入口を作る LoadRoom より先)
 			generator_->EnsureNextRooms(*next, currentDepth_ + 1, config_);
-			generator_->LoadRoom(next, enterDir);
+			LoadRoom(next, enterDir);
 
 			// 現在の部屋を移動
 			currentRoom_ = next;
@@ -117,6 +131,20 @@ void FloorManager::LoadNextRoom(Direction enterDir) {
 			return;
 		}
 	}
+}
+
+std::vector<Room>& FloorManager::NextRoomsOf(Room& room) {
+	// チュートリアル部屋は次の部屋を持たず、開始部屋の次の部屋へ進む
+	return &room == &tutorialRoom_ ? rootRoom_->nextRooms : room.nextRooms;
+}
+
+void FloorManager::LoadRoom(Room* room, Direction enterDir) {
+	// 開始部屋の横の出口は、チュートリアル部屋へつなぐ
+	std::vector<SideExit> sideExits;
+	if (room == rootRoom_) {
+		sideExits.push_back({ kTutorialDirection, &tutorialRoom_ });
+	}
+	generator_->LoadRoom(room, enterDir, NextRoomsOf(*room), sideExits);
 }
 
 Vector2 FloorManager::GetStartPos() {
@@ -142,7 +170,7 @@ void FloorManager::PlanNextRooms(RandomSettings* random) {
 	if (!currentRoom_ || !random) { return; }
 
 	const int childDepth = currentDepth_ + 1;
-	for (auto& child : currentRoom_->nextRooms) {
+	for (auto& child : NextRoomsOf(*currentRoom_)) {
 		if (child.plan.planned) { continue; } // 抽選済み、またはファイルで指定済み
 		child.plan = random->PlanRoom(child.type, childDepth, config_);
 	}

@@ -21,8 +21,14 @@ public:
 	/// <param name="depth">階層(最初の部屋は0)</param>
 	void EnsureNextRooms(Room& room, int depth, const FloorConfig& config);
 
-	// 部屋の読み込み
-	void LoadRoom(Room* room, Direction exitDir);
+	/// <summary>
+	/// 部屋の読み込み
+	/// </summary>
+	/// <param name="room">読み込む部屋</param>
+	/// <param name="enterDir">入ってきた出口の方向</param>
+	/// <param name="nextRooms">出口からつなぐ次の部屋(ふつうは room->nextRooms)</param>
+	/// <param name="sideExits">次の部屋とは別につなぐ寄り道の出口</param>
+	void LoadRoom(Room* room, Direction enterDir, std::vector<Room>& nextRooms, const std::vector<SideExit>& sideExits = {});
 
 	// 逆方向
 	Direction GetOpposite(Direction direction) { return opposite.at(direction); }

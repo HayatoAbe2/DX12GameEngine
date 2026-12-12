@@ -44,9 +44,18 @@ public:
 	const Room* GetRoot() const { return rootRoom_; }
 
 private:
+	// チュートリアル部屋へ行く、開始部屋の出口の方向
+	static constexpr Direction kTutorialDirection = Direction::East;
+
+	// 部屋の次の部屋(チュートリアル部屋は開始部屋の次の部屋)
+	std::vector<Room>& NextRoomsOf(Room& room);
+	// 部屋を読み込む(次の部屋と、開始部屋ならチュートリアル部屋への出口をつなぐ)
+	void LoadRoom(Room* room, Direction enterDir);
+
 	std::unique_ptr<FloorGenerator> generator_ = nullptr;
 	Room* currentRoom_ = nullptr;
 	Room* rootRoom_ = nullptr; // 最初の部屋(currentRoom_ は進んでいく)
+	Room tutorialRoom_;        // チュートリアル部屋(開始部屋の横の出口からつながる。部屋の木には入れない)
 	int currentDepth_ = 0;
 	int maxDepth_ = 10;
 	FloorConfig config_;

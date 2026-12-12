@@ -1,0 +1,37 @@
+{
+  "Move": {
+    "text": "{icon} で歩いてみよう",
+    "keyIcons": ["W", "A", "S", "D"],
+    "padIcons": ["LeftStick"]
+  },
+  "PickupWeapon": {
+    "text": "床の武器に近づいて {icon} で拾う",
+    "keyIcons": ["F"],
+    "padIcons": ["A"]
+  },
+  "ShootDummy": {
+    "text": "{icon} でダミーを撃って倒す",
+    "keyIcons": ["MouseLeft"],
+    "padIcons": ["RT"]
+  },
+  "PickupSecond": {
+    "text": "2本目の武器を {icon} で拾う",
+    "keyIcons": ["F"],
+    "padIcons": ["A"]
+  },
+  "SwapWeapon": {
+    "text": "{icon} で武器を持ち替える",
+    "keyIcons": ["Tab"],
+    "padIcons": ["RB"]
+  },
+  "Dodge": {
+    "text": "移動中に {icon} で穴を飛び越える",
+    "keyIcons": ["Space"],
+    "padIcons": ["LT"]
+  },
+  "Clear": {
+    "text": "完了！ 北の出口から1階へ",
+    "keyIcons": [],
+    "padIcons": []
+  }
+}

@@ -59,6 +59,10 @@ public:
 	// 倒したときに落とすお金の倍率(難易度による)
 	void SetMoneyRate(float rate) { moneyRate_ = rate; }
 	float GetMoneyRate() const { return moneyRate_; }
+	// 練習用(チュートリアルのダミー)。倒してもお金・武器を落とさず、倒した数にも数えない
+	void SetPractice(bool isPractice) { isPractice_ = isPractice; }
+	bool IsPractice() const { return isPractice_; }
+	bool isPractice_ = false;
 	// 出現にかかる時間(秒)
 	float GetAppearTime() const { return appearTime_; }
 

@@ -17,6 +17,8 @@
 #include "Fade/Fade.h"
 #include "RandomSettings/RandomSettings.h"
 #include "RunLogger/RunLogger.h"
+#include "Tutorial/TutorialManager.h"
+#include "UI/Tutorial/TutorialUI.h"
 
 #include "Editor/SpawnRateEditor/SpawnRateEditor.h"
 #include <Editor/EnemyEditor/EnemyEditor.h>
@@ -135,6 +137,13 @@ private:
 	// ボス部屋を出た(フェード後にクリアのリザルトへ)
 	bool isBossExited_ = false;
 	Direction nextDirection_;
+
+	// チュートリアル部屋の進み具合
+	std::unique_ptr<TutorialManager> tutorial_ = nullptr;
+	// チュートリアルの説明(画面の上に固定して出す)
+	std::unique_ptr<TutorialUI> tutorialUI_ = nullptr;
+	// デバッグ: 今の段階を飛ばす(ImGui の描画中ではなく、次の更新で行う)
+	bool tutorialSkipRequested_ = false;
 
 	// フェード
 	std::unique_ptr<Fade> fade_ = nullptr;

@@ -6,6 +6,11 @@
 #include <sstream>
 #include <memory>
 
+namespace {
+	// この大きさより小さい壁は見えないので、壁として扱わない(エディタで消した壁が、ちょうど0ではなく 1.5e-06 などで残ることがある)
+	constexpr float kHiddenWallScale = 0.01f;
+}
+
 MapTile::~MapTile() {
 	auto& ctx = GameContext::GetInstance();
 	auto& light = ctx.Light();
@@ -62,7 +67,7 @@ void MapTile::UpdateMapChange(bool isEditMode) {
 		}
 		if (model->tag == "wall") {
 			for (const Transform& t : model->GetTransforms()) {
-				if (t.scale == Vector3{ 0,0,0 }) continue;
+				if (t.scale.x < kHiddenWallScale) continue;
 				int tileX = static_cast<int>(std::floor(t.translate.x / tileSize_ + 0.5f));
 				int tileY = static_cast<int>(std::floor(t.translate.z / tileSize_ + 0.5f));
 				int x = tileX + mapWidth_ / 2;
@@ -75,7 +80,8 @@ void MapTile::UpdateMapChange(bool isEditMode) {
 			}
 		}
 		// 戦闘中だけのバリア / 使わない出口をふさぐ、常に出ているバリア(通れないので壁と同じ)
-		const bool isClosedBarrier = model->tag == kClosedBarrierTag;
+		// チュートリアルの区切りのゲートも、開けるまでは壁と同じ
+		const bool isClosedBarrier = model->tag == kClosedBarrierTag || model->tag == kTutorialGateTag;
 		if (model->tag == "barrier" || isClosedBarrier) {
 			for (const Transform& t : model->GetTransforms()) {
 				int tileX = static_cast<int>(std::floor(t.translate.x / tileSize_ + 0.5f));
@@ -188,7 +194,10 @@ void MapTile::UpdateMapChange(bool isEditMode) {
 
 	for (auto& model : models) {
 		auto matData = model->GetMaterial(0)->GetData();
-		if (model->tag == "westConnector" || model->tag == "eastConnector" || model->tag == "southConnector" || model->tag == "northConnector") {
+		// チュートリアルの目印(tutorial_ で始まるタグ・ダミーの敵の位置)も、出入口と同じく遊ぶときは見せない
+		const bool isTutorialMarker = model->tag.starts_with("tutorial_") || model->tag == "enemy_dummy";
+		if (model->tag == "westConnector" || model->tag == "eastConnector" || model->tag == "southConnector" || model->tag == "northConnector" ||
+			isTutorialMarker) {
 			if (scene.GetCurrentScene()->IsEditMode()) {
 				matData.color = { 1.0f, 1.0f, 1.0f, 0.5f };
 			} else {

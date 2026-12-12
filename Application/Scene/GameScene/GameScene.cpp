@@ -141,6 +141,11 @@ void GameScene::Initialize() {
 	// リザルト
 	result_ = std::make_unique<Result>(fade_.get());
 
+	// チュートリアル(部屋に入るたびに Enter で始める・止める。SetupFloor より前)
+	tutorial_ = std::make_unique<TutorialManager>();
+	tutorialUI_ = std::make_unique<TutorialUI>();
+	tutorialSkipRequested_ = false;
+
 	mapTile_->UpdateMapChange(enableEditMode_);
 	Reset();
 
@@ -319,6 +324,14 @@ void GameScene::Update() {
 				// アイテム
 				itemManager_->Update(player_.get(), floorManager_->GetCurrentRoomState());
 
+				// チュートリアルの進み具合(区切りのゲートを開けるので、マップを作り直す前)
+				if (tutorialSkipRequested_) {
+					tutorialSkipRequested_ = false;
+					tutorial_->Skip(player_.get(), enemyManager_.get(), effectManager_.get());
+				}
+				tutorial_->Update(player_.get(), enemyManager_.get(), effectManager_.get(), ctx.GetDeltatime());
+				tutorialUI_->Update(*tutorial_, ctx.GetDeltatime());
+
 				// マップ
 				mapTile_->UpdateMapChange(enableEditMode_);
 				mapTile_->Update(enemyManager_->GetEnemies().size() == 0);
@@ -352,6 +365,8 @@ void GameScene::Update() {
 				 itemManager_->SetReward(floorManager_->GetCurrentPlan().reward);
 				itemManager_->Load();
 				enemyManager_->Load(weaponManager_.get(), randomSettings_.get());
+				// チュートリアル部屋の床の武器・ダミーの敵(読み込みで消えるので、その後に置く)
+				tutorial_->PlaceRoomObjects(itemManager_.get(), enemyManager_.get(), weaponManager_.get());
 			}
 
 			isLoaded_ = true;
@@ -423,6 +438,7 @@ void GameScene::Draw() {
 	// UI
 	if (!enableEditMode_ && phase_ == Phase::GAME && !isPause_ && UISettings::ShowUI()) {
 		uiDrawer_->Draw();
+		tutorialUI_->Draw();
 	}
 
 	// ポーズメニュー
@@ -443,6 +459,17 @@ void GameScene::Draw() {
 	floorEditor_->Draw();
 	weaponEditor_->Draw();
 	weaponIcons_->DrawImGui();
+
+	// チュートリアルの進み具合(チュートリアル部屋にいるときだけ)
+	if (tutorial_->IsActive()) {
+		ImGui::Begin("Tutorial");
+		const TutorialStage stage = tutorial_->GetStage();
+		ImGui::Text("段階: %d / %d  %s", int(stage) + 1, int(TutorialStage::Count), TutorialManager::StageLabel(stage));
+		ImGui::BeginDisabled(stage == TutorialStage::Clear);
+		if (ImGui::Button("この段階を飛ばす")) { tutorialSkipRequested_ = true; }
+		ImGui::EndDisabled();
+		ImGui::End();
+	}
 
 	// モデル補正をプレイヤーが持っている武器に反映
 	{
@@ -493,6 +520,7 @@ void GameScene::MoveToNextRoom(Direction direction) {
 
 	// 次の部屋ロード
 	floorManager_->LoadNextRoom(direction);
+	tutorial_->Enter(floorManager_->GetCurrentType() == RoomType::Tutorial, player_.get(), enemyManager_.get());
 	RunStats::Get().EnterRoom(floorManager_->GetCurrentType(), floorManager_->GetCurrentDepth(), floorManager_->GetMaxDepth());
 	RunLogger::Get().EnterRoom(MakeLogSnapshot(), int(direction));
 	// その次の部屋内容を用意する
@@ -524,6 +552,9 @@ void GameScene::SetupFloor() {
 
 	floorManager_->PlanNextRooms(randomSettings_.get());
 	if (kSaveFloorPlan) { floorManager_->SaveFloorPlan(kFloorPlanPath); }
+
+	// 最初の部屋はチュートリアルではないので止める
+	tutorial_->Enter(floorManager_->GetCurrentType() == RoomType::Tutorial, player_.get(), enemyManager_.get());
 }
 
 void GameScene::RegenerateFloor() {
@@ -548,6 +579,7 @@ void GameScene::LoadSound() {
 	audio.SoundLoad(L"Resources/Sounds/SE/warp.mp3");
 	audio.SoundLoad(L"Resources/Sounds/SE/hit.mp3");
 	audio.SoundLoad(L"Resources/Sounds/SE/money.mp3");
+	audio.SoundLoad(L"Resources/Sounds/SE/press.mp3");	// チュートリアルの段階を終えたとき
 }
 
 void GameScene::UpdateBgm() {
