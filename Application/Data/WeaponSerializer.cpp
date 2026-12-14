@@ -95,6 +95,7 @@ WeaponData FromJson(const std::string& name, const json& j) {
 	w.stats.shootCoolTime = Get(j, "shootCoolTime", w.stats.shootCoolTime);
 	w.stats.maxCharge = Get(j, "maxCharge", w.stats.maxCharge);
 	w.stats.chargeTime = Get(j, "chargeTime", w.stats.chargeTime);
+	w.stats.spread = Get(j, "spread", w.stats.spread);
 
 	// 弾
 	if (const json* bullet = Obj(j, "bullet")) {
@@ -253,6 +254,7 @@ ojson ToJson(const WeaponData& w) {
 	j["shootCoolTime"] = FixFloat(w.stats.shootCoolTime);
 	j["maxCharge"] = FixFloat(w.stats.maxCharge);
 	j["chargeTime"] = FixFloat(w.stats.chargeTime);
+	if (w.stats.spread > 0.0f) { j["spread"] = FixFloat(w.stats.spread); } // 使う武器だけ書く
 
 	// 弾
 	ojson bullet = ojson::object();
@@ -369,6 +371,7 @@ std::vector<DataIssue> Validate(const WeaponData& w) {
 	if (b.radius <= 0.0f) { error("弾の大きさは0より大きくしてください"); }
 	if (b.damage < 0.0f) { warn("ダメージが負の値です(回復になります)"); }
 	if (w.stats.shootCoolTime <= 0.0f) { warn("クールタイムが0以下です(毎フレーム発射します)"); }
+	if (w.stats.spread < 0.0f) { error("ブレは0以上にしてください"); }
 
 	if (!isEnemy) {
 		if (w.stats.chargeTime <= 0.0f) { error("プレイヤー武器の1発分のチャージ時間は0より大きくしてください"); }

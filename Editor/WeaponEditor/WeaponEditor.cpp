@@ -573,6 +573,12 @@ void WeaponEditor::DrawEditor(Entry& entry) {
 
 		EditorUtil::DragFloat("重さ(射撃中の減速)", &w.stats.weight, 0.01f, 0.0f, 1.0f);
 		EditorUtil::DragFloat("クールタイム(秒)", &w.stats.shootCoolTime, 0.01f, 0.0f, 30.0f);
+		// ブレ(設置攻撃は置く位置、それ以外は撃つ向きがずれる)
+		if (w.traits.areaAttack) {
+			EditorUtil::DragFloat("ブレ(置く位置のX・Zのずれ ±)", &w.stats.spread, 0.05f, 0.0f, 20.0f);
+		} else {
+			EditorUtil::DragFloat("ブレ(撃つ向きの左右のずれ ±度)", &w.stats.spread, 0.1f, 0.0f, 90.0f, "%.1f");
+		}
 		if (!isEnemy) {
 			EditorUtil::DragFloat("最大チャージ(弾数)", &w.stats.maxCharge, 0.1f, 0.0f, 100.0f, "%.1f");
 			EditorUtil::DragFloat("1発分のチャージ時間(秒)", &w.stats.chargeTime, 0.01f, 0.0f, 30.0f);

@@ -75,6 +75,8 @@ private:
 	void PlaceArea(const Vector3& pos, const Vector2& dir, BulletManager* bulletManager, Character* from, float damage);
 	// ターゲットがいないときに範囲攻撃を置く位置
 	Vector2 ForwardAreaPosition(const Vector3& pos, const Vector2& dir, float offset, Character* from, const MapCheck* mapCheck) const;
+	// start から end までの間に壁があれば、壁の手前の位置を返す(なければ end)
+	static Vector2 StopBeforeWall(const Vector2& start, const Vector2& end, const MapCheck* mapCheck);
 	void SetChargeStartTimer();
 	// 溜めエフェクト
 	void SpawnChargeEffect();

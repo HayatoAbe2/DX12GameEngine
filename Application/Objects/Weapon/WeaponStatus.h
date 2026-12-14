@@ -72,6 +72,8 @@ struct WeaponStats {
 	float maxCharge;
 	// 1発分のチャージ時間
 	float chargeTime;
+	// ブレ(弾: 撃つ向きが左右にずれる最大の角度(度) / 設置攻撃: 置く位置が X・Z にずれる最大の距離)
+	float spread = 0.0f;
 };
 
 // 弾のデータ

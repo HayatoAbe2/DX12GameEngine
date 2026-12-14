@@ -6,7 +6,17 @@
 #include <algorithm>
 #include <cassert>
 #include <cfloat>
+#include <cmath>
 #include <numbers>
+
+namespace {
+	// 向きを回す(ラジアン)
+	Vector2 RotateDirection(const Vector2& dir, float angle) {
+		const float c = std::cos(angle);
+		const float s = std::sin(angle);
+		return { dir.x * c - dir.y * s, dir.x * s + dir.y * c };
+	}
+}
 
 Weapon::Weapon(const WeaponData& data, std::unique_ptr<Model> model, std::unique_ptr<Model> shadowModel) :
 	data_(data),
@@ -210,6 +220,13 @@ float Weapon::Fire(const Vector3& pos, const Vector2& dir, BulletManager* bullet
 	// 位置は溜める前の弾の大きさで決める(溜めエフェクトと同じ中心。溜めても前にずれない)
 	Vector2 shootPos = ShootPosition(pos, dir, data_.bullet.radius);
 
+	// ブレ: 撃つ向きを左右にランダムでずらす(撃つ位置はずらさない。複数弾は全体がずれる)
+	Vector2 shotDir = dir;
+	if (data_.stats.spread > 0.0f && !data_.traits.areaAttack) {
+		const float maxAngle = data_.stats.spread * std::numbers::pi_v<float> / 180.0f;
+		shotDir = RotateDirection(dir, ctx.RandomFloat(-maxAngle, maxAngle));
+	}
+
 	if (data_.traits.areaAttack) {
 		// 範囲攻撃の設置(弾は撃たない。溜めた分のダメージは足す)
 		float damage = data_.bullet.damage;
@@ -234,8 +251,8 @@ float Weapon::Fire(const Vector3& pos, const Vector2& dir, BulletManager* bullet
 				float cos = std::cos(angle);
 				float sin = std::sin(angle);
 				Vector2 rotatedDir{
-					dir.x * cos - dir.y * sin,
-					dir.x * sin + dir.y * cos
+					shotDir.x * cos - shotDir.y * sin,
+					shotDir.x * sin + shotDir.y * cos
 				};
 
 				// 弾生成
@@ -248,7 +265,7 @@ float Weapon::Fire(const Vector3& pos, const Vector2& dir, BulletManager* bullet
 	} else {
 
 		// 弾生成
-		std::unique_ptr<Bullet> bullet = std::make_unique<Bullet>(shootPos, dir, data_.bullet, from);
+		std::unique_ptr<Bullet> bullet = std::make_unique<Bullet>(shootPos, shotDir, data_.bullet, from);
 
 		if (data_.traits.charge) {
 			float rate = data_.traits.charge->currentTime / data_.traits.charge->time;
@@ -285,7 +302,16 @@ void Weapon::PlaceArea(const Vector3& pos, const Vector2& dir, BulletManager* bu
 
 	DamageAreaParam param;
 	// ターゲットがいればその位置、いなければ前方に置く
-	const Vector2 center = target_ ? *target_ : ForwardAreaPosition(pos, dir, area.offset, from, bulletManager->GetMapCheck());
+	Vector2 center = target_ ? *target_ : ForwardAreaPosition(pos, dir, area.offset, from, bulletManager->GetMapCheck());
+	// ブレ: 置く位置を X・Z それぞれランダムでずらす(ずらした先が壁の向こうなら壁の手前で止める)
+	if (data_.stats.spread > 0.0f) {
+		auto& ctx = GameContext::GetInstance();
+		const Vector2 shifted = {
+			center.x + ctx.RandomFloat(-data_.stats.spread, data_.stats.spread),
+			center.y + ctx.RandomFloat(-data_.stats.spread, data_.stats.spread)
+		};
+		center = StopBeforeWall(center, shifted, bulletManager->GetMapCheck());
+	}
 	param.circle = { area.radius, center };
 	param.team = from->GetTeam();
 	param.damage = damage;
@@ -310,18 +336,21 @@ void Weapon::PlaceArea(const Vector3& pos, const Vector2& dir, BulletManager* bu
 
 Vector2 Weapon::ForwardAreaPosition(const Vector3& pos, const Vector2& dir, float offset, Character* from, const MapCheck* mapCheck) const {
 	const Vector2 forward = ToXZ(pos) + dir * offset;
-	if (!mapCheck) { return forward; }
-
 	// 撃ったキャラの中心から前方の位置までの間に壁があれば、壁の手前にする(壁の向こうに置かない)
-	const Vector2 start = ToXZ(from->GetTransform().translate);
-	const float t = mapCheck->LineHitWall(start, forward);
-	if (t > 1.0f) { return forward; }
+	return StopBeforeWall(ToXZ(from->GetTransform().translate), forward, mapCheck);
+}
 
-	const Vector2 toForward = forward - start;
-	const float distance = Length(toForward);
+Vector2 Weapon::StopBeforeWall(const Vector2& start, const Vector2& end, const MapCheck* mapCheck) {
+	if (!mapCheck) { return end; }
+
+	const float t = mapCheck->LineHitWall(start, end);
+	if (t > 1.0f) { return end; }
+
+	const Vector2 toEnd = end - start;
+	const float distance = Length(toEnd);
 	if (distance <= 0.0001f) { return start; }
 	const float safe = (std::max)(distance * t - kAreaWallMargin, 0.0f);
-	return start + toForward / distance * safe;
+	return start + toEnd / distance * safe;
 }
 
 void Weapon::SetChargeStartTimer() {
