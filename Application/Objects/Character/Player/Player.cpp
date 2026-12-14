@@ -59,6 +59,9 @@ namespace {
 	// ---- 連射間隔バー ----
 	constexpr float kCooldownBarOffsetY = 2.5f;	// 画面中央からの高さ(バーの高さの何倍か)
 
+	// ---- 撃てないのに撃とうとした(弾が足りない) ----
+	constexpr float kDryFireRepeatTime = 0.4f;	// 押し続けている間、UIに知らせ直す間隔(秒)
+
 	// ---- 当たり判定表示 ----
 	constexpr float kHitboxAlphaFollowSpeed = 10.0f;	// 目標の濃さに近づく速さ
 
@@ -326,6 +329,10 @@ void Player::Update(Camera* camera, BulletManager* bulletManager, EnemyManager* 
 					weapon_.swap(subWeapon_);
 				}
 			}
+
+			// 撃てないのに撃とうとしたときの知らせ(押し続けている間は間をあけて繰り返す。離したら次はすぐ知らせる)
+			dryFireTimer_ = isDryFiring_ ? (std::max)(dryFireTimer_ - ctx.GetDeltatime(), 0.0f) : 0.0f;
+			isDryFiring_ = false;
 
 			if (!shootCooldownTimer_.IsActive()) {
 				// 射撃
@@ -779,6 +786,14 @@ void Player::UpdateMuzzle(Weapon* weapon) {
 
 void Player::Trigger(BulletManager* bulletManager, Camera* camera) {
 	if (weapon_) {
+		// 撃てない
+		if (weapon_->GetCharge() < 1.0f) {
+			isDryFiring_ = true;
+			if (dryFireTimer_ <= 0.0f) {
+				++dryFireCount_;
+				dryFireTimer_ = kDryFireRepeatTime;
+			}
+		}
 		// 撃てなかった(弾切れ・溜め中)ときは0が返る。そのときはタイマーを動かさない(連射間隔バーが点滅するため)
 		const float coolTime = weapon_->Trigger(weaponTransform_.translate, attackDirection_, bulletManager, this);
 		if (coolTime > 0.0f) {

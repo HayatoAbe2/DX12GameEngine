@@ -54,6 +54,8 @@ public:
 	float GetInteractRadius() const;
 	Weapon* GetWeapon() const { return weapon_.get(); }
 	Weapon* GetSubWeapon() const { return subWeapon_.get(); }
+	// 弾が足りないのに撃とうとした回数(UI はこれが増えたら撃てない演出をする)
+	unsigned int GetDryFireCount() const { return dryFireCount_; }
 	std::vector<Passive*> GetPassives() const {
 		std::vector<Passive*> result;
 		for (auto& p : passives_) {
@@ -158,6 +160,11 @@ private:
 	// クールダウン表示
 	std::unique_ptr<Sprite> shootCooldownSprite_;
 	static constexpr Vector2 kCooldownBarSize = { 70,20 };
+
+	// 弾が足りないのに撃とうとした
+	unsigned int dryFireCount_ = 0;	// 回数(UI に知らせる)
+	float dryFireTimer_ = 0.0f;		// 次に知らせるまでの時間(押し続けている間)
+	bool isDryFiring_ = false;		// このフレームで撃とうとして撃てなかった
 
 	std::vector<std::unique_ptr<Passive>> passives_;
 
