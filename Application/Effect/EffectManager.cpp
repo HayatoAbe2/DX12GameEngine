@@ -35,6 +35,15 @@ namespace {
 			color.w
 		};
 	}
+
+	Vector4 LerpColor(const Vector4& a, const Vector4& b, float t) {
+		return {
+			a.x + (b.x - a.x) * t,
+			a.y + (b.y - a.y) * t,
+			a.z + (b.z - a.z) * t,
+			a.w + (b.w - a.w) * t
+		};
+	}
 }
 
 void EffectManager::Initialize() {
@@ -43,15 +52,12 @@ void EffectManager::Initialize() {
 	// 前のシーンのヒットストップを持ち越さない
 	HitStop::Clear();
 
-	// 被弾・爆発の瞬間にモデルを作らないよう、先に用意しておく
+	// 被弾の瞬間にモデルを作らないよう、先に用意しておく
 	for (int i = 0; i < kHitPrewarmCount; ++i) {
 		hitEffectPool_.push_back(CreateHitEffectModel());
 		auto spark = std::make_unique<HitEffect>();
 		spark->Initialize({}, { 1,1,1,1 }); // モデルの読み込み(再生はしない: プールにいる間は更新されない)
 		hitSparkPool_.push_back(std::move(spark));
-	}
-	for (int i = 0; i < kExplodePrewarmCount; ++i) {
-		explodePool_.push_back(std::make_unique<ExplodeEffect>());
 	}
 }
 
@@ -78,9 +84,6 @@ void EffectManager::Update() {
 	for (const auto& spark : hitSpark_) {
 		spark->Update();
 	}
-	for (const auto& explode : explode_) {
-		explode->Update();
-	}
 	for (const auto& death : death_) {
 		death->Update();
 	}
@@ -102,8 +105,6 @@ void EffectManager::Update() {
 		[](const std::unique_ptr<Model>& effect) { return effect->GetMaterial(0)->GetData().color.w <= 0.0f; });
 	RecycleFinished(hitSpark_, hitSparkPool_,
 		[](const std::unique_ptr<HitEffect>& effect) { return effect->IsFinished(); });
-	RecycleFinished(explode_, explodePool_,
-		[](const std::unique_ptr<ExplodeEffect>& effect) { return effect->IsFinished(); });
 }
 
 void EffectManager::Draw(Camera* camera) {
@@ -119,9 +120,6 @@ void EffectManager::Draw(Camera* camera) {
 
 	for (const auto& spark : hitSpark_) {
 		spark->Draw(camera);
-	}
-	for (const auto& explode : explode_) {
-		explode->Draw(camera);
 	}
 	for (const auto& death : death_) {
 		death->Draw();
@@ -142,61 +140,128 @@ void EffectManager::SpawnAppearEffect(const Vector3& pos, float radius, float du
 	appear_.push_back(std::make_unique<AppearEffect>(Vector3{ pos.x, 0.0f, pos.z }, size, duration, kAppearColor));
 }
 
-void EffectManager::SpawnExplodeBurst(const Vector3& pos, float scale) {
+void EffectManager::SpawnExplodeBurst(const Vector3& pos, float radius, float scale) {
 	auto& ctx = GameContext::GetInstance();
 	const float pi2 = std::numbers::pi_v<float> * 2.0f;
-	auto burst = std::make_unique<ParticleBurst>(96, 64);
+	// 爆発の大きさで増やす粒の数の倍率
+	const float countRate = std::clamp(scale, 0.75f, 1.5f);
+	auto burst = std::make_unique<ParticleBurst>(288, 72);
 
-	// 光
+	// ---- 閃光(白い芯 + 範囲いっぱいの橙の光) ----
 	{
 		ParticleEmitParam p;
-		const float s = 7.0f * scale;
+		float s = 5.0f * scale;
 		p.transform = { Vector3{ s, s, s }, {}, pos };
-		p.color = MixWhite(kExplodeColor, 0.6f);
-		p.lifeTime = 7;
-		p.endScale = 1.5f;
+		p.color = MixWhite(kExplodeColor, 0.9f);
+		p.lifeTime = 8;
+		p.endScale = 2.2f;
+		burst->Emit(p);
+
+		// 光の大きさを爆発の直径に合わせて、届く範囲を一瞬見せる
+		s = radius * 2.0f;
+		p.transform = { Vector3{ s, s, s }, {}, pos };
+		p.color = { kExplodeColor.x, kExplodeColor.y, kExplodeColor.z, 0.7f };
+		p.lifeTime = 14;
+		p.endScale = 1.3f;
 		burst->Emit(p);
 	}
-	// 地面を走る衝撃の輪
-	const int ringCount = 28;
-	for (int i = 0; i < ringCount; ++i) {
-		float angle = pi2 * float(i) / float(ringCount);
+
+	// ---- 熱い芯(中心で白黄色に膨らむ) ----
+	for (int i = 0; i < 6; ++i) {
 		ParticleEmitParam p;
-		p.transform = { Vector3{ 0.8f, 0.8f, 0.8f }, {}, Vector3{ pos.x, 0.3f, pos.z } };
-		p.velocity = Vector3{ std::cos(angle) * 16.0f, 0.0f, std::sin(angle) * 16.0f } * (kFrameTime * scale);
-		p.drag = 0.86f;
-		p.color = MixWhite(kExplodeColor, 0.4f);
-		p.lifeTime = 18;
-		p.endScale = 0.3f;
+		float s = ctx.RandomFloat(1.2f, 1.8f) * scale;
+		p.transform = { Vector3{ s, s, s }, {}, pos + Vector3{ ctx.RandomFloat(-0.3f, 0.3f), ctx.RandomFloat(0.0f, 0.4f), ctx.RandomFloat(-0.3f, 0.3f) } * scale };
+		Vector4 color = MixWhite(kExplodeColor, ctx.RandomFloat(0.5f, 0.8f));
+		color.w = 0.8f;
+		p.color = color;
+		p.lifeTime = ctx.RandomInt(10, 16);
+		p.endScale = 2.0f;
 		burst->Emit(p);
 	}
-	// 火花(上に飛んで落ちる)
-	for (int i = 0; i < 26; ++i) {
+
+	// ---- 炎の塊(ぼやけた大きな粒が膨らみながら、黄から赤へ薄れる) ----
+	const int fireCount = int(22 * countRate);
+	for (int i = 0; i < fireCount; ++i) {
 		float angle = ctx.RandomFloat(0.0f, pi2);
-		float speed = ctx.RandomFloat(5.0f, 13.0f) * scale;
+		// 中心から外へ。抵抗 drag で止まるまでに進む距離は 速さ / (1 - drag)
+		const float drag = 0.84f;
+		float travel = ctx.RandomFloat(0.3f, 0.8f) * radius;
+		float speed = travel * (1.0f - drag);
+
+		ParticleEmitParam p;
+		float s = ctx.RandomFloat(1.4f, 2.4f) * scale;
+		p.transform = { Vector3{ s, s, s }, {}, pos + Vector3{ 0.0f, ctx.RandomFloat(-0.2f, 0.4f) * scale, 0.0f } };
+		p.velocity = Vector3{ std::cos(angle) * speed, ctx.RandomFloat(0.02f, 0.1f) * scale, std::sin(angle) * speed };
+		p.acceleration = { 0.0f, 1.5f * kFrameTime * kFrameTime, 0.0f }; // 熱で少し昇る
+		p.drag = drag;
+		Vector4 color = LerpColor(MixWhite(kExplodeColor, 0.35f), kExplodeDeepColor, ctx.RandomFloat(0.0f, 1.0f));
+		color.w = 0.75f;
+		p.color = color;
+		p.lifeTime = ctx.RandomInt(18, 32);
+		p.endScale = 1.8f;
+		burst->Emit(p);
+	}
+
+	// ---- 地面を走る衝撃の輪(2重。速い輪と遅い輪が、どちらもちょうど爆発の半径で止まる) ----
+	{
+		struct Ring {
+			float drag;		// 小さいほど速く着いて止まる
+			float size;
+			float whiteRate;
+			int lifeTime;
+		};
+		const Ring rings[] = {
+			{ 0.80f, 0.95f, 0.65f, 18 },	// 先に走る明るい輪
+			{ 0.90f, 0.8f, 0.3f, 32 },		// 追いかける橙の輪
+		};
+		const int ringCount = int(32 * countRate);
+		for (const Ring& ring : rings) {
+			const float speed = radius * (1.0f - ring.drag);
+			for (int i = 0; i < ringCount; ++i) {
+				float angle = pi2 * (float(i) + 0.5f * float(&ring - rings)) / float(ringCount);
+				ParticleEmitParam p;
+				float s = ring.size * std::clamp(scale, 0.6f, 1.4f);
+				p.transform = { Vector3{ s, s, s }, {}, Vector3{ pos.x, 0.25f, pos.z } };
+				p.velocity = Vector3{ std::cos(angle) * speed, 0.0f, std::sin(angle) * speed };
+				p.drag = ring.drag;
+				p.color = MixWhite(kExplodeColor, ring.whiteRate);
+				p.lifeTime = ring.lifeTime;
+				p.endScale = 0.35f;
+				burst->Emit(p);
+			}
+		}
+	}
+
+	// ---- 火花(勢いよく上に飛んで落ちる) ----
+	const int sparkCount = int(44 * countRate);
+	for (int i = 0; i < sparkCount; ++i) {
+		float angle = ctx.RandomFloat(0.0f, pi2);
+		float speed = ctx.RandomFloat(6.0f, 16.0f) * scale;
 		ParticleEmitParam p;
 		float s = ctx.RandomFloat(0.2f, 0.45f);
 		p.transform = { Vector3{ s, s, s }, {}, pos };
-		p.velocity = Vector3{ std::cos(angle) * speed, ctx.RandomFloat(3.0f, 9.0f), std::sin(angle) * speed } * kFrameTime;
+		p.velocity = Vector3{ std::cos(angle) * speed, ctx.RandomFloat(4.0f, 13.0f), std::sin(angle) * speed } * kFrameTime;
 		p.acceleration = { 0.0f, -16.0f * kFrameTime * kFrameTime, 0.0f };
-		p.drag = 0.92f;
-		p.color = MixWhite(kExplodeColor, ctx.RandomFloat(0.0f, 0.6f));
-		p.lifeTime = ctx.RandomInt(20, 40);
+		p.drag = 0.93f;
+		p.color = MixWhite(kExplodeColor, ctx.RandomFloat(0.3f, 0.9f));
+		p.lifeTime = ctx.RandomInt(24, 46);
 		p.endScale = 0.0f;
 		burst->Emit(p);
 	}
-	// 残り火(ゆっくり昇る)
-	for (int i = 0; i < 10; ++i) {
+
+	// ---- 残り火(炎が消えたあとに、ゆっくり昇る) ----
+	for (int i = 0; i < 20; ++i) {
 		float angle = ctx.RandomFloat(0.0f, pi2);
-		float dist = ctx.RandomFloat(0.0f, 1.5f) * scale;
+		float dist = ctx.RandomFloat(0.0f, 0.7f) * radius;
 		ParticleEmitParam p;
-		float s = ctx.RandomFloat(0.12f, 0.25f);
-		p.transform = { Vector3{ s, s, s }, {}, pos + Vector3{ std::cos(angle) * dist, 0.0f, std::sin(angle) * dist } };
-		p.velocity = Vector3{ 0.0f, ctx.RandomFloat(1.0f, 2.5f), 0.0f } * kFrameTime;
-		p.color = kExplodeColor;
-		p.lifeTime = ctx.RandomInt(40, 60);
+		float s = ctx.RandomFloat(0.18f, 0.36f);
+		p.transform = { Vector3{ s, s, s }, {}, pos + Vector3{ std::cos(angle) * dist, ctx.RandomFloat(0.0f, 0.6f), std::sin(angle) * dist } };
+		p.velocity = Vector3{ ctx.RandomFloat(-0.4f, 0.4f), ctx.RandomFloat(1.0f, 2.5f), ctx.RandomFloat(-0.4f, 0.4f) } * kFrameTime;
+		p.drag = 0.99f;
+		p.color = MixWhite(LerpColor(kExplodeColor, kExplodeDeepColor, ctx.RandomFloat(0.0f, 0.5f)), 0.2f);
+		p.lifeTime = ctx.RandomInt(44, 66);
 		p.endScale = 0.0f;
-		p.fadeIn = 8;
+		p.fadeIn = 10;
 		burst->Emit(p);
 	}
 	bursts_.push_back(std::move(burst));
@@ -321,15 +386,7 @@ void EffectManager::SpawnHitEffect(const Vector3& pos) {
 }
 
 void EffectManager::SpawnExplodeEffect(const Vector3 pos, float radius) {
-	// ドームのモデルは半径1なので、最大の大きさ = 爆発の半径
-	auto explode = TakeFromPool(explodePool_);
-	if (!explode) {
-		explode = std::make_unique<ExplodeEffect>();
-	}
-	explode->Start(pos, Vector4{ 1,1,1,1 }, radius);
-	explode_.push_back(std::move(explode));
-
-	// 火花と衝撃の輪
-	// 小さすぎる・大きすぎる爆発でも見えるように、演出の倍率は範囲を決めておく
-	SpawnExplodeBurst(pos, std::clamp(radius / kExplodeBaseRadius, 0.4f, 2.0f));
+	// 粒子だけで作る(閃光・炎の塊・衝撃の輪・火花・残り火)
+	// 小さすぎる・大きすぎる爆発でも見えるように、粒の大きさの倍率は範囲を決めておく
+	SpawnExplodeBurst(pos, radius, std::clamp(radius / kExplodeBaseRadius, 0.4f, 2.0f));
 }

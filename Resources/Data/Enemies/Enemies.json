@@ -120,7 +120,8 @@
         "weapons": [
             "ThreeWay",
             "FourWay",
-            "LargeFireball"
+            "LargeFireball",
+            "Blast"
         ],
         "weaponSwitch": {
             "min": 1,
@@ -202,9 +203,6 @@
     "Dummy": {
         "modelName": "Yeti.glb",
         "animations": {
-            "idle": {
-                "index": 10
-            },
             "attack": {
                 "index": 10
             },
