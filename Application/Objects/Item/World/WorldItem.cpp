@@ -1,6 +1,7 @@
 #include "WorldItem.h"
 #include "GameCommon.h"
 #include "UI/UISettings.h"
+#include "UI/Icons/UIIcons.h"
 
 WorldItem::WorldItem(Vector3 pos, Rarity rarity, bool isForSale) {
 	position_ = ToXZ(pos);
@@ -20,25 +21,16 @@ WorldItem::WorldItem(Vector3 pos, Rarity rarity, bool isForSale) {
 			pointLight.position = pos;
 			pointLight.intensity = 1.0f;
 			pointLight.radius = 3.0f;
-			switch (rarity) {
-			case Rarity::Common:
-				pointLight.color = { 0.5f,0.5f,0.5f,1.0f };
-				break;
-			case Rarity::Rare:
-				pointLight.color = { 0.1f,0.1f,0.7f,1.0f };
-				break;
-			case Rarity::Epic:
-				pointLight.color = { 0.8f,0.1f,0.8f,1.0f };
-				break;
-			case Rarity::Legendary:
-				pointLight.color = { 1.0f,0.8f,0.0f,1.0f };
-				break;
-			}
-			pointLight.color = { 1.0f,0.8f,0.0f,0.5f };
+			// 光の柱と同じレア度の色
+			pointLight.color = UIIcons::RarityColor(rarity);
 		}
 	}
 
 	isForSale_ = isForSale;
+
+	// 光の柱(レア度の色)
+	beacon_ = std::make_unique<ItemBeacon>(Vector3{ position_.x, 0.0f, position_.y }, UIIcons::RarityColor(rarity_), isForSale_);
+
 	if (isForSale_) {
 		price_ = 100;
 
@@ -65,6 +57,18 @@ WorldItem::~WorldItem() {
 
 void WorldItem::Update() {
 
+}
+
+void WorldItem::UpdateBeacon(const Vector2& playerPos) {
+	if (!beacon_) { return; }
+	beacon_->SetPosition({ position_.x, 0.0f, position_.y });
+	beacon_->Update(playerPos);
+}
+
+void WorldItem::DrawBeacon() {
+	if (beacon_) {
+		beacon_->Draw();
+	}
 }
 
 void WorldItem::Draw() {

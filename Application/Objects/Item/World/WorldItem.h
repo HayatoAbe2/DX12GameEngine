@@ -2,6 +2,7 @@
 #include "GameCommon.h"
 #include "Rarity.h"
 #include "Objects/Character/Player/Player.h"
+#include "Effect/ItemBeacon/ItemBeacon.h"
 
 /// <summary>
 /// 落ちているアイテム
@@ -16,6 +17,10 @@ public:
 	virtual void Draw();
 	// 透明なものの描画(アイコン・値段などのスプライト)。不透明なものをすべて描いた後に呼ぶ
 	virtual void DrawTransparent();
+	// 光の柱(落ちている場所を分かりやすくする。playerPos: 近いと薄くする)
+	void UpdateBeacon(const Vector2& playerPos);
+	// 光の柱の描画(アイコンなどのスプライトより先に描く)
+	void DrawBeacon();
 
 	// 取得されたとき
 	virtual void OnPickup(Player* player) = 0;
@@ -37,6 +42,9 @@ protected:
 
 	// ライトのインデックス
 	int lightIndex_ = 0;
+
+	// 光の柱(レア度のあるアイテムだけ)
+	std::unique_ptr<ItemBeacon> beacon_;
 
 	bool isDead_ = false;
 

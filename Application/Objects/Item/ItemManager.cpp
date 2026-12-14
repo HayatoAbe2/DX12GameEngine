@@ -80,6 +80,7 @@ void ItemManager::Update(Player* player, RoomState roomState) {
 	// 更新
 	for (auto& i : items_) {
 		i->Update();
+		i->UpdateBeacon(ToXZ(player->GetTransform().translate));
 		// 自動取得アイテムの移動
 		// (お金は戦闘中でも、出現の演出が終わったら吸い寄せる)
 		if (i->CanAutoGet() && (roomState == RoomState::Cleared || i->CanAttractAnytime())) {
@@ -145,6 +146,10 @@ void ItemManager::DrawTransparent() {
 	auto& input = ctx.Input();
 	auto& render = ctx.Render();
 
+	// 光の柱(アイコンなどのスプライトより先に描く)
+	for (const auto& i : items_) {
+		i->DrawBeacon();
+	}
 	for (const auto& i : items_) {
 		i->DrawTransparent();
 	}
@@ -228,7 +233,9 @@ void ItemManager::Drop(Vector3 pos, std::unique_ptr<Weapon> weapon) {
 	// 武器を落とす
 	if (weapon) {
 		pos.y = 0.5f;
-		auto newItem = std::make_unique<WorldWeapon>(std::move(weapon), pos, weapon->GetData().rarity);
+		// 武器を渡す前にレア度を読んでおく(引数の中で渡しながら読むと、渡した後に読むことがある)
+		const Rarity rarity = weapon->GetData().rarity;
+		auto newItem = std::make_unique<WorldWeapon>(std::move(weapon), pos, rarity);
 		items_.push_back(std::move(newItem));
 	}
 }
