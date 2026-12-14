@@ -64,6 +64,15 @@ void WeaponSummaryUI::SetContents(const WeaponData& data) {
 	// ---- リロード時間(1発分) ----
 	stats_[kReload].value = std::format("{:.2f}s", data.stats.chargeTime);
 
+	// ---- ブレ(設置攻撃は置く位置のずれ、それ以外は撃つ向きのずれ(度)) ----
+	if (data.stats.spread <= 0.0f) {
+		spreadText_ = "なし";
+	} else if (data.traits.areaAttack) {
+		spreadText_ = "±" + FormatNumber(data.stats.spread);
+	} else {
+		spreadText_ = "±" + FormatNumber(data.stats.spread) + "°";
+	}
+
 	// ---- 説明 ----
 	description_ = data.description;
 
@@ -135,6 +144,13 @@ void WeaponSummaryUI::Draw() {
 		render.DrawString(stats_[i].label, origin + Vector2{ kStatX[i], kLabelY }, labelStyle);
 		render.DrawString(stats_[i].value, origin + Vector2{ kStatX[i], kValueY }, valueStyle);
 	}
+
+	// ブレ
+	render.DrawString("ブレ", origin + kSpreadLabelPos, labelStyle);
+	TextStyle spreadStyle;
+	spreadStyle.size = kSpreadValueFontSize;
+	spreadStyle.color = kTextColor;
+	render.DrawString(spreadText_, origin + kSpreadValuePos, spreadStyle);
 
 	// 名前
 	if (!name_.empty()) {

@@ -40,6 +40,7 @@ private:
 	std::array<StatText, kStatCount> stats_;
 	std::string description_;
 	std::string name_;
+	std::string spreadText_;	// ブレ(撃つ向き・置く位置のずれ)
 	Vector4 nameColor_ = { 0.0f,0.0f,0.0f,1.0f };
 
 	// ---- レイアウト(枠の左上からの位置px。枠画像に合わせている) ----
@@ -60,6 +61,10 @@ private:
 	// 武器名(ステータスの下)
 	static constexpr Vector2 kNamePos = { 150.0f, 106.0f };
 	static constexpr float kNameFontSize = 28.0f;
+	// ブレ(武器名と同じ段の右側。ステータスの段には入りきらないため)
+	static constexpr Vector2 kSpreadLabelPos = { 450.0f, 112.0f };
+	static constexpr Vector2 kSpreadValuePos = { 508.0f, 106.0f };
+	static constexpr float kSpreadValueFontSize = 28.0f;
 	// 説明
 	static constexpr Vector2 kDescriptionPos = { 24.0f, 160.0f };
 	static constexpr float kDescriptionFontSize = 24.0f;
