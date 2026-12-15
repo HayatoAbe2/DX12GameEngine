@@ -10,7 +10,7 @@ void ExtraAttack::OnEliminate(const Vector2& enemyPos, Character* self) {
 
 	// 弾データ
 	BulletData data;
-	data.damage = 6.0f;
+	data.damage = 5.0f;
 	data.radius = 0.5f;
 	data.speed = 30;
 	data.lifeTime = 60;

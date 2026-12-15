@@ -158,7 +158,8 @@
         "attackRadius": 9.0,
         "weapons": [
             "FourWay",
-            "AssaultRifle"
+            "AssaultRifle",
+            "Blast"
         ],
         "weaponSwitch": {
             "min": 1,
@@ -203,7 +204,7 @@
     "Dummy": {
         "modelName": "Dummy.glb",
         "hp": 15.0,
-        "radius": 0.9,
+        "radius": 1.0,
         "moveSpeed": 0.0,
         "defaultSearchRadius": 0.0,
         "stunResist": 0.0,

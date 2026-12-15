@@ -11,9 +11,13 @@
             "speed": 10.0,
             "lifeTime": 60,
             "knockback": 0.2,
-            "color": [1.0, 1.0, 1.0, 1.0]
+            "color": [0.78431374, 0.078431375, 0.078431375, 1.0]
         },
         "traits": {
+            "burst": {
+                "count": 3,
+                "interval": 0.1
+            },
             "areaAttack": {
                 "radius": 2.0,
                 "delay": 1.5,

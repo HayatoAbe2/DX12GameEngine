@@ -543,16 +543,6 @@ void Player::DrawTransparent() {
 	if (!IsDead() && UISettings::ShowMarkers()) {
 		targetMarker_->Draw();
 	}
-
-#ifdef USE_IMGUI
-	ImGui::Begin("Player Info");
-	ImGui::Text("Position: (%.2f, %.2f, %.2f)", transform_.translate.x, transform_.translate.y, transform_.translate.z);
-	ImGui::Text("Rotation: (%.2f, %.2f, %.2f)", transform_.rotate.x, transform_.rotate.y, transform_.rotate.z);
-	ImGui::Text("Scale: (%.2f, %.2f, %.2f)", transform_.scale.x, transform_.scale.y, transform_.scale.z);
-	ImGui::Text("HP: %f", hp_);
-
-	ImGui::End();
-#endif
 }
 
 void Player::Hit(float damage, const Vector2& from) {
