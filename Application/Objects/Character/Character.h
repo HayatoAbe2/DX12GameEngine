@@ -51,6 +51,15 @@ public:
 	// 無敵
 	bool IsInvincible() const { return invincibleTimer_.IsActive(); }
 
+	// 落下中
+	bool IsFalling() const { return reaction_ && reaction_->GetCurrentState() == CharacterReactionState::Fall; }
+
+	// 当たり判定に参加できるか
+	bool IsCollidable() const { return !IsFalling(); }
+
+	// 床の高さ
+	static constexpr float kGroundY = 0.0f;
+
 	// 回復
 	void Heal(int addHP, int addMaxHP = 0) {
 		hp_ += addHP;

@@ -268,8 +268,8 @@ void Enemy::StartDeath() {
 }
 
 void Enemy::Hit(float damage, const Vector2& from, const float knockback) {
-	// 死亡演出中は受け付けない
-	if (isDead_) { return; }
+	// 死亡演出中・落下中は受け付けない
+	if (isDead_ || !IsCollidable()) { return; }
 
 	// 与えたダメージを表示
 	DamagePopupUI::Spawn(transform_.translate, damage, DamagePopupUI::Kind::Dealt);

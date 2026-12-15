@@ -11,11 +11,17 @@ CollisionSystem::CollisionSystem(EffectManager* effectManager, BulletManager* bu
 }
 
 void CollisionSystem::Update(Player* player, MapCheck* mapCheck) {
+	// 落下中などのキャラクターは当たり判定に参加しない
+	const bool playerCollidable = player && player->IsCollidable();
+
 	for (const auto& bullet : bulletManager_->GetBullets()) {
 		// プレイヤーと敵弾
-		collisionChecker_->CheckPlayer(player, bullet);
+		if (playerCollidable) {
+			collisionChecker_->CheckPlayer(player, bullet);
+		}
 
 		for (auto enemy : enemyManager_->GetEnemies()) {
+			if (!enemy->IsCollidable()) { continue; }
 			// 敵と自弾
 			collisionChecker_->CheckEnemy(enemy, bullet, player);
 		}
@@ -23,27 +29,36 @@ void CollisionSystem::Update(Player* player, MapCheck* mapCheck) {
 
 	for (auto area : damageAreaManager_->GetAreas()) {
 		// プレイヤーと敵弾
-		collisionChecker_->CheckPlayer(player, area);
+		if (playerCollidable) {
+			collisionChecker_->CheckPlayer(player, area);
+		}
 
 		for (auto enemy : enemyManager_->GetEnemies()) {
+			if (!enemy->IsCollidable()) { continue; }
 			// 敵と自弾
 			collisionChecker_->CheckEnemy(enemy, area, player);
 		}
 	}
 
-	for (auto enemy : enemyManager_->GetEnemies()) {
-		if (enemy->GetStatus().traits.contactDamage) {
-			// 敵とプレイヤーの接触
-			collisionChecker_->CheckContactDamage(player, enemy);
+	if (playerCollidable) {
+		for (auto enemy : enemyManager_->GetEnemies()) {
+			if (!enemy->IsCollidable()) { continue; }
+			if (enemy->GetStatus().traits.contactDamage) {
+				// 敵とプレイヤーの接触
+				collisionChecker_->CheckContactDamage(player, enemy);
+			}
 		}
 	}
 
-	// キャラクター同士の押し出し処理
+	// キャラクター同士の押し出し処理(落下中のキャラクターは押し出さない・押し出されない)
 	std::vector<Character*> characters;
 	for (auto enemy : enemyManager_->GetEnemies()) {
+		if (!enemy->IsCollidable()) { continue; }
 		characters.push_back(enemy);
 	}
-	characters.push_back(player);
+	if (playerCollidable) {
+		characters.push_back(player);
+	}
 
 	int kIterationCount = 4; // 反復回数
 	for (int iteration = 0; iteration < kIterationCount; ++iteration) {

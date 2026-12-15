@@ -546,6 +546,9 @@ void Player::DrawTransparent() {
 }
 
 void Player::Hit(float damage, const Vector2& from) {
+	// 落下中は受け付けない(復帰位置が落下途中の位置で上書きされないように)
+	if (!IsCollidable()) { return; }
+
 	if (!invincibleTimer_.IsActive()) {
 
 		if (damage > 0) {
@@ -801,8 +804,8 @@ void Player::OnFallEnd() {
 	}
 	invincibleTimer_.Start(tuning.invincibleAfterFall);
 
-	// その前にいた位置に戻す
-	transform_.translate = landPos_;
+	// その前にいた位置に戻す(高さは常に床の高さにする)
+	transform_.translate = { landPos_.x, kGroundY, landPos_.z };
 }
 
 void Player::OnStunEnd() {
