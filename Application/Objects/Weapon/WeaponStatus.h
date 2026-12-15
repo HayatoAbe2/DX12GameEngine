@@ -40,6 +40,20 @@ struct BurstParam {
 	Vector2 dir;
 };
 
+// 連射加速(撃ち続けるほど射撃間隔が短くなる)
+struct RampUpParam {
+	// 1発撃つたびに射撃間隔に掛ける割合(1未満で速くなる)
+	float stepRate;
+	// 射撃間隔の倍率の下限(これより速くならない)
+	float minRate;
+	// 撃つのをやめてから元の間隔に戻るまでの時間(秒)
+	float resetTime;
+
+	// ---- 撃っている間の状態 ----
+	float currentRate = 1.0f;	// 今の射撃間隔の倍率
+	float idleTime = 0.0f;		// 最後に撃ってからの時間(秒)
+};
+
 // 弓なりに飛ぶ弾の演出
 struct AreaLobParam {
 	// 放物線の頂点の高さ
@@ -105,6 +119,7 @@ struct WeaponTrait {
 	std::optional<ChargeParam> charge;
 	std::optional<BurstParam> burst;
 	std::optional<AreaAttackParam> areaAttack;
+	std::optional<RampUpParam> rampUp;
 };
 
 // 強化などの変更

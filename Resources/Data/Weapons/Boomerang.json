@@ -1,0 +1,33 @@
+{
+    "Boomerang": {
+        "displayName": "ブーメランシューター",
+        "modelName": "LongPistol.obj",
+        "modelOffset": {
+            "scale": 0.2,
+            "rotate": [0.0, 180.0, 0.0],
+            "translate": [0.0, 0.0, -0.2]
+        },
+        "description": "ブーメラン:敵を貫通して戻ってくるブーメラン弾\n",
+        "weight": 0.2,
+        "shootCoolTime": 0.5,
+        "maxCharge": 3.0,
+        "chargeTime": 0.6,
+        "bullet": {
+            "damage": 8.0,
+            "radius": 0.55,
+            "speed": 18.0,
+            "lifeTime": 240,
+            "knockback": 0.4,
+            "color": [0.3, 0.9, 0.6, 1.0],
+            "traits": {
+                "move": {
+                    "boomerang": {
+                        "distance": 8.0,
+                        "returnSpeed": 18.0
+                    }
+                }
+            }
+        },
+        "rarity": "Rare"
+    }
+}

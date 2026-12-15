@@ -73,7 +73,7 @@ void EnemyManager::Update(MapCheck* mapCheck, Player* player, BulletManager* bul
 					// 抽選は落ちたかどうかに関係なく行う(シードで再現したとき、後の抽選がずれないように)
 					bool dropWeapon = RunRandom::Get().Int(RandomStream::Loot, 0, kWeaponDropRollMax) >= kWeaponDropThreshold;
 					if (dropWeapon && !enemy->HasFallen()) {
-						itemManager->SpawnWeapon(enemy->GetTransform().translate, -1, Rarity::Common, false);
+						itemManager->SpawnWeapon(enemy->GetTransform().translate, -1, std::nullopt, false);
 					}
 
 					return true;

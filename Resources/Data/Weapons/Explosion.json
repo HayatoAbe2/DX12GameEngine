@@ -1,0 +1,33 @@
+{
+    "Explosion": {
+        "displayName": "マジックボム",
+        "modelName": "Spellbook.obj",
+        "description": "榴弾:放物線を描いて落ちる爆発弾を敵に向かって放つ",
+        "weight": 0.4,
+        "shootCoolTime": 0.5,
+        "maxCharge": 3.0,
+        "chargeTime": 0.5,
+        "spread": 1.0,
+        "bullet": {
+            "damage": 8.0,
+            "radius": 1.0,
+            "speed": 3.0,
+            "lifeTime": 100,
+            "knockback": 0.6,
+            "color": [0.1, 0.3, 0.8, 1.0]
+        },
+        "traits": {
+            "areaAttack": {
+                "radius": 2.5,
+                "delay": 0.8,
+                "duration": 0.0,
+                "hitInterval": 0.5,
+                "offset": 3.0,
+                "lob": {
+                    "height": 10.0
+                }
+            }
+        },
+        "rarity": "Common"
+    }
+}

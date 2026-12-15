@@ -39,7 +39,8 @@ void CollisionChecker::CheckPlayer(Player* player, Bullet* bullet) {
 		return;
 	}
 
-	if (bullet->IsDead()) return;
+	// 突き抜ける弾(ブーメラン)は、同じ相手に続けて当たらない
+	if (bullet->IsDead() || !bullet->CanHit(player)) return;
 
 	Segment2D segment = { bullet->GetPrePos(), bullet->GetCollider().center };
 	Circle circle = { player->GetRadius() + bullet->GetCollider().radius, ToXZ(player->GetTransform().translate) };
@@ -53,6 +54,9 @@ void CollisionChecker::CheckPlayer(Player* player, Bullet* bullet) {
 			player->Hit(bullet->GetDamage(), bullet->GetPrePos());
 			LogTaken(player, hpBefore, bullet->GetData().source, bullet->GetData().owner);
 			HitStop::Request(HitStop::kPlayerHit);
+			if (bullet->GetData().traits.move.boomerang) {
+				bullet->RecordHit(player);
+			}
 			bullet->Hit();
 			bullet->OnHitAnything(effectManager_, damageAreaManager_);
 

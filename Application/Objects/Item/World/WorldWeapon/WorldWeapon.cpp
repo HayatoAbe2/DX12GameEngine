@@ -2,8 +2,9 @@
 #include "RunRandom/RunRandom.h"
 #include <numbers>
 
-WorldWeapon::WorldWeapon(std::unique_ptr<Weapon> weapon, Vector3 pos, Rarity rarity, bool isForSale) :
-	WorldItem(pos, rarity, isForSale),
+WorldWeapon::WorldWeapon(std::unique_ptr<Weapon> weapon, Vector3 pos, bool isForSale) :
+	// 基底クラスは weapon を受け取る前に作られるので、ここではまだ weapon を読める
+	WorldItem(pos, weapon ? weapon->GetData().rarity : Rarity::None, isForSale),
 	weapon_(std::move(weapon)) {
 
 	weapon_->GetModel()->SetTranslate(pos);

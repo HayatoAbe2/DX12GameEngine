@@ -39,6 +39,10 @@ public:
 private:
 	// 移動の処理
 	void Move(MapCheck* mapCheck, EffectManager* effectManager, DamageAreaManager* damageAreaManager);
+	// ブーメランの移動(行きは遅くなって止まり、帰りは撃った人へ戻る)
+	void MoveBoomerang(MapCheck* mapCheck);
+	// ブーメランが戻る先(プレイヤーは今いる位置。敵は先に消えることがあるので撃った位置)
+	Vector2 BoomerangReturnTarget() const;
 
 	// ---- 見た目 ----
 	// 弾本体(中心が明るく外側がぼやける光の玉 + 尾)
@@ -81,6 +85,11 @@ private:
 		float remaining = 0.0f;
 	};
 	std::vector<HitRecord> hitRecords_;
+
+	// 撃った位置(ブーメランが敵の弾のときに戻る先)
+	Vector2 launchPos_{};
+	// ブーメランが戻ってきたとみなす距離(戻る先の中心から。弾の半径に足す)
+	static constexpr float kBoomerangCatchRange = 0.6f;
 
 	// 射撃者
 	Character* user_ = nullptr;

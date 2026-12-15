@@ -8,7 +8,8 @@
 class WorldWeapon : public WorldItem {
 public:
 	// コンストラクタで所有権移転
-	WorldWeapon(std::unique_ptr<Weapon> weapon, Vector3 pos, Rarity rarity, bool isForSale = false);
+	// レア度(光の柱・ライトの色)は武器のデータのものを使う
+	WorldWeapon(std::unique_ptr<Weapon> weapon, Vector3 pos, bool isForSale = false);
 
 	std::unique_ptr<Weapon> GetWeapon();
 	const WeaponData& GetWeaponData();

@@ -188,10 +188,11 @@ void ItemManager::Interact(Player* player) {
 	if(interactive_) interactive_->OnPickup(player);
 }
 
-void ItemManager::SpawnWeapon(Vector3 pos, int index, Rarity rarity, bool isForSale) {
+void ItemManager::SpawnWeapon(Vector3 pos, int index, std::optional<Rarity> rarity, bool isForSale) {
 	// 設置する
 	std::unique_ptr<Weapon> weapon = weaponManager_->GetWeapon(index, rarity);
-	std::unique_ptr<WorldItem> newItem = std::make_unique<WorldWeapon>(std::move(weapon), pos, rarity, isForSale);
+	if (!weapon) { return; }
+	std::unique_ptr<WorldItem> newItem = std::make_unique<WorldWeapon>(std::move(weapon), pos, isForSale);
 	items_.push_back(std::move(newItem));
 }
 
@@ -233,9 +234,7 @@ void ItemManager::Drop(Vector3 pos, std::unique_ptr<Weapon> weapon) {
 	// 武器を落とす
 	if (weapon) {
 		pos.y = 0.5f;
-		// 武器を渡す前にレア度を読んでおく(引数の中で渡しながら読むと、渡した後に読むことがある)
-		const Rarity rarity = weapon->GetData().rarity;
-		auto newItem = std::make_unique<WorldWeapon>(std::move(weapon), pos, rarity);
+		auto newItem = std::make_unique<WorldWeapon>(std::move(weapon), pos);
 		items_.push_back(std::move(newItem));
 	}
 }
@@ -274,7 +273,7 @@ void ItemManager::Load() {
 
 					Vector3 pos = Vector3{ t.translate.x, 0.5f, t.translate.z };
 					if (!weaponSpawned_[i]) {
-						SpawnWeapon(pos, -1, Rarity::Common, false);
+						SpawnWeapon(pos, -1, std::nullopt, false);
 						weaponSpawned_[i] = true;
 					}
 				}
@@ -289,7 +288,7 @@ void ItemManager::Load() {
 					if (int(weaponSaleSpawned_.size()) < i + 1) weaponSaleSpawned_.resize(i + 1);
 					Vector3 pos = Vector3{ t.translate.x, 0.5f, t.translate.z };
 					if (!weaponSaleSpawned_[i]) {
-						SpawnWeapon(pos, -1, Rarity::Common, true);
+						SpawnWeapon(pos, -1, std::nullopt, true);
 						weaponSaleSpawned_[i] = true;
 					}
 				}
@@ -336,6 +335,7 @@ void ItemManager::ChestItemDrop(Chest* chest) {
 		SpawnMoney(pos, reward_.amount);
 		break;
 	case RewardType::Weapon:
+		// 部屋の予定で決めたレア度の武器
 		SpawnWeapon(pos, -1, reward_.rarity, false);
 		break;
 	case RewardType::Passive:
@@ -350,7 +350,7 @@ void ItemManager::ChestItemDrop(Chest* chest) {
 		switch (RunRandom::Get().Int(RandomStream::Loot, 0, 2)) {
 		case 0: SpawnMoney(pos, 30); break;
 		case 1: SpawnPassive(pos, false); break;
-		case 2: SpawnWeapon(pos, -1, Rarity::Common, false); break;
+		case 2: SpawnWeapon(pos, -1, std::nullopt, false); break;
 		}
 	}
 	break;

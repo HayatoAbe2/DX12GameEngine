@@ -148,6 +148,15 @@ void Weapon::Update(const Vector3& pos, const Vector2& dir, BulletManager* bulle
 		charge_ = (std::min)(data_.stats.maxCharge, charge_ + deltatime / chargeTime);
 	}
 
+	// 連射加速: しばらく撃たなければ元の間隔に戻す(弾切れで撃てない間も撃っていない扱い)
+	if (data_.traits.rampUp) {
+		RampUpParam& ramp = *data_.traits.rampUp;
+		ramp.idleTime += GameContext::GetInstance().GetDeltatime();
+		if (ramp.idleTime >= ramp.resetTime) {
+			ramp.currentRate = 1.0f;
+		}
+	}
+
 	if (data_.traits.burst) {
 		auto& current = data_.traits.burst->currentCount;
 		auto& maxCount = data_.traits.burst->count;
@@ -288,6 +297,15 @@ float Weapon::Fire(const Vector3& pos, const Vector2& dir, BulletManager* bullet
 
 		// カメラシェイク
 		CameraShake::Start(ctx.Render().GetCamera(), CameraShake::kShoot);
+	}
+
+	// 連射加速: 今の倍率で間隔を返し、次の射撃のために縮める
+	if (data_.traits.rampUp) {
+		RampUpParam& ramp = *data_.traits.rampUp;
+		const float coolTime = data_.stats.shootCoolTime * ramp.currentRate;
+		ramp.currentRate = (std::max)(ramp.currentRate * ramp.stepRate, ramp.minRate);
+		ramp.idleTime = 0.0f;
+		return coolTime;
 	}
 
 	return data_.stats.shootCoolTime;

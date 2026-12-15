@@ -631,6 +631,22 @@ void WeaponEditor::DrawEditor(Entry& entry) {
 			EditorUtil::DragFloat("間隔(秒)", &bu.interval, 0.005f, 0.0f, 5.0f, "%.3f");
 		});
 
+		RampUpParam rampUpDefault{};
+		rampUpDefault.stepRate = 0.9f;
+		rampUpDefault.minRate = 0.25f;
+		rampUpDefault.resetTime = 0.4f;
+		EditorUtil::Section("連射加速(rampUp)", w.traits.rampUp, rampUpDefault, [&w](RampUpParam& r) {
+			ImGui::TextDisabled("撃ち続けるほど射撃間隔が短くなります");
+			EditorUtil::DragFloat("1発ごとに間隔に掛ける倍率", &r.stepRate, 0.005f, 0.01f, 1.0f, "%.3f");
+			EditorUtil::DragFloat("最短の倍率", &r.minRate, 0.005f, 0.01f, 1.0f, "%.3f");
+			EditorUtil::DragFloat("戻るまでの時間(秒)", &r.resetTime, 0.01f, 0.0f, 10.0f);
+			// 目安: 最短になるまでの発数と、最短の間隔
+			if (r.stepRate > 0.0f && r.stepRate < 1.0f && r.minRate > 0.0f && r.minRate < 1.0f) {
+				const int shots = int(std::ceil(std::log(r.minRate) / std::log(r.stepRate)));
+				ImGui::Text("最短まで %d発 / 最短の間隔 %.3f秒", shots, w.stats.shootCoolTime * r.minRate);
+			}
+		});
+
 		AreaAttackParam areaDefault{};
 		areaDefault.radius = 2.0f;
 		areaDefault.delay = 0.8f;
@@ -680,6 +696,14 @@ void WeaponEditor::DrawEditor(Entry& entry) {
 		accelDefault.rate = 1.02f;
 		EditorUtil::Section("加速(accel)", t.move.accel, accelDefault, [](Accel& a) {
 			EditorUtil::DragFloat("加速率(毎フレーム掛ける)", &a.rate, 0.001f, 0.0f, 2.0f, "%.3f");
+		});
+		Boomerang boomerangDefault{};
+		boomerangDefault.distance = 8.0f;
+		boomerangDefault.returnSpeed = w.bullet.speed;
+		EditorUtil::Section("ブーメラン(boomerang)", t.move.boomerang, boomerangDefault, [](Boomerang& b) {
+			ImGui::TextDisabled("遅くなりながら飛び、止まったら撃った人へ戻ります。敵は突き抜けます");
+			EditorUtil::DragFloat("飛ぶ距離", &b.distance, 0.05f, 0.0f, 50.0f);
+			EditorUtil::DragFloat("戻る速さ(最高)", &b.returnSpeed, 0.1f, 0.0f, 200.0f, "%.1f");
 		});
 
 		ImGui::SeparatorText("何かに当たったとき");

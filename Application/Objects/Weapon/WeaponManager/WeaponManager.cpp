@@ -53,6 +53,27 @@ std::vector<std::string> WeaponManager::GetWeaponNames() const {
 	return names;
 }
 
+std::vector<std::string> WeaponManager::GetWeaponNamesOfRarity(Rarity rarity) const {
+	auto namesOf = [this](Rarity r) {
+		std::vector<std::string> names;
+		for (const auto& [name, data] : weaponDataMap) {
+			if (data.rarity == r) { names.push_back(name); }
+		}
+		std::sort(names.begin(), names.end());
+		return names;
+	};
+
+	// そのレア度 → 1つずつ下 → 1つずつ上 の順に、武器があるレア度を探す
+	if (std::vector<std::string> names = namesOf(rarity); !names.empty()) { return names; }
+	for (int r = int(rarity) - 1; r >= int(Rarity::Common); --r) {
+		if (std::vector<std::string> names = namesOf(Rarity(r)); !names.empty()) { return names; }
+	}
+	for (int r = int(rarity) + 1; r <= int(Rarity::Legendary); ++r) {
+		if (std::vector<std::string> names = namesOf(Rarity(r)); !names.empty()) { return names; }
+	}
+	return {};
+}
+
 const WeaponData* WeaponManager::GetWeaponData(const std::string& name) const {
 	const auto it = weaponDataMap.find(name);
 	return it != weaponDataMap.end() ? &it->second : nullptr;
@@ -89,23 +110,23 @@ std::unique_ptr<Weapon> WeaponManager::CreateWeapon(const WeaponData& data) {
 	return std::make_unique<Weapon>(data, std::move(model), std::move(shadowModel));
 }
 
-std::unique_ptr<Weapon> WeaponManager::GetWeapon(int index, Rarity rarity) {
+std::unique_ptr<Weapon> WeaponManager::GetWeapon(int index, std::optional<Rarity> rarity) {
 
-	// ランダム(読み込まれている武器の中から)
+	// ランダム(レア度の指定があればそのレア度の武器、なければ読み込まれている武器すべての中から)
 	if (index == -1) {
-		const std::vector<std::string> names = GetWeaponNames();
+		const std::vector<std::string> names = rarity ? GetWeaponNamesOfRarity(*rarity) : GetWeaponNames();
 		if (names.empty()) { return nullptr; }
-		return GetWeaponByName(names[RunRandom::Get().Int(RandomStream::Loot, 0, int(names.size()) - 1)], rarity);
+		return GetWeaponByName(names[RunRandom::Get().Int(RandomStream::Loot, 0, int(names.size()) - 1)]);
 	}
 
 	if (index < 0 || index >= int(WEAPON::Count)) {
 		Log(std::format("[WeaponManager] GetWeapon: invalid index {}", index));
 		return nullptr;
 	}
-	return GetWeaponByName(WeaponNames[index], rarity);
+	return GetWeaponByName(WeaponNames[index]);
 }
 
-std::unique_ptr<Weapon> WeaponManager::GetWeaponByName(const std::string& name, Rarity rarity) {
+std::unique_ptr<Weapon> WeaponManager::GetWeaponByName(const std::string& name) {
 	const auto it = weaponDataMap.find(name);
 	if (it == weaponDataMap.end()) {
 		Log(std::format("[WeaponManager] GetWeaponByName: weapon not found: {}", name));

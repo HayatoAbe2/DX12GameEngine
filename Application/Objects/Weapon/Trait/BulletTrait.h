@@ -63,6 +63,18 @@ struct Accel {
 	float rate;
 };
 
+// ブーメラン(前へ飛びながら遅くなり、止まったら撃った人へ戻ってくる)
+struct Boomerang {
+	// 止まって戻り始めるまでの距離
+	float distance;
+	// 戻るときの最高速度(1秒あたり)
+	float returnSpeed;
+
+	// ---- 飛んでいる間の状態 ----
+	bool returning = false;	// 戻っている
+	float speed = 0.0f;		// 今の速さ(1秒あたり)
+};
+
 // ヒット時減速
 struct Slow {
 	// 減速量(%)
@@ -104,6 +116,7 @@ struct Move {
 	std::optional<Orbit> orbit;
 	std::optional<Wave> wave;
 	std::optional<Accel> accel;
+	std::optional<Boomerang> boomerang;
 };
 
 // 何かにヒット時

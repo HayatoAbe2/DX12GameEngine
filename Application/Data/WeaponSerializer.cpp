@@ -138,6 +138,12 @@ WeaponData FromJson(const std::string& name, const json& j) {
 					o.rate = Get(*v, "rate", 1.02f);
 					t.move.accel = o;
 				}
+				if (const json* v = Obj(*move, "boomerang")) {
+					Boomerang o{};
+					o.distance = Get(*v, "distance", 8.0f);
+					o.returnSpeed = Get(*v, "returnSpeed", 15.0f);
+					t.move.boomerang = o;
+				}
 			}
 
 			if (const json* any = Obj(*traits, "onHitAnything")) {
@@ -216,6 +222,13 @@ WeaponData FromJson(const std::string& name, const json& j) {
 			o.interval = Get(*v, "interval", 0.1f);
 			w.traits.burst = o;
 		}
+		if (const json* v = Obj(*traits, "rampUp")) {
+			RampUpParam o{};
+			o.stepRate = Get(*v, "stepRate", 0.9f);
+			o.minRate = Get(*v, "minRate", 0.25f);
+			o.resetTime = Get(*v, "resetTime", 0.4f);
+			w.traits.rampUp = o;
+		}
 		if (const json* v = Obj(*traits, "areaAttack")) {
 			AreaAttackParam o{};
 			o.radius = Get(*v, "radius", 2.0f);
@@ -279,6 +292,9 @@ ojson ToJson(const WeaponData& w) {
 	if (t.move.accel) {
 		move["accel"] = { { "rate", FixFloat(t.move.accel->rate) } };
 	}
+	if (t.move.boomerang) {
+		move["boomerang"] = { { "distance", FixFloat(t.move.boomerang->distance) }, { "returnSpeed", FixFloat(t.move.boomerang->returnSpeed) } };
+	}
 	if (!move.empty()) { traits["move"] = move; }
 
 	if (t.onHitAnything.explode) {
@@ -324,6 +340,10 @@ ojson ToJson(const WeaponData& w) {
 	if (w.traits.burst) {
 		weaponTraits["burst"] = { { "count", w.traits.burst->count }, { "interval", FixFloat(w.traits.burst->interval) } };
 	}
+	if (w.traits.rampUp) {
+		const auto& r = *w.traits.rampUp;
+		weaponTraits["rampUp"] = { { "stepRate", FixFloat(r.stepRate) }, { "minRate", FixFloat(r.minRate) }, { "resetTime", FixFloat(r.resetTime) } };
+	}
 	if (w.traits.areaAttack) {
 		const auto& a = *w.traits.areaAttack;
 		weaponTraits["areaAttack"] = {
@@ -342,6 +362,7 @@ ojson ToJson(const WeaponData& w) {
 float EstimateRange(const WeaponData& w) {
 	const auto& b = w.bullet;
 	if (b.traits.move.orbit) { return b.traits.move.orbit->radius; }
+	if (b.traits.move.boomerang) { return b.traits.move.boomerang->distance; }
 
 	// Bullet::Move と同じく、加速は毎フレーム速度に掛け、1/60秒分進む
 	const float rate = (b.traits.move.accel && !b.traits.move.wave) ? b.traits.move.accel->rate : 1.0f;
@@ -396,6 +417,15 @@ std::vector<DataIssue> Validate(const WeaponData& w) {
 			warn(std::format("クールタイム({:.2f}秒)がバーストの所要時間({:.2f}秒)より短く、次の射撃と重なります", w.stats.shootCoolTime, total));
 		}
 	}
+	if (w.traits.rampUp) {
+		const auto& r = *w.traits.rampUp;
+		if (r.stepRate <= 0.0f || r.stepRate > 1.0f) { error("連射加速の1発ごとの倍率は0より大きく1以下にしてください"); }
+		if (r.minRate <= 0.0f || r.minRate > 1.0f) { error("連射加速の最短の倍率は0より大きく1以下にしてください"); }
+		if (r.resetTime <= w.stats.shootCoolTime) {
+			warn(std::format("連射加速の戻るまでの時間({:.2f}秒)がクールタイム({:.2f}秒)以下のため、撃ち続けても速くなりません", r.resetTime, w.stats.shootCoolTime));
+		}
+		if (w.traits.burst) { warn("バーストと連射加速を両方使うと、バーストの1発ごとに速くなります"); }
+	}
 	if (w.traits.areaAttack) {
 		const auto& a = *w.traits.areaAttack;
 		if (a.radius <= 0.0f) { error("範囲攻撃の半径は0より大きくしてください"); }
@@ -404,7 +434,7 @@ std::vector<DataIssue> Validate(const WeaponData& w) {
 		if (w.traits.multiShot) { warn("範囲攻撃を置く武器は、同時発射が効きません"); }
 		if (a.lob && a.delay <= 0.0f) { warn("判定が出るまでの時間が0のため、弓なりの弾は見えません(飛ぶ時間 = 判定が出るまで)"); }
 		const auto& bt = w.bullet.traits;
-		const bool hasBulletTrait = bt.move.orbit || bt.move.wave || bt.move.accel || bt.onHitAnything.explode ||
+		const bool hasBulletTrait = bt.move.orbit || bt.move.wave || bt.move.accel || bt.move.boomerang || bt.onHitAnything.explode ||
 			bt.onHitWall.ricochet || bt.onHitEnemy.piercing || bt.onHitEnemy.slow || bt.onHitEnemy.flame ||
 			bt.onHitEnemy.freeze || bt.onHitEnemy.volt;
 		if (hasBulletTrait) { warn("範囲攻撃を置く武器は弾を撃たないため、弾の性質(移動・ヒット時)は効きません"); }
@@ -419,6 +449,21 @@ std::vector<DataIssue> Validate(const WeaponData& w) {
 		warn("蛇行弾は、加速・跳弾が効きません");
 	}
 	if (hasOrbit && t.move.orbit->radius <= 0.0f) { warn("軌道の半径が0以下です"); }
+	if (t.move.boomerang) {
+		const auto& bm = *t.move.boomerang;
+		if (bm.distance <= 0.0f) { error("ブーメランの飛ぶ距離は0より大きくしてください"); }
+		if (bm.returnSpeed <= 0.0f) { error("ブーメランの戻る速さは0より大きくしてください(戻ってこなくなります)"); }
+		if (hasOrbit) { warn("軌道弾は、ブーメランが効きません"); }
+		if (hasWave || t.move.accel || t.onHitWall.ricochet) { warn("ブーメランは、蛇行・加速・跳弾が効きません"); }
+		if (t.onHitEnemy.piercing) { warn("ブーメランはもともと敵を突き抜けるため、貫通は効きません"); }
+		if (bm.distance > 0.0f && b.speed > 0.0f) {
+			// 行き(止まるまで) = 2 * 距離 / 弾速 、帰りは同じ割合で戻る速さまで加速するので少なくとも同じくらいかかる
+			const float outFrames = 2.0f * bm.distance / b.speed * 60.0f;
+			if (float(b.lifeTime) < outFrames * 2.0f) {
+				warn(std::format("弾の寿命({}フレーム)が短く、戻ってくる前に消えることがあります(目安 {}フレーム以上)", b.lifeTime, int(outFrames * 2.0f)));
+			}
+		}
+	}
 	if (t.move.accel && t.move.accel->rate <= 0.0f) { error("加速率は0より大きくしてください(毎フレーム速度に掛けます)"); }
 	if (t.onHitAnything.explode) {
 		if (t.onHitAnything.explode->radius <= 0.0f) { error("爆発の半径は0より大きくしてください"); }

@@ -7,7 +7,7 @@
             "rotate": [0.0, 180.0, 0.0],
             "translate": [0.0, 0.0, -0.5]
         },
-        "description": "バースト:1回の射撃で3連射する",
+        "description": "バースト:1回の射撃で3連射",
         "weight": 0.3,
         "shootCoolTime": 1.0,
         "maxCharge": 1.0,

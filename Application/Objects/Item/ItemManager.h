@@ -4,6 +4,7 @@
 #include "Objects/Item/World/Chest/Chest.h"
 #include "Rarity.h"
 #include "Map/Room/RoomData.h"
+#include <optional>
 #include <unordered_set>
 
 class Player;
@@ -32,7 +33,8 @@ public:
 	void Interact(Player* player);
 
 	// 新しく出現させる
-	void SpawnWeapon(Vector3 pos,int index,Rarity rarity, bool isForSale);
+	// 武器: index が -1 ならランダム。rarity を指定するとそのレア度の武器から選ぶ(std::nullopt ならすべての武器から)
+	void SpawnWeapon(Vector3 pos, int index, std::optional<Rarity> rarity, bool isForSale);
 	void SpawnMoney(Vector3 pos,int amount);
 	// 回復アイテム(部屋の報酬だけで使う)
 	void SpawnHeal(Vector3 pos);

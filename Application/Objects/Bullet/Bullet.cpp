@@ -5,6 +5,7 @@
 #include <numbers>
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 Bullet::Bullet(const Vector2& pos, const Vector2& direction, const BulletData& data, Character* from) :
 data_(data), user_(from){
@@ -28,6 +29,13 @@ data_(data), user_(from){
 
 	velocity_ = direction * data_.speed;
 	lifeTime_ = data_.lifeTime;
+
+	// ブーメラン: 撃った速さから遅くなっていく
+	if (data_.traits.move.boomerang) {
+		data_.traits.move.boomerang->speed = data_.speed;
+		data_.traits.move.boomerang->returning = false;
+		launchPos_ = pos;
+	}
 
 
 	prePos_ = pos;
@@ -179,6 +187,14 @@ bool Bullet::CanHit(const Character* target) const {
 }
 
 void Bullet::RecordHit(const Character* target) {
+	// ブーメランは、行き・帰りのそれぞれで同じ敵に1回だけ当たる(戻り始めるときに記録を消す)
+	if (data_.traits.move.boomerang) {
+		if (CanHit(target)) {
+			hitRecords_.push_back({ target, std::numeric_limits<float>::infinity() });
+		}
+		return;
+	}
+
 	// 貫通弾の場合記録する
 	if (!data_.traits.onHitEnemy.piercing) { return; }
 
@@ -241,7 +257,10 @@ void Bullet::Hit() {
 	if (isDead_) { return; }
 
 	bool pierced = false;
-	if (data_.traits.onHitEnemy.piercing) {
+	if (data_.traits.move.boomerang) {
+		// ブーメランは敵を突き抜ける(行きと帰りで1回ずつ当たる)
+		pierced = true;
+	} else if (data_.traits.onHitEnemy.piercing) {
 		int& current = data_.traits.onHitEnemy.piercing->current;
 		int& maxCount = data_.traits.onHitEnemy.piercing->count;
 
@@ -276,6 +295,12 @@ void Bullet::Move(MapCheck* mapCheck, EffectManager* effectManager, DamageAreaMa
 		collider_.center = ToXZ(user_->GetTransform().translate) + radius * Vector2(std::sin(angle), std::cos(angle));
 		data_.traits.move.orbit->angle += speed * ctx.GetDeltatime();
 
+		return;
+	}
+
+	// ブーメラン
+	if (data_.traits.move.boomerang) {
+		MoveBoomerang(mapCheck);
 		return;
 	}
 
@@ -326,6 +351,63 @@ void Bullet::Move(MapCheck* mapCheck, EffectManager* effectManager, DamageAreaMa
 		}
 
 	}
+}
+
+void Bullet::MoveBoomerang(MapCheck* mapCheck) {
+	auto& ctx = GameContext::GetInstance();
+	const float dt = ctx.GetDeltatime();
+	Boomerang& boomerang = *data_.traits.move.boomerang;
+
+	// 一定の割合で遅くなり、ちょうど distance 進んだところで止まる(v0^2 = 2 * a * distance)
+	const float distance = (std::max)(boomerang.distance, 0.0001f);
+	const float decel = data_.speed * data_.speed / (2.0f * distance);
+
+	if (!boomerang.returning) {
+		// ---- 行き ----
+		boomerang.speed -= decel * dt;
+		const Vector2 dir = Length(velocity_) > 0.0001f ? Normalize(velocity_) : Vector2{ 1.0f, 0.0f };
+		if (boomerang.speed > 0.0f) {
+			collider_.center += dir * boomerang.speed * dt;
+			velocity_ = dir * boomerang.speed;
+		}
+
+		// 止まった、または壁に当たったら戻り始める(壁の中には入らない)
+		const bool hitWall = mapCheck && mapCheck->IsHitWall(collider_.center, collider_.radius);
+		if (hitWall) {
+			collider_.center = prePos_;
+		}
+		if (boomerang.speed <= 0.0f || hitWall) {
+			boomerang.returning = true;
+			boomerang.speed = 0.0f;
+			// 帰りでも同じ敵に当たれるようにする
+			hitRecords_.clear();
+		}
+		return;
+	}
+
+	// ---- 帰り(壁はすり抜ける。引っかかって戻れなくならないように) ----
+	boomerang.speed = (std::min)(boomerang.speed + decel * dt, boomerang.returnSpeed);
+	const Vector2 toTarget = BoomerangReturnTarget() - collider_.center;
+	const float remain = Length(toTarget);
+	const float step = boomerang.speed * dt;
+
+	// 戻ってきたら消える
+	if (remain <= step + collider_.radius + kBoomerangCatchRange) {
+		isDead_ = true;
+		EmitVanish();
+		return;
+	}
+	const Vector2 dir = toTarget / remain;
+	collider_.center += dir * step;
+	velocity_ = dir * boomerang.speed;
+}
+
+Vector2 Bullet::BoomerangReturnTarget() const {
+	// プレイヤーは消えないので今の位置へ。敵は倒されて先に消えることがあるので、撃った位置へ戻る
+	if (team_ == Team::Player && user_) {
+		return ToXZ(user_->GetTransform().translate);
+	}
+	return launchPos_;
 }
 
 void Bullet::OnHitWall(EffectManager* effectManager, DamageAreaManager* damageAreaManager) {

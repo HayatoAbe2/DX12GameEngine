@@ -1,0 +1,33 @@
+{
+    "Gatling": {
+        "displayName": "ガトリング",
+        "modelName": "Rifle.obj",
+        "modelOffset": {
+            "scale": 0.2,
+            "rotate": [0.0, 180.0, 0.0],
+            "translate": [0.0, 0.0, -0.3]
+        },
+        "description": "連射加速:撃ち続けるほど連射が速くなる",
+        "weight": 0.45,
+        "shootCoolTime": 0.3,
+        "maxCharge": 30.0,
+        "chargeTime": 0.12,
+        "spread": 12.0,
+        "bullet": {
+            "damage": 2.0,
+            "radius": 0.3,
+            "speed": 30.0,
+            "lifeTime": 60,
+            "knockback": 0.05,
+            "color": [1.0, 0.5, 0.1, 1.0]
+        },
+        "traits": {
+            "rampUp": {
+                "stepRate": 0.9,
+                "minRate": 0.25,
+                "resetTime": 0.4
+            }
+        },
+        "rarity": "Legendary"
+    }
+}
