@@ -201,19 +201,8 @@
         }
     },
     "Dummy": {
-        "modelName": "Yeti.glb",
-        "animations": {
-            "attack": {
-                "index": 10
-            },
-            "dead": {
-                "index": 0
-            },
-            "hit": {
-                "index": 2
-            }
-        },
-        "hp": 30.0,
+        "modelName": "Dummy.glb",
+        "hp": 15.0,
         "radius": 0.9,
         "moveSpeed": 0.0,
         "defaultSearchRadius": 0.0,
