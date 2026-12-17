@@ -305,11 +305,8 @@ void WeaponEditor::Redo(Entry& entry) {
 
 void WeaponEditor::Draw() {
 #ifdef USE_IMGUI
-	ImGui::SetNextWindowSize(ImVec2(920.0f, 680.0f), ImGuiCond_FirstUseEver);
-	if (!ImGui::Begin("武器エディタ")) {
-		ImGui::End();
-		return;
-	}
+	EditorUtil::Window window("武器エディタ", ImVec2(920.0f, 680.0f));
+	if (!window) { return; }
 
 	ImGui::BeginChild("list", ImVec2(230.0f, 0.0f), ImGuiChildFlags_Borders);
 	DrawList();
@@ -326,26 +323,23 @@ void WeaponEditor::Draw() {
 	ImGui::EndChild();
 
 	DrawPopups();
-	ImGui::End();
 #endif
 }
 
 void WeaponEditor::DrawList() {
 #ifdef USE_IMGUI
-	if (ImGui::Button("新規追加")) { openNewPopup_ = true; }
+	if (ImGui::Button("新規")) { openNewPopup_ = true; }
 	ImGui::SameLine();
 	ImGui::BeginDisabled(Selected() == nullptr);
-	if (ImGui::Button("コピー")) { Duplicate(); }
+	if (ImGui::Button("複製")) { Duplicate(); }
 	ImGui::SameLine();
 	if (ImGui::Button("名前変更")) { openRenamePopup_ = true; }
 	ImGui::SameLine();
 	if (ImGui::Button("削除")) { openDeletePopup_ = true; }
 	ImGui::EndDisabled();
 
-	if (ImGui::Button("再読み込み")) {
-		const bool anyDirty = std::any_of(entries_.begin(), entries_.end(), [](const Entry& e) { return e.history.dirty || e.isNew; });
-		if (anyDirty) { openReloadPopup_ = true; } else { Scan(); }
-	}
+	const bool anyDirty = std::any_of(entries_.begin(), entries_.end(), [](const Entry& e) { return e.history.dirty || e.isNew; });
+	if (EditorUtil::ReloadButton(anyDirty, openReloadPopup_)) { Scan(); }
 	ImGui::Separator();
 
 	for (int group = 0; group < 2; ++group) {
@@ -354,8 +348,7 @@ void WeaponEditor::DrawList() {
 			const Entry& e = entries_[i];
 			if (WeaponSerializer::IsEnemyWeapon(e.key) != (group == 1)) { continue; }
 
-			// 変更ありは * を付ける(### から後ろだけがIDになる)
-			const std::string label = e.key + ((e.history.dirty || e.isNew) ? " *" : "") + "###" + e.key;
+			const std::string label = EditorUtil::DirtyLabel(e.key, e.history.dirty || e.isNew);
 			if (ImGui::Selectable(label.c_str(), selected_ == i)) { selected_ = i; }
 		}
 	}
@@ -376,7 +369,6 @@ void WeaponEditor::DrawPopups() {
 				? e->key.substr(0, e->key.size() - std::string(kEnemySuffix).size()) : e->key;
 		}
 	}
-	if (openReloadPopup_) { ImGui::OpenPopup("再読込の確認"); openReloadPopup_ = false; }
 
 	if (ImGui::BeginPopupModal("新規武器", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
 		ImGui::InputText("名前", &newName_);
@@ -387,7 +379,7 @@ void WeaponEditor::DrawPopups() {
 		if (problem.empty()) {
 			ImGui::TextDisabled("保存先: %s/%s.json", kWeaponDir, key.c_str());
 		} else {
-			ImGui::TextColored(ImVec4(1.0f, 0.4f, 0.4f, 1.0f), "%s", problem.c_str());
+			ImGui::TextColored(EditorUtil::kErrorColor, "%s", problem.c_str());
 		}
 
 		ImGui::BeginDisabled(!problem.empty());
@@ -412,7 +404,7 @@ void WeaponEditor::DrawPopups() {
 			if (isEnemy) { ImGui::TextDisabled("敵用なので、末尾に _Enemy が付きます: %s", newKey.c_str()); }
 
 			if (!problem.empty()) {
-				ImGui::TextColored(ImVec4(1.0f, 0.4f, 0.4f, 1.0f), "%s", problem.c_str());
+				ImGui::TextColored(EditorUtil::kErrorColor, "%s", problem.c_str());
 			}
 
 			// この武器を使っている敵
@@ -423,11 +415,11 @@ void WeaponEditor::DrawPopups() {
 					ImGui::Checkbox("敵の武器設定(Enemies.json)も新しい名前に書き換える", &renameUpdateRefs_);
 					for (const std::string& location : users.locations) { ImGui::BulletText("%s", location.c_str()); }
 					if (!renameUpdateRefs_) {
-						ImGui::TextColored(ImVec4(1.0f, 0.85f, 0.3f, 1.0f), "書き換えないと、これらの敵は武器が見つからなくなります");
+						ImGui::TextColored(EditorUtil::kWarnColor, "書き換えないと、これらの敵は武器が見つからなくなります");
 					}
 				}
 			} else {
-				ImGui::TextColored(ImVec4(1.0f, 0.85f, 0.3f, 1.0f),
+				ImGui::TextColored(EditorUtil::kWarnColor,
 					"コード側(WeaponManager.h の武器名の一覧など)が名前で呼んでいる武器は、\n名前を変えると見つからなくなります。");
 			}
 			if (!e->isNew) {
@@ -460,16 +452,7 @@ void WeaponEditor::DrawPopups() {
 		ImGui::EndPopup();
 	}
 
-	if (ImGui::BeginPopupModal("再読込の確認", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
-		ImGui::TextUnformatted("保存していない変更は破棄されます。");
-		if (ImGui::Button("再読込する")) {
-			Scan();
-			ImGui::CloseCurrentPopup();
-		}
-		ImGui::SameLine();
-		if (ImGui::Button("キャンセル")) { ImGui::CloseCurrentPopup(); }
-		ImGui::EndPopup();
-	}
+	if (EditorUtil::ReloadConfirmPopup(openReloadPopup_)) { Scan(); }
 #endif
 }
 
@@ -494,14 +477,9 @@ void WeaponEditor::DrawEditor(Entry& entry) {
 	ImGui::TextDisabled("%s%s", entry.path.c_str(), entry.isNew ? "(未保存の新規)" : "");
 
 	const std::vector<DataIssue> issues = WeaponSerializer::Validate(w);
-	const bool hasError = std::any_of(issues.begin(), issues.end(), [](const DataIssue& i) { return i.isError; });
+	const bool hasError = EditorUtil::HasError(issues);
 
-	ImGui::BeginDisabled(hasError);
-	if (ImGui::Button("保存して反映")) { Save(entry); }
-	ImGui::EndDisabled();
-	if (hasError && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
-		ImGui::SetTooltip("エラーを直すと保存できます");
-	}
+	if (EditorUtil::SaveButton("保存して反映", hasError)) { Save(entry); }
 
 	ImGui::SameLine();
 	ImGui::BeginDisabled(entry.history.undo.empty());
@@ -511,8 +489,7 @@ void WeaponEditor::DrawEditor(Entry& entry) {
 	ImGui::BeginDisabled(entry.history.redo.empty());
 	if (ImGui::Button("やり直す")) { Redo(entry); }
 	ImGui::EndDisabled();
-	ImGui::SameLine();
-	if (entry.history.dirty || entry.isNew) { ImGui::TextColored(ImVec4(1.0f, 0.85f, 0.3f, 1.0f), "未保存の変更あり"); }
+	EditorUtil::DirtyMark(entry.history.dirty || entry.isNew);
 
 	// ---- テスト用:この武器をプレイヤーの足元に出す ----
 	if (onSpawn_) {
@@ -528,7 +505,7 @@ void WeaponEditor::DrawEditor(Entry& entry) {
 		}
 	}
 
-	if (!status_.empty()) { ImGui::TextDisabled("%s", status_.c_str()); }
+	EditorUtil::Status(status_);
 	EditorUtil::DrawIssues(issues);
 	ImGui::Separator();
 
@@ -545,7 +522,7 @@ void WeaponEditor::DrawEditor(Entry& entry) {
 			ImGui::EndCombo();
 		}
 		if (!w.modelName.empty() && std::find(models_.begin(), models_.end(), w.modelName) == models_.end()) {
-			ImGui::TextColored(ImVec4(1.0f, 0.4f, 0.4f, 1.0f), "%s にモデルが見つかりません", kModelDir);
+			ImGui::TextColored(EditorUtil::kErrorColor, "%s にモデルが見つかりません", kModelDir);
 		}
 
 		// モデルの補正

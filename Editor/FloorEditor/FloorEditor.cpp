@@ -8,6 +8,7 @@
 
 #ifdef USE_IMGUI
 #include "imgui.h"
+#include "Editor/EditorUtil.h"
 #endif
 
 namespace {
@@ -29,7 +30,7 @@ void FloorEditor::Load() {
 		return;
 	}
 	config_ = std::move(loaded);
-	savedText_ = Snapshot();
+	history_.Reset(Snapshot());
 	status_ = "読み込みました";
 }
 
@@ -43,7 +44,9 @@ bool FloorEditor::Save() {
 	std::stable_sort(config_.fixedRooms.begin(), config_.fixedRooms.end(),
 		[](const FixedRoom& a, const FixedRoom& b) { return a.depth < b.depth; });
 
-	savedText_ = Snapshot();
+	// 並べ替えたあとの内容を、保存済みとして記録する
+	history_.Commit(Snapshot());
+	history_.MarkSaved();
 	status_ = "保存しました。次の部屋から反映されます";
 	if (onApplied_) { onApplied_(); }
 	return true;
@@ -91,57 +94,28 @@ constexpr RoomType kFixedTypes[] = { RoomType::Combat, RoomType::Elite, RoomType
 // 確率プレビューで選べる「直前の部屋」
 constexpr RoomType kParentTypes[] = { RoomType::Start, RoomType::Combat, RoomType::Elite, RoomType::Shop, RoomType::Event };
 
-const ImVec4 kErrorColor(1.0f, 0.4f, 0.4f, 1.0f);
-const ImVec4 kWarnColor(1.0f, 0.85f, 0.3f, 1.0f);
 const ImVec4 kFixedColor(0.5f, 0.8f, 1.0f, 1.0f);
 
-// 重みの入力1行。total が正なら、合計に対する割合を横に出す
-void WeightRow(const char* label, float& value, float total) {
-	ImGui::SetNextItemWidth(110.0f);
-	ImGui::InputFloat(label, &value, 0.0f, 0.0f, "%.1f");
-	if (value < 0.0f) { value = 0.0f; }
-	if (total > 0.0f) {
-		ImGui::SameLine();
-		ImGui::Text("(%.1f%%)", value / total * 100.0f);
-	}
-}
-
-// 説明(薄文字)
-void Note(const char* text) {
-	ImGui::PushTextWrapPos(0.0f);
-	ImGui::TextDisabled("%s", text);
-	ImGui::PopTextWrapPos();
-}
+// エディタ共通の部品
+using EditorUtil::kWarnColor;
+using EditorUtil::WeightRow;
+using EditorUtil::Note;
 
 } // namespace
 
 void FloorEditor::Draw() {
-	ImGui::SetNextWindowSize(ImVec2(660.0f, 700.0f), ImGuiCond_FirstUseEver);
-	if (!ImGui::Begin("フロアエディタ")) {
-		ImGui::End();
-		return;
-	}
+	EditorUtil::Window window("フロアエディタ", ImVec2(660.0f, 700.0f));
+	if (!window) { return; }
 
-	const bool dirty = Snapshot() != savedText_;
+	const bool dirty = history_.dirty;
 	const std::vector<DataIssue> issues = CollectIssues();
-	hasError_ = std::any_of(issues.begin(), issues.end(), [](const DataIssue& i) { return i.isError; });
+	hasError_ = EditorUtil::HasError(issues);
 
-	ImGui::TextDisabled("%s", path_.c_str());
-	if (dirty) {
-		ImGui::SameLine();
-		ImGui::TextColored(kWarnColor, "(未保存)");
-	}
+	EditorUtil::FileHeader(path_, dirty);
 
-	ImGui::BeginDisabled(hasError_);
-	if (ImGui::Button("保存")) { Save(); }
-	ImGui::EndDisabled();
-	if (hasError_ && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
-		ImGui::SetTooltip("エラーを直すと保存できます");
-	}
+	if (EditorUtil::SaveButton("保存", hasError_)) { Save(); }
 	ImGui::SameLine();
-	if (ImGui::Button("再読込")) {
-		if (dirty) { openReloadPopup_ = true; } else { Load(); }
-	}
+	if (EditorUtil::ReloadButton(dirty, openReloadPopup_)) { Load(); }
 	ImGui::SameLine();
 	if (ImGui::Button("既定値に戻す")) { config_ = FloorConfig{}; }
 	if (onRegenerate_) {
@@ -149,10 +123,8 @@ void FloorEditor::Draw() {
 		if (ImGui::Button("フロアを作り直す")) { openRegeneratePopup_ = true; }
 	}
 
-	if (!status_.empty()) { ImGui::TextDisabled("%s", status_.c_str()); }
-	for (const auto& issue : issues) {
-		ImGui::TextColored(issue.isError ? kErrorColor : kWarnColor, "%s", issue.message.c_str());
-	}
+	EditorUtil::Status(status_);
+	EditorUtil::DrawIssues(issues);
 	ImGui::Separator();
 
 	if (ImGui::BeginTabBar("floorTabs")) {
@@ -168,7 +140,11 @@ void FloorEditor::Draw() {
 	}
 
 	DrawPopups();
-	ImGui::End();
+
+	// 操作が終わったタイミングで、変更を記録する(ドラッグ・入力中は記録しない)
+	if (!ImGui::IsAnyItemActive()) {
+		history_.Commit(Snapshot());
+	}
 }
 
 void FloorEditor::DrawFixedTab() {
@@ -425,22 +401,12 @@ void FloorEditor::DrawReward(const char* title, RoomType type) {
 }
 
 void FloorEditor::DrawPopups() {
-	if (openReloadPopup_) { ImGui::OpenPopup("再読込の確認"); openReloadPopup_ = false; }
 	if (openRegeneratePopup_) { ImGui::OpenPopup("フロアを作り直す"); openRegeneratePopup_ = false; }
 
-	if (ImGui::BeginPopupModal("再読込の確認", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
-		ImGui::TextUnformatted("保存していない変更は破棄されます。");
-		if (ImGui::Button("再読込する")) {
-			Load();
-			ImGui::CloseCurrentPopup();
-		}
-		ImGui::SameLine();
-		if (ImGui::Button("キャンセル")) { ImGui::CloseCurrentPopup(); }
-		ImGui::EndPopup();
-	}
+	if (EditorUtil::ReloadConfirmPopup(openReloadPopup_)) { Load(); }
 
 	if (ImGui::BeginPopupModal("フロアを作り直す", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
-		const bool dirty = Snapshot() != savedText_;
+		const bool dirty = history_.dirty;
 		ImGui::TextUnformatted("現在の進行を捨てて、最初の部屋から新しいフロアを作ります。");
 		if (dirty) { ImGui::TextColored(kWarnColor, "未保存の変更があります。保存してから作り直します。"); }
 

@@ -4,6 +4,7 @@
 #include <vector>
 #include "Map/FloorConfig.h"
 #include "Data/DataIssue.h"
+#include "Editor/EditHistory.h"
 
 /// <summary>
 /// フロアエディタ(ImGui)。Resources/Data/Floor/FloorConfig.json を編集して保存する
@@ -36,7 +37,7 @@ private:
 
 	FloorConfig config_;
 	std::string path_;
-	std::string savedText_;   // 保存済みの内容(未保存の判定用)
+	EditHistory history_;     // 保存済みとの差分(未保存の判定用)
 	std::string status_;
 	bool hasError_ = false;
 

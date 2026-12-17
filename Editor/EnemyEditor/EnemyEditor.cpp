@@ -58,7 +58,7 @@ namespace {
 				ImGui::EndCombo();
 			}
 			if (anim.index >= int(names.size())) {
-				ImGui::TextColored(ImVec4(1.0f, 0.4f, 0.4f, 1.0f), "モデルに %d 番のアニメーションがありません(0〜%d)", anim.index, int(names.size()) - 1);
+				ImGui::TextColored(EditorUtil::kErrorColor, "モデルに %d 番のアニメーションがありません(0〜%d)", anim.index, int(names.size()) - 1);
 			}
 		}
 
@@ -91,7 +91,7 @@ namespace {
 				if (anim.duration > 0.0f && original > 0.0f) { speed = original / anim.duration; }
 				ImGui::TextDisabled("弾が出る %.2f 秒前から再生(クールタイムより長いと途中から再生)", anim.fireTime / speed);
 				if (original > 0.0f && anim.fireTime > original) {
-					ImGui::TextColored(ImVec4(1.0f, 0.4f, 0.4f, 1.0f), "アニメーションの長さ(%.2f秒)を超えています", original);
+					ImGui::TextColored(EditorUtil::kErrorColor, "アニメーションの長さ(%.2f秒)を超えています", original);
 				}
 			}
 		}
@@ -308,11 +308,8 @@ void EnemyEditor::Redo(Entry& entry) {
 
 void EnemyEditor::Draw(const std::vector<std::string>& enemyWeaponNames, const WeaponLookup& findWeapon) {
 #ifdef USE_IMGUI
-	ImGui::SetNextWindowSize(ImVec2(860.0f, 640.0f), ImGuiCond_FirstUseEver);
-	if (!ImGui::Begin("敵エディタ")) {
-		ImGui::End();
-		return;
-	}
+	EditorUtil::Window window("敵エディタ", ImVec2(860.0f, 640.0f));
+	if (!window) { return; }
 
 	ImGui::BeginChild("list", ImVec2(210.0f, 0.0f), ImGuiChildFlags_Borders);
 	DrawList();
@@ -329,7 +326,6 @@ void EnemyEditor::Draw(const std::vector<std::string>& enemyWeaponNames, const W
 	ImGui::EndChild();
 
 	DrawPopups();
-	ImGui::End();
 #endif
 }
 
@@ -345,15 +341,13 @@ void EnemyEditor::DrawList() {
 	if (ImGui::Button("削除")) { openDeletePopup_ = true; }
 	ImGui::EndDisabled();
 
-	if (ImGui::Button("再読込")) {
-		const bool anyDirty = std::any_of(entries_.begin(), entries_.end(), [](const Entry& e) { return e.history.dirty || e.isNew; });
-		if (anyDirty) { openReloadPopup_ = true; } else { Scan(); }
-	}
+	const bool anyDirty = std::any_of(entries_.begin(), entries_.end(), [](const Entry& e) { return e.history.dirty || e.isNew; });
+	if (EditorUtil::ReloadButton(anyDirty, openReloadPopup_)) { Scan(); }
 	ImGui::Separator();
 
 	for (int i = 0; i < int(entries_.size()); ++i) {
 		const Entry& e = entries_[i];
-		const std::string label = e.key + ((e.history.dirty || e.isNew) ? " *" : "") + "###" + e.key;
+		const std::string label = EditorUtil::DirtyLabel(e.key, e.history.dirty || e.isNew);
 		if (ImGui::Selectable(label.c_str(), selected_ == i)) { selected_ = i; }
 	}
 #endif
@@ -369,13 +363,12 @@ void EnemyEditor::DrawPopups() {
 		renameUpdateRefs_ = true;
 		renameName_ = Selected() ? Selected()->key : std::string();
 	}
-	if (openReloadPopup_) { ImGui::OpenPopup("再読込の確認"); openReloadPopup_ = false; }
 
 	if (ImGui::BeginPopupModal("新規の敵", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
 		ImGui::InputText("名前", &newName_);
 		const std::string problem = CheckNewKey(newName_);
 		if (!problem.empty()) {
-			ImGui::TextColored(ImVec4(1.0f, 0.4f, 0.4f, 1.0f), "%s", problem.c_str());
+			ImGui::TextColored(EditorUtil::kErrorColor, "%s", problem.c_str());
 		}
 
 		ImGui::BeginDisabled(!problem.empty());
@@ -396,7 +389,7 @@ void EnemyEditor::DrawPopups() {
 			ImGui::Text("「%s」の新しい名前", e->key.c_str());
 			ImGui::InputText("名前", &renameName_);
 			if (!problem.empty()) {
-				ImGui::TextColored(ImVec4(1.0f, 0.4f, 0.4f, 1.0f), "%s", problem.c_str());
+				ImGui::TextColored(EditorUtil::kErrorColor, "%s", problem.c_str());
 			}
 
 			// この敵を使っている出現率ファイル
@@ -405,7 +398,7 @@ void EnemyEditor::DrawPopups() {
 				ImGui::Checkbox("出現率のファイルも新しい名前に書き換える", &renameUpdateRefs_);
 				for (const std::string& location : users.locations) { ImGui::BulletText("%s", location.c_str()); }
 				if (!renameUpdateRefs_) {
-					ImGui::TextColored(ImVec4(1.0f, 0.85f, 0.3f, 1.0f), "書き換えないと、これらのファイルでこの敵が出なくなります");
+					ImGui::TextColored(EditorUtil::kWarnColor, "書き換えないと、これらのファイルでこの敵が出なくなります");
 				}
 			}
 			if (!e->isNew) {
@@ -438,16 +431,7 @@ void EnemyEditor::DrawPopups() {
 		ImGui::EndPopup();
 	}
 
-	if (ImGui::BeginPopupModal("再読込の確認", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
-		ImGui::TextUnformatted("保存していない変更は破棄されます。");
-		if (ImGui::Button("再読込する")) {
-			Scan();
-			ImGui::CloseCurrentPopup();
-		}
-		ImGui::SameLine();
-		if (ImGui::Button("キャンセル")) { ImGui::CloseCurrentPopup(); }
-		ImGui::EndPopup();
-	}
+	if (EditorUtil::ReloadConfirmPopup(openReloadPopup_)) { Scan(); }
 #endif
 }
 
@@ -508,18 +492,13 @@ void EnemyEditor::DrawEditor(Entry& entry, const std::vector<std::string>& weapo
 			issues.push_back({ false, std::format("攻撃アニメーションの弾のタイミング({:.2f}秒)が長さ({:.2f}秒)を超えています(最後のポーズで合わせます)", attack.fireTime, durations[attack.index]) });
 		}
 	}
-	const bool hasError = std::any_of(issues.begin(), issues.end(), [](const DataIssue& i) { return i.isError; });
+	const bool hasError = EditorUtil::HasError(issues);
 
 	// ---- ヘッダ ----
 	ImGui::Text("%s", entry.key.c_str());
 	if (entry.isNew) { ImGui::SameLine(); ImGui::TextDisabled("(未保存の新規)"); }
 
-	ImGui::BeginDisabled(hasError);
-	if (ImGui::Button("保存して反映")) { Save(entry); }
-	ImGui::EndDisabled();
-	if (hasError && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
-		ImGui::SetTooltip("エラーを直すと保存できます");
-	}
+	if (EditorUtil::SaveButton("保存して反映", hasError)) { Save(entry); }
 
 	ImGui::SameLine();
 	ImGui::BeginDisabled(entry.history.undo.empty());
@@ -529,8 +508,7 @@ void EnemyEditor::DrawEditor(Entry& entry, const std::vector<std::string>& weapo
 	ImGui::BeginDisabled(entry.history.redo.empty());
 	if (ImGui::Button("やり直す")) { Redo(entry); }
 	ImGui::EndDisabled();
-	ImGui::SameLine();
-	if (entry.history.dirty || entry.isNew) { ImGui::TextColored(ImVec4(1.0f, 0.85f, 0.3f, 1.0f), "未保存の変更あり"); }
+	EditorUtil::DirtyMark(entry.history.dirty || entry.isNew);
 
 	// ---- テスト用:この敵をプレイヤーの近くに出す ----
 	if (onSpawn_) {
@@ -543,7 +521,7 @@ void EnemyEditor::DrawEditor(Entry& entry, const std::vector<std::string>& weapo
 		ImGui::EndDisabled();
 	}
 
-	if (!status_.empty()) { ImGui::TextDisabled("%s", status_.c_str()); }
+	EditorUtil::Status(status_);
 	EditorUtil::DrawIssues(issues);
 	ImGui::Separator();
 
@@ -560,7 +538,7 @@ void EnemyEditor::DrawEditor(Entry& entry, const std::vector<std::string>& weapo
 			ImGui::EndCombo();
 		}
 		if (!d.modelName.empty() && std::find(models_.begin(), models_.end(), d.modelName) == models_.end()) {
-			ImGui::TextColored(ImVec4(1.0f, 0.4f, 0.4f, 1.0f), "%s にモデルが見つかりません", kModelDir);
+			ImGui::TextColored(EditorUtil::kErrorColor, "%s にモデルが見つかりません", kModelDir);
 		}
 
 		ImGui::SeparatorText("アニメーション");
