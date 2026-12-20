@@ -15,6 +15,8 @@
 namespace {
 	// カメラのプレイヤーからの位置
 	constexpr Vector3 kCameraFollowOffset = { 0.0f, 30.0f, -19.0f };
+	// 全員は入りきらないとき、注視点をプレイヤー側へ寄せる量を探す回数
+	constexpr int kCameraFocusSearchSteps = 8;
 }
 
 GameScene::~GameScene() {
@@ -304,8 +306,9 @@ void GameScene::Update() {
 					}
 				}
 
-				// カメラ追従
-				camera_->transform_.translate = player_->GetTransform().translate + kCameraFollowOffset;
+				// カメラ(プレイヤーと敵が全員映るように)
+				UpdateBattleCamera(ctx.GetDeltatime(), snapCamera_);
+				snapCamera_ = false;
 
 				// 敵
 				if (!enableEditMode_) {
@@ -509,6 +512,112 @@ void GameScene::Reset() {
 
 	isLoaded_ = false;
 	mapCheck_->Reset(mapTile_->GetMap(), mapTile_->GetTileSize());
+
+	// 部屋が変わったので、カメラは前の部屋から動かしてこない
+	snapCamera_ = true;
+}
+
+void GameScene::UpdateBattleCamera(float deltaTime, bool snap) {
+	const CameraTuning& tuning = CameraTuning::Get();
+	const Vector3 playerPos = player_->GetTransform().translate;
+
+	// 映したい点(キャラの前後左右に、半径と余裕を足した4点)
+	auto addCharacter = [&tuning](const Vector3& pos, float radius, std::vector<Vector3>& out) {
+		const float r = radius + tuning.characterPadding;
+		out.push_back(pos + Vector3{ r, 0.0f, 0.0f });
+		out.push_back(pos + Vector3{ -r, 0.0f, 0.0f });
+		out.push_back(pos + Vector3{ 0.0f, 0.0f, r });
+		out.push_back(pos + Vector3{ 0.0f, 0.0f, -r });
+		};
+	std::vector<Vector3> playerPoints;
+	addCharacter(playerPos, player_->GetRadius(), playerPoints);
+	std::vector<Vector3> points = playerPoints;
+	for (Enemy* enemy : enemyManager_->GetEnemies()) {
+		if (enemy->IsDead()) { continue; }
+		addCharacter(enemy->GetTransform().translate, enemy->GetRadius(), points);
+	}
+
+	// 注視点: 全員が入る範囲の真ん中(高さはプレイヤーに合わせる)
+	Vector3 minPos = points[0];
+	Vector3 maxPos = points[0];
+	for (const Vector3& p : points) {
+		minPos.x = (std::min)(minPos.x, p.x);
+		minPos.z = (std::min)(minPos.z, p.z);
+		maxPos.x = (std::max)(maxPos.x, p.x);
+		maxPos.z = (std::max)(maxPos.z, p.z);
+	}
+	Vector3 focus = { (minPos.x + maxPos.x) * 0.5f, playerPos.y, (minPos.z + maxPos.z) * 0.5f };
+	float scale = CalcRequiredCameraScale(focus, points);
+
+	if (scale > tuning.maxScale) {
+		// 引ききっても全員は入らないので、プレイヤーは必ず映るよう、注視点をプレイヤー側へ寄せる(寄せ方は二分探索)
+		scale = tuning.maxScale;
+		const Vector3 center = focus;
+		float low = 0.0f;
+		float high = 1.0f;
+		for (int i = 0; i < kCameraFocusSearchSteps; ++i) {
+			const float mid = (low + high) * 0.5f;
+			if (CalcRequiredCameraScale(center + (playerPos - center) * mid, playerPoints) <= scale) {
+				high = mid;
+			} else {
+				low = mid;
+			}
+		}
+		focus = center + (playerPos - center) * high;
+	}
+	// 通常の距離より寄らない(プレイヤーだけのときは今までと同じ見え方)
+	scale = (std::max)(scale, 1.0f);
+
+	if (snap) {
+		cameraFocus_ = focus;
+		cameraScale_ = scale;
+	} else {
+		// 目標へなめらかに近づける(フレームレートによらない形)
+		const float followRate = 1.0f - std::exp(-tuning.followSpeed * deltaTime);
+		cameraFocus_ = cameraFocus_ + (focus - cameraFocus_) * followRate;
+		const float zoomSpeed = scale > cameraScale_ ? tuning.zoomOutSpeed : tuning.zoomInSpeed;
+		cameraScale_ += (scale - cameraScale_) * (1.0f - std::exp(-zoomSpeed * deltaTime));
+	}
+
+	camera_->transform_.translate = cameraFocus_ + kCameraFollowOffset * cameraScale_;
+}
+
+float GameScene::CalcRequiredCameraScale(const Vector3& focus, const std::vector<Vector3>& points) const {
+	const CameraTuning& tuning = CameraTuning::Get();
+
+	// カメラの向き(X軸回りに傾けて見下ろしている)
+	const float pitch = camera_->transform_.rotate.x;
+	const Vector3 right = { 1.0f, 0.0f, 0.0f };
+	const Vector3 up = { 0.0f, std::cos(pitch), std::sin(pitch) };
+	const Vector3 forward = { 0.0f, -std::sin(pitch), std::cos(pitch) };
+
+	// 余白を除いた、画面の端までの傾き(奥行き1あたりの幅)
+	const Vector2 windowSize = GameContext::GetInstance().GetWindowSize();
+	const float tanY = std::tan(Camera::kFovY * 0.5f) * tuning.screenMarginY;
+	const float tanX = std::tan(Camera::kFovY * 0.5f) * (windowSize.x / windowSize.y) * tuning.screenMarginX;
+
+	// カメラの位置は focus + offset * scale。点 p はカメラから見て
+	//   横 = a.x - scale * o.x、縦 = a.y - scale * o.y、奥行き = a.z + scale * depth   (a = p - focus を各軸に分けたもの)
+	// になるので、|横| <= 奥行き * tanX、|縦| <= 奥行き * tanY を満たす scale の下限を、符号ごとに求める
+	const float offsetRight = Dot(kCameraFollowOffset, right);
+	const float offsetUp = Dot(kCameraFollowOffset, up);
+	const float depth = -Dot(kCameraFollowOffset, forward);
+
+	float required = 0.0f;
+	auto check = [&required, depth](float a, float offset, float az, float tanHalf) {
+		for (float sign : { 1.0f, -1.0f }) {
+			const float denominator = depth * tanHalf + sign * offset;
+			if (denominator <= 0.0f) { continue; }
+			required = (std::max)(required, (sign * a - az * tanHalf) / denominator);
+		}
+		};
+	for (const Vector3& p : points) {
+		const Vector3 a = p - focus;
+		const float az = Dot(a, forward);
+		check(Dot(a, right), offsetRight, az, tanX);
+		check(Dot(a, up), offsetUp, az, tanY);
+	}
+	return required;
 }
 
 void GameScene::MoveToNextRoom(Direction direction) {

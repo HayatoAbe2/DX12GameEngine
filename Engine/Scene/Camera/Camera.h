@@ -6,6 +6,9 @@ class Camera {
 public:
 	Camera();
 
+	// 縦の視野角(ラジアン)
+	static constexpr float kFovY = 0.45f;
+
 	Transform transform_ = { {1,1,1} };
 	Matrix4x4 viewMatrix_;
 	Matrix4x4 projectionMatrix_;

@@ -59,6 +59,10 @@ private:
 	Vector3 GetDebugEnemySpawnPos() const; // 敵を出す位置(プレイヤーの近く)
 	RunLogger::Snapshot MakeLogSnapshot() const; // ログ用の今の状態
 	std::vector<Vector3> GetBarrierPositions(); // 戦闘バリアの各タイルの位置
+	// プレイヤーと生きている敵が全員映るよう、カメラの注視点と引き具合を決める(snap: なめらかにせず即座に合わせる)
+	void UpdateBattleCamera(float deltaTime, bool snap);
+	// focus を見て倍率 scale(1で通常の距離)のとき、points がすべて画面の余白の内側に入るのに必要な倍率
+	float CalcRequiredCameraScale(const Vector3& focus, const std::vector<Vector3>& points) const;
 
 	enum class Phase {
 		GAME,
@@ -117,6 +121,10 @@ private:
 
 	// カメラ
 	std::unique_ptr<Camera> camera_ = nullptr;
+	// 戦闘カメラの今の注視点と引き具合(目標へなめらかに近づける)
+	Vector3 cameraFocus_{};
+	float cameraScale_ = 1.0f;
+	bool snapCamera_ = true; // 次の更新で目標へ即座に合わせる(部屋に入ったとき)
 
 	// デバッグカメラ
 	std::unique_ptr <DebugCamera> debugCamera_ = nullptr;

@@ -32,7 +32,7 @@ void Camera::Update(DebugCamera* debugCamera) {
 	}
 
 	Vector2 windowSize = ctx.GetWindowSize();
-	projectionMatrix_ = MakePerspectiveFovMatrix(0.45f, windowSize.x / windowSize.y);
+	projectionMatrix_ = MakePerspectiveFovMatrix(kFovY, windowSize.x / windowSize.y);
 }
 
 void Camera::StartShake(float amplitude, int frame) {

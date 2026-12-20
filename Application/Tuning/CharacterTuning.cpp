@@ -103,9 +103,28 @@ StatusTuning& StatusTuning::Get() {
 	return t;
 }
 
+CameraTuning& CameraTuning::Get() {
+	static CameraTuning t;
+	static const bool registered = [] {
+		auto& p = TuningParams::Get();
+		const char* g = "Camera";
+		p.Bind(g, "characterPadding", &t.characterPadding, 0.1f);
+		p.Bind(g, "screenMarginX", &t.screenMarginX);
+		p.Bind(g, "screenMarginY", &t.screenMarginY);
+		p.Bind(g, "maxScale", &t.maxScale);
+		p.Bind(g, "followSpeed", &t.followSpeed, 0.1f);
+		p.Bind(g, "zoomOutSpeed", &t.zoomOutSpeed, 0.1f);
+		p.Bind(g, "zoomInSpeed", &t.zoomInSpeed, 0.1f);
+		return true;
+		}();
+	(void)registered;
+	return t;
+}
+
 void RegisterCharacterTuning() {
 	PlayerTuning::Get();
 	EnemyTuning::Get();
 	CharacterTuning::Get();
 	StatusTuning::Get();
+	CameraTuning::Get();
 }
