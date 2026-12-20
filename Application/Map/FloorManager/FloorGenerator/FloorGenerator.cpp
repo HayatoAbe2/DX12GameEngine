@@ -248,6 +248,12 @@ void FloorGenerator::LoadRoom(Room* room, Direction enterDir, std::vector<Room>&
 		for (int i = 0; i < floor->GetNumInstance(); ++i) {
 			float r = ctx.RandomFloat(0.5f, 1.0f);
 			floor->SetInstanceColor(i, { r,r,r,1 });
+			// テクスチャを縦横に分けた区画のどれか1つを貼る(隣どうしで石の割れ方が変わる)
+			const float cell = 1.0f / float(kFloorUVDivision);
+			const Vector2 offset = {
+				float(ctx.RandomInt(0, kFloorUVDivision - 1)) * cell,
+				float(ctx.RandomInt(0, kFloorUVDivision - 1)) * cell };
+			floor->SetInstanceUV(i, { cell, cell }, offset);
 		}
 	}
 	for (auto& wall : scene.FindInstancedModelsByTag("wall")) {

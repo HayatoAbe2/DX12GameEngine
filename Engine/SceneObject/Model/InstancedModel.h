@@ -67,6 +67,7 @@ public:
 	void SetTransforms(std::vector<Transform> transforms) {
 		transforms_ = std::move(transforms);
 		instanceColor_.resize(transforms_.size(), { 1.0f, 1.0f, 1.0f, 1.0f });
+		instanceUV_.resize(transforms_.size(), kDefaultUVTransform);
 		numInstance_ = static_cast<int>(transforms_.size());
 	}
 	void SetScale(int index, const Vector3& scale) {
@@ -83,7 +84,7 @@ public:
 	}
 
 	const std::vector<Transform>& GetTransforms() const { return transforms_; }
-	void SetInstanceTransformData(InstanceGPUData* data) { instanceTransformationData_ = data; }
+	void SetInstanceTransformData(InstancedModelGPUData* data) { instanceTransformationData_ = data; }
 	const D3D12_GPU_VIRTUAL_ADDRESS GetInstanceCBV()const { return instanceTransformationResource_->GetGPUVirtualAddress(); }
 
 	void UpdateInstanceTransform(Camera* camera, const std::vector<Transform>& transforms, std::vector<Vector4>& color);
@@ -108,6 +109,16 @@ public:
 	void SetInstanceColor(int index, Vector4 color) { if (static_cast<size_t>(index) < instanceColor_.size()) instanceColor_[index] = color; }
 	const std::vector<Vector4>& GetInstanceColor() const { return instanceColor_; }
 
+	// インスタンスごとのUV(scale: テクスチャを何倍に並べるか、offset: ずらす量。マテリアルのUV変換はこのあとに掛かる)
+	void SetInstanceUV(int index, const Vector2& scale, const Vector2& offset) {
+		if (static_cast<size_t>(index) < instanceUV_.size()) { instanceUV_[index] = { scale.x, scale.y, offset.x, offset.y }; }
+	}
+	// ずらす量だけ変える(スクロール用)
+	void SetInstanceUVOffset(int index, const Vector2& offset) {
+		if (static_cast<size_t>(index) < instanceUV_.size()) { instanceUV_[index].z = offset.x; instanceUV_[index].w = offset.y; }
+	}
+	const std::vector<Vector4>& GetInstanceUV() const { return instanceUV_; }
+
 	// rootNode取得
 	ModelNode* GetRootNode() { return rootNode_.get(); }
 
@@ -124,6 +135,9 @@ private:
 
 	// インスタンスごとに掛ける色
 	std::vector<Vector4> instanceColor_;
+	// インスタンスごとのUV(xy: スケール、zw: オフセット)
+	std::vector<Vector4> instanceUV_;
+	static constexpr Vector4 kDefaultUVTransform = { 1.0f, 1.0f, 0.0f, 0.0f };
 
 	// 根ノード
 	std::unique_ptr<ModelNode> rootNode_{};
@@ -135,7 +149,7 @@ private:
 	std::shared_ptr<DescriptorSlot> instanceSRVSlot_;
 	std::vector<Transform> transforms_;
 	Microsoft::WRL::ComPtr<ID3D12Resource> instanceTransformationResource_ = nullptr;
-	InstanceGPUData* instanceTransformationData_ = nullptr;
+	InstancedModelGPUData* instanceTransformationData_ = nullptr;
 
 	std::string directory_;
 };

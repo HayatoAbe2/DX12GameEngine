@@ -35,6 +35,7 @@ public:
 
 private:
 	static constexpr size_t kBranchCount = 3; // 種類が決まっていない階層でつなぐ部屋の数
+	static constexpr int kFloorUVDivision = 2; // 床のテクスチャを縦横いくつに分けて、ブロックごとにどれかを貼るか
 
 	// 部屋タイプの決定
 	RoomType SelectRoomType();

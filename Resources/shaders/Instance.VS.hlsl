@@ -6,6 +6,7 @@ struct TransformationMatrix
     float32_t4x4 World;
     float32_t4x4 WorldInverseTranspose;
     float32_t4 Color;
+    float32_t4 UVTransform; // xy: UVスケール、zw: UVオフセット
 };
 StructuredBuffer<TransformationMatrix> gTransformationMatrices : register(t1);
 
@@ -20,7 +21,7 @@ VertexShaderOutput main(VertexShaderInput input, uint32_t instanceId : SV_Instan
 {
     VertexShaderOutput output;
     output.position = mul(input.position, gTransformationMatrices[instanceId].WVP);
-    output.texcoord = input.texcoord;
+    output.texcoord = input.texcoord * gTransformationMatrices[instanceId].UVTransform.xy + gTransformationMatrices[instanceId].UVTransform.zw;
     output.normal = normalize(mul(input.normal, (float32_t3x3) gTransformationMatrices[instanceId].WorldInverseTranspose));
     output.worldPosition = mul(input.position, gTransformationMatrices[instanceId].World).xyz;
     output.color = gTransformationMatrices[instanceId].Color;
