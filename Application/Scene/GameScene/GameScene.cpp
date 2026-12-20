@@ -103,6 +103,7 @@ void GameScene::Initialize() {
 
 	// 敵
 	enemyManager_ = std::make_unique<EnemyManager>(floorManager_.get());
+	StatusIconUI::Preload();
 
 	// 武器マネージャー
 	weaponManager_ = std::make_unique<WeaponManager>();
@@ -437,6 +438,8 @@ void GameScene::Draw() {
 
 	// UI
 	if (!enableEditMode_ && phase_ == Phase::GAME && !isPause_ && UISettings::ShowUI()) {
+		// 敵の頭上の状態異常(ほかのUIより奥)
+		enemyManager_->DrawStatusUI();
 		uiDrawer_->Draw();
 		tutorialUI_->Draw();
 	}

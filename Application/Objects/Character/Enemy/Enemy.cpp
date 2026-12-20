@@ -6,6 +6,7 @@
 #include "Objects/Character/Player/Player.h"
 #include "UI/DamagePopup/DamagePopupUI.h"
 #include "Tuning/CharacterTuning.h"
+#include "RunLogger/RunLogger.h"
 
 #include "Objects/Character/Enemy/EnemyActionState/EnemyApproach/EnemyApproach.h"
 #include "Objects/Character/Enemy/EnemyActionState/EnemyAttack/EnemyAttack.h"
@@ -109,6 +110,9 @@ void Enemy::Update(MapCheck* mapCheck, Player* player, BulletManager* bulletMana
 	}
 	slowTimer_.Update();
 
+	// 炎上(スタン中・攻撃中も燃え続ける)
+	UpdateBurn(player);
+
 	// アニメーション(攻撃・被弾のあとに通常へ戻す、死亡の完了待ち)
 	animator_.Update();
 
@@ -154,6 +158,93 @@ void Enemy::Update(MapCheck* mapCheck, Player* player, BulletManager* bulletMana
 
 void Enemy::Slow() {
 	slowTimer_.Start(EnemyTuning::Get().slowTime);
+}
+
+float Enemy::GetBurnThreshold() const {
+	const StatusTuning& tuning = StatusTuning::Get();
+	switch (rank_) {
+	case EnemyRank::Elite: return tuning.burnThresholdElite;
+	case EnemyRank::Boss:  return tuning.burnThresholdBoss;
+	default:               return tuning.burnThresholdNormal;
+	}
+}
+
+bool Enemy::AddBurnBuildup(float amount, const BurnParam& param) {
+	if (isDead_ || !IsCollidable()) { return false; }
+	if (!burn_.AddBuildup(amount, GetBurnThreshold(), param)) { return false; }
+
+	// 初めて燃えたときに炎の粒を作る
+	if (!burnParticle_) {
+		auto& asset = GameContext::GetInstance().Asset();
+		burnParticle_ = asset.CreateParticleSystem(asset.CreateMaterial(asset.LoadTexture("Resources/Particle/Fire/circle.png")), kBurnParticleNum);
+		burnParticle_->SetColor({ 1.0f, 1.0f, 1.0f, 1.0f });
+	}
+	burnEmitTimer_ = 0.0f;
+	return true;
+}
+
+void Enemy::UpdateBurn(Player* player) {
+	auto& ctx = GameContext::GetInstance();
+	const float dt = ctx.GetDeltatime();
+	if (burnParticle_) { burnParticle_->Update(); }
+
+	// 死亡演出中・落下中は燃やさない
+	if (isDead_ || !IsCollidable()) {
+		burn_.Clear();
+		return;
+	}
+
+	const StatusTuning& tuning = StatusTuning::Get();
+	const float damage = burn_.Update(dt, tuning.burnDecayDelay, tuning.burnDecaySpeed);
+	if (damage > 0.0f) {
+		StatusDamage(damage, player, "炎上");
+	}
+
+	// 燃えている間は体から炎の粒が昇る
+	if (burn_.IsBurning() && burnParticle_) {
+		burnEmitTimer_ -= dt;
+		while (burnEmitTimer_ <= 0.0f) {
+			burnEmitTimer_ += kBurnEmitInterval;
+			const float angle = ctx.RandomFloat(0.0f, std::numbers::pi_v<float> * 2.0f);
+			const float r = ctx.RandomFloat(0.0f, radius_);
+			const float s = ctx.RandomFloat(kBurnParticleSizeMin, kBurnParticleSizeMax);
+			ParticleEmitParam p;
+			p.transform = { Vector3{ s, s, s }, {}, transform_.translate + Vector3{ std::cos(angle) * r, kBurnParticleHeight, std::sin(angle) * r } };
+			p.velocity = Vector3{ 0.0f, ctx.RandomFloat(kBurnParticleRiseMin, kBurnParticleRiseMax), 0.0f } * (1.0f / kFramesPerSecond);
+			p.drag = 1.0f;
+			p.color = kBurnParticleColor;
+			p.lifeTime = ctx.RandomInt(kBurnParticleLifeMin, kBurnParticleLifeMax);
+			p.endScale = 0.0f;
+			burnParticle_->Emit(p);
+		}
+	}
+}
+
+void Enemy::StatusDamage(float damage, Player* player, const std::string& source) {
+	if (isDead_) { return; }
+
+	DamagePopupUI::Spawn(transform_.translate, damage, DamagePopupUI::Kind::Burn);
+	const float hpBefore = status_.hp;
+	status_.hp -= damage;
+	RunLogger::Get().DealDamage(source, hpBefore - (std::max)(status_.hp, 0.0f));
+
+	if (status_.hp <= 0) {
+		isDead_ = true;
+		StartDeath();
+		// 状態異常で倒しても撃破時の効果を出す
+		if (player) { player->OnEliminate(ToXZ(transform_.translate)); }
+		return;
+	}
+
+	// 待機状態なら発見させる
+	if (dynamic_cast<EnemyIdle*>(currentState_.get())) {
+		currentState_ = std::make_unique<EnemyApproach>();
+	}
+}
+
+void Enemy::DrawStatusUI() {
+	if (isDead_ || appierTimer_.GetState() == TimerState::Running) { return; }
+	statusIcon_.Draw(transform_.translate, radius_, burn_);
 }
 
 int Enemy::RollAttackCount() const {
@@ -253,6 +344,11 @@ void Enemy::DrawTransparent() {
 	if (status_.traits.contactDamage && appierTimer_.GetState() != TimerState::Running && UISettings::ShowMarkers()) {
 		hitboxDisplay_->Update(radius_, ToXZ(transform_.translate));
 		hitboxDisplay_->Draw();
+	}
+
+	// 燃えている間の炎の粒
+	if (burnParticle_) {
+		GameContext::GetInstance().Render().DrawParticle(burnParticle_.get(), BlendMode::Add);
 	}
 }
 

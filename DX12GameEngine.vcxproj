@@ -281,6 +281,7 @@ if exist "$(WindowsSdkDir)bin\$(WindowsSdkVersion)\x64\dxil.dll" copy "$(Windows
     <ClCompile Include="Application\Fade\Fade.cpp" />
     <ClCompile Include="Application\Objects\Item\Passive\Heal\Heal.cpp" />
     <ClCompile Include="Application\Objects\Item\Passive\ExtraAttack\ExtraAttack.cpp" />
+    <ClCompile Include="Application\Objects\Item\Passive\Ignite\IgniteGem.cpp" />
     <ClCompile Include="Application\HitboxDisplay\HitboxDisplay.cpp" />
     <ClCompile Include="Application\Objects\Character\Reaction\Fall\CharacterFall.cpp" />
     <ClCompile Include="main.cpp" />
@@ -343,6 +344,8 @@ if exist "$(WindowsSdkDir)bin\$(WindowsSdkVersion)\x64\dxil.dll" copy "$(Windows
     <ClCompile Include="Application\Effect\ParticleBurst\ParticleBurst.cpp" />
     <ClCompile Include="Application\Effect\Appear\AppearEffect.cpp" />
     <ClCompile Include="Application\Effect\ItemBeacon\ItemBeacon.cpp" />
+    <ClCompile Include="Application\Objects\Character\Status\BurnStatus.cpp" />
+    <ClCompile Include="Application\UI\StatusIcon\StatusIconUI.cpp" />
     <ClCompile Include="Application\Effect\TargetMarker\TargetMarker.cpp" />
     <ClCompile Include="Application\RunLogger\RunLogger.cpp" />
     <ClCompile Include="Application\Tuning\TuningParams.cpp" />
@@ -716,6 +719,7 @@ if exist "$(WindowsSdkDir)bin\$(WindowsSdkVersion)\x64\dxil.dll" copy "$(Windows
     <ClInclude Include="Editor\SpawnRateEditor\SpawnRateEditor.h" />
     <ClInclude Include="Application\Objects\Item\Passive\Heal\Heal.h" />
     <ClInclude Include="Application\Objects\Item\Passive\ExtraAttack\ExtraAttack.h" />
+    <ClInclude Include="Application\Objects\Item\Passive\Ignite\IgniteGem.h" />
     <ClInclude Include="Application\UI\Passive\PassiveUI.h" />
     <ClInclude Include="Application\HitboxDisplay\HitboxDisplay.h" />
     <ClInclude Include="Engine\SceneObject\Video\VideoDecoder\VideoDecoder.h" />
@@ -736,6 +740,8 @@ if exist "$(WindowsSdkDir)bin\$(WindowsSdkVersion)\x64\dxil.dll" copy "$(Windows
     <ClInclude Include="Application\Effect\ParticleBurst\ParticleBurst.h" />
     <ClInclude Include="Application\Effect\Appear\AppearEffect.h" />
     <ClInclude Include="Application\Effect\ItemBeacon\ItemBeacon.h" />
+    <ClInclude Include="Application\Objects\Character\Status\BurnStatus.h" />
+    <ClInclude Include="Application\UI\StatusIcon\StatusIconUI.h" />
     <ClInclude Include="Application\Effect\TargetMarker\TargetMarker.h" />
     <ClInclude Include="Application\RunRandom\RunRandom.h" />
     <ClInclude Include="Application\RunLogger\RunLogger.h" />

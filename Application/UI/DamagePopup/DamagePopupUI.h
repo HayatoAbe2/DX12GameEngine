@@ -5,7 +5,7 @@
 
 /// <summary>
 /// ダメージ数値の表示(当たった位置から飛び上がって消える)
-/// 与えたダメージは白、受けたダメージは赤
+/// 与えたダメージは白、受けたダメージは赤、炎上のダメージは橙
 /// どこからでも Spawn で出せる。更新と描画は UIDrawer が行う
 /// </summary>
 class DamagePopupUI {
@@ -13,6 +13,7 @@ public:
 	enum class Kind {
 		Dealt,	// 与えた(白)
 		Taken,	// 受けた(赤)
+		Burn,	// 炎上で与えた(橙)
 	};
 
 	// ダメージ表示を出す(worldPos: 当たったキャラクターの位置)
@@ -46,5 +47,8 @@ private:
 	static constexpr float kHeightOffset = 1.2f;	// キャラクターの位置からどれだけ上に出すか(ワールド)
 	static constexpr float kDealtFontSize = 28.0f;
 	static constexpr float kTakenFontSize = 34.0f;
+	static constexpr Vector4 kDealtColor = { 1.0f, 1.0f, 1.0f, 1.0f };
+	static constexpr Vector4 kTakenColor = { 1.0f, 0.2f, 0.2f, 1.0f };
+	static constexpr Vector4 kBurnColor = { 1.0f, 0.55f, 0.15f, 1.0f };
 	static constexpr size_t kMaxPopups = 64;		// 同時に出せる最大数
 };

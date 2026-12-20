@@ -78,7 +78,9 @@ void DamagePopupUI::Draw() {
 		TextStyle style;
 		bool isTaken = popup.kind == Kind::Taken;
 		style.size = (isTaken ? kTakenFontSize : kDealtFontSize) * scale;
-		style.color = isTaken ? Vector4{ 1.0f, 0.2f, 0.2f, alpha } : Vector4{ 1.0f, 1.0f, 1.0f, alpha };
+		Vector4 color = isTaken ? kTakenColor : (popup.kind == Kind::Burn ? kBurnColor : kDealtColor);
+		color.w *= alpha;
+		style.color = color;
 		style.outlineWidth = 3.0f;
 		style.outlineColor = { 0.0f, 0.0f, 0.0f, alpha };
 

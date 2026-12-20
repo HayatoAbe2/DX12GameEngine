@@ -104,6 +104,12 @@ void EnemyManager::DrawOutline() {
 	}
 }
 
+void EnemyManager::DrawStatusUI() {
+	for (const auto& enemy : activeEnemies_) {
+		enemy->DrawStatusUI();
+	}
+}
+
 void EnemyManager::Spawn(std::vector<std::unique_ptr<Enemy>> enemy) {
 	// 控えの敵を出現させる
 	for (auto& e : enemy) {
@@ -120,7 +126,20 @@ void EnemyManager::RequestSpawn(Vector3 pos, WeaponManager* weaponManager, const
 }
 
 void EnemyManager::CreateEnemy(Vector3 pos, WeaponManager* weaponManager, const std::string& name, const DifficultyLevel& difficulty) {
-	inactiveEnemies_.push_back(MakeEnemies(pos, weaponManager, name, difficulty));
+	std::vector<std::unique_ptr<Enemy>> enemies = MakeEnemies(pos, weaponManager, name, difficulty);
+
+	// 部屋の種類で格を決める(状態異常の発動に必要な量が変わる)
+	EnemyRank rank = EnemyRank::Normal;
+	if (floorManager_) {
+		const RoomType type = floorManager_->GetCurrentType();
+		if (type == RoomType::Elite) { rank = EnemyRank::Elite; }
+		if (type == RoomType::Boss) { rank = EnemyRank::Boss; }
+	}
+	for (auto& enemy : enemies) {
+		enemy->SetRank(rank);
+	}
+
+	inactiveEnemies_.push_back(std::move(enemies));
 }
 
 std::vector<std::unique_ptr<Enemy>> EnemyManager::MakeEnemies(Vector3 pos, WeaponManager* weaponManager, const std::string& name, const DifficultyLevel& difficulty) {

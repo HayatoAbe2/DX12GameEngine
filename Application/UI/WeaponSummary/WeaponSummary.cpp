@@ -73,6 +73,12 @@ void WeaponSummaryUI::SetContents(const WeaponData& data) {
 		spreadText_ = "±" + FormatNumber(data.stats.spread) + "°";
 	}
 
+	// ---- 状態異常の蓄積(1回当たったときに溜まる量) ----
+	statusText_.clear();
+	if (const auto& burn = data.bullet.traits.onHitEnemy.burn; burn && burn->buildup > 0.0f) {
+		statusText_ = "炎上 +" + FormatNumber(burn->buildup);
+	}
+
 	// ---- 説明 ----
 	description_ = data.description;
 
@@ -151,6 +157,14 @@ void WeaponSummaryUI::Draw() {
 	spreadStyle.size = kSpreadValueFontSize;
 	spreadStyle.color = kTextColor;
 	render.DrawString(spreadText_, origin + kSpreadValuePos, spreadStyle);
+
+	// 状態異常の蓄積
+	if (!statusText_.empty()) {
+		TextStyle statusStyle;
+		statusStyle.size = kStatusFontSize;
+		statusStyle.color = kBurnTextColor;
+		render.DrawString(statusText_, origin + kStatusPos, statusStyle);
+	}
 
 	// 名前
 	if (!name_.empty()) {

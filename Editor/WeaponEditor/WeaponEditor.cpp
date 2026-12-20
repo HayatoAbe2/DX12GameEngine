@@ -3,6 +3,7 @@
 #include "Editor/EditorFile.h"
 #include "Editor/NameReferences.h"
 #include "Objects/Weapon/Weapon.h"
+#include "Tuning/CharacterTuning.h"
 #include "Engine/Contexts/GameContext/GameContext.h"
 #include "Engine/Scene/Camera/Camera.h"
 #include "Engine/Graphics/GPUResource/RenderTexture/RenderTexture.h"
@@ -716,6 +717,21 @@ void WeaponEditor::DrawEditor(Entry& entry) {
 			ImGui::TextDisabled("減速の割合と時間は、ゲーム側で固定値(5秒・0.4倍)です");
 			EditorUtil::DragFloat("割合(%)(未反映)", &s.rate, 0.5f, 0.0f, 100.0f, "%.1f");
 			EditorUtil::DragFloat("時間(秒)(未反映)", &s.time, 0.05f, 0.0f, 60.0f);
+		});
+		Burn burnDefault{};
+		burnDefault.buildup = 20.0f;
+		EditorUtil::Section("炎上(burn)", t.onHitEnemy.burn, burnDefault, [](Burn& b) {
+			EditorUtil::DragFloat("蓄積量(1回)", &b.buildup, 0.5f, 0.0f, 10000.0f, "%.1f");
+			ImGui::TextDisabled("当たるたびに敵の炎上ゲージに溜まり、満タンで燃えます(爆発・範囲攻撃にも乗ります)");
+			// 何回当てると発動するか(発動に必要な量は Tuning の Status にある)
+			if (b.buildup > 0.0f) {
+				const StatusTuning& tuning = StatusTuning::Get();
+				auto hits = [&](float threshold) { return int(std::ceil(threshold / b.buildup)); };
+				ImGui::Text("発動まで: 通常 %d 回 / 強敵 %d 回 / ボス %d 回",
+					hits(tuning.burnThresholdNormal), hits(tuning.burnThresholdElite), hits(tuning.burnThresholdBoss));
+				ImGui::Text("発動時: %.1f ダメージ × %d 回(%.1f 秒ごと)", tuning.burnDamage,
+					(std::max)(int(std::round(tuning.burnDuration / (std::max)(tuning.burnInterval, 0.05f))), 1), tuning.burnInterval);
+			}
 		});
 	}
 

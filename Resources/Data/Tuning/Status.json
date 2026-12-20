@@ -1,0 +1,11 @@
+{
+    "burnThresholdNormal": 100.0,
+    "burnThresholdElite": 200.0,
+    "burnThresholdBoss": 400.0,
+    "burnDecayDelay": 2.0,
+    "burnDecaySpeed": 25.0,
+    "burnDuration": 4.0,
+    "burnInterval": 1.0,
+    "burnDamage": 2.0,
+    "igniteGemChance": 0.1
+}

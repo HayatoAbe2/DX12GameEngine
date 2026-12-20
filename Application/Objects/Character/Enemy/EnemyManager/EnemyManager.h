@@ -31,6 +31,8 @@ public:
 	void DrawTransparent();
 	// アウトライン用マスクの描画(OutlineMaskパス中に、Drawの後で呼ぶ)
 	void DrawOutline();
+	// 状態異常のアイコン(頭上)。UIの描画で呼ぶ
+	void DrawStatusUI();
 
 	// 敵スポーン
 	void Spawn(std::vector<std::unique_ptr<Enemy>> enemy);

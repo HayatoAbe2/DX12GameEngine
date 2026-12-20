@@ -9,6 +9,8 @@
 #include "Effect/CameraShake/CameraShake.h"
 #include "Map/MapCheck.h"
 #include "RunLogger/RunLogger.h"
+#include "Tuning/CharacterTuning.h"
+#include "RunRandom/RunRandom.h"
 #include <algorithm>
 
 namespace {
@@ -27,6 +29,29 @@ void CollisionChecker::LogDealt(Enemy* enemy, float hpBefore, const std::string&
 	// 実際に減ったぶん(倒しきったときの余りは数えない)
 	float dealt = hpBefore - (std::max)(enemy->GetStatus().hp, 0.0f);
 	RunLogger::Get().DealDamage(source, dealt);
+}
+
+void CollisionChecker::AddBurnBuildup(Enemy* enemy, float buildup, const Player* player) {
+	// 倒した・落ちている・燃えている敵には溜まらない(確率の抽選もしない)
+	if (enemy->IsDead() || enemy->GetBurnStatus().IsBurning()) { return; }
+
+	const BurnModifier modifier = player ? player->GetBurnModifier() : BurnModifier{};
+	const StatusTuning& tuning = StatusTuning::Get();
+
+	float amount = (std::max)(buildup, 0.0f) * modifier.buildupRate;
+	// 確率で、通常の敵がちょうど燃える量を足す(強い敵はゲージが進むだけ)
+	if (modifier.igniteChance > 0.0f &&
+		RunRandom::Get().Float(RandomStream::AI, 0.0f, 1.0f) < modifier.igniteChance) {
+		amount += tuning.burnThresholdNormal;
+	}
+	if (amount <= 0.0f) { return; }
+
+	// 発動したときの値(発動した瞬間の値で固定する)
+	BurnParam param;
+	param.damage = tuning.burnDamage * modifier.damageRate;
+	param.interval = tuning.burnInterval * modifier.intervalRate;
+	param.duration = tuning.burnDuration * modifier.durationRate;
+	enemy->AddBurnBuildup(amount, param);
 }
 
 void CollisionChecker::CheckPlayer(Player* player, Bullet* bullet) {
@@ -127,6 +152,9 @@ void CollisionChecker::CheckEnemy(Enemy* enemy, Bullet* bullet, Player* player) 
 		if (bullet->GetData().traits.onHitEnemy.slow) {
 			enemy->Slow();
 		}
+		// 炎上の蓄積(炎上を持たない弾でも、パッシブの確率で燃えることがある)
+		const auto& burn = bullet->GetData().traits.onHitEnemy.burn;
+		AddBurnBuildup(enemy, burn ? burn->buildup : 0.0f, player);
 
 		bullet->RecordHit(enemy); // 貫通弾は、この敵にはしばらく当たらない(別の敵にはすぐ当たる)
 		bullet->Hit();
@@ -165,6 +193,8 @@ void CollisionChecker::CheckEnemy(Enemy* enemy, DamageArea* area, Player* player
 		float enemyHpBefore = enemy->GetStatus().hp;
 		enemy->Hit(area->GetDamage(), circle.center, 0);
 		LogDealt(enemy, enemyHpBefore, area->GetSource());
+		// 炎上の蓄積
+		AddBurnBuildup(enemy, area->GetBurnBuildup(), player);
 
 		CameraShake::Start(camera_, CameraShake::kEnemyHit);
 

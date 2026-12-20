@@ -84,16 +84,10 @@ struct Slow {
 	float time;
 };
 
-// 炎ダメージ
-struct Flame {
-	// 与えるスタック数
-	float stack;
-
-	// 間隔
-	float interval;
-
-	// ダメージ
-	float damage;
+// 炎上の蓄積(当たるたびに敵の炎上ゲージに溜まり、満タンで炎上する)
+struct Burn {
+	// 1回当たったときに溜まる量(発動に必要な量は敵の格で変わる。StatusTuning)
+	float buildup;
 };
 
 // 凍結
@@ -133,7 +127,7 @@ struct OnHitWall {
 struct OnHitEnemy {
 	std::optional<Piercing> piercing;
 	std::optional<Slow> slow;
-	std::optional<Flame> flame;
+	std::optional<Burn> burn;
 	std::optional<Freeze> freeze;
 	std::optional<Volt> volt;
 };

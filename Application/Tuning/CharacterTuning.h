@@ -92,5 +92,24 @@ struct CharacterTuning {
 	static CharacterTuning& Get();
 };
 
+/// <summary>
+/// 状態異常の調整値(グループ "Status")
+/// 蓄積型: 当たるたびにゲージが溜まり、発動に必要な量(敵の格で変わる)に届くと発動する
+/// </summary>
+struct StatusTuning {
+	// ---- 炎上 ----
+	float burnThresholdNormal = 100.0f;	// 発動に必要な量(通常の敵)
+	float burnThresholdElite = 200.0f;	// 発動に必要な量(強敵の部屋の敵)
+	float burnThresholdBoss = 400.0f;	// 発動に必要な量(ボスの部屋の敵)
+	float burnDecayDelay = 2.0f;		// 最後に溜まってから、ゲージが減り始めるまでの時間(秒)
+	float burnDecaySpeed = 25.0f;		// ゲージが減る速さ(1秒あたり)
+	float burnDuration = 4.0f;			// 燃える時間(秒)
+	float burnInterval = 0.5f;			// 燃えるダメージの間隔(秒)
+	float burnDamage = 2.0f;			// 燃えるダメージ(1回)
+	float igniteGemChance = 0.1f;		// 炎の宝石: 当たったときに炎上させる確率(0~1)
+
+	static StatusTuning& Get();
+};
+
 // すべての調整値を登録する(ImGui に出すため、シーンの初期化で呼ぶ)
 void RegisterCharacterTuning();

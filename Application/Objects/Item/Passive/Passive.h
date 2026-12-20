@@ -5,6 +5,7 @@
 #include "Objects/Character/Enemy/EnemyManager/EnemyManager.h"
 #include "Objects/Item/Item.h"
 #include "Timer/Timer.h"
+#include "Objects/Character/Status/BurnStatus.h"
 
 /// <summary>
 /// 渡すポインタまとめ
@@ -47,6 +48,8 @@ public:
 	virtual void OnHit(const Vector2& pos, Character* self) {}
 	// 回避時
 	virtual void OnDodge(Character* self) {}
+	// 炎上の補正(攻撃が当たったときに集める)
+	virtual void ModifyBurn(BurnModifier& modifier) const {}
 
 private:
 	std::unique_ptr<Sprite> sprite_;

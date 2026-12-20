@@ -429,6 +429,8 @@ void Bullet::OnHitAnything(EffectManager* effectManager, DamageAreaManager* dama
 		param.damage = data_.traits.onHitAnything.explode->damage;
 		param.circle = { data_.traits.onHitAnything.explode->radius, collider_.center };
 		param.source = data_.source + "(爆発)";
+		// 爆発にも弾の炎上の蓄積を乗せる
+		if (data_.traits.onHitEnemy.burn) { param.burnBuildup = data_.traits.onHitEnemy.burn->buildup; }
 		param.owner = data_.owner;
 		damageAreaManager->AddArea(param, team_);
 	}

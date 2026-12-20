@@ -83,8 +83,29 @@ CharacterTuning& CharacterTuning::Get() {
 	return t;
 }
 
+StatusTuning& StatusTuning::Get() {
+	static StatusTuning t;
+	static const bool registered = [] {
+		auto& p = TuningParams::Get();
+		const char* g = "Status";
+		p.Bind(g, "burnThresholdNormal", &t.burnThresholdNormal, 1.0f);
+		p.Bind(g, "burnThresholdElite", &t.burnThresholdElite, 1.0f);
+		p.Bind(g, "burnThresholdBoss", &t.burnThresholdBoss, 1.0f);
+		p.Bind(g, "burnDecayDelay", &t.burnDecayDelay);
+		p.Bind(g, "burnDecaySpeed", &t.burnDecaySpeed, 0.1f);
+		p.Bind(g, "burnDuration", &t.burnDuration);
+		p.Bind(g, "burnInterval", &t.burnInterval);
+		p.Bind(g, "burnDamage", &t.burnDamage, 0.1f);
+		p.Bind(g, "igniteGemChance", &t.igniteGemChance, 0.01f);
+		return true;
+		}();
+	(void)registered;
+	return t;
+}
+
 void RegisterCharacterTuning() {
 	PlayerTuning::Get();
 	EnemyTuning::Get();
 	CharacterTuning::Get();
+	StatusTuning::Get();
 }

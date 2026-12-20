@@ -41,6 +41,9 @@ private:
 	// ログ: プレイヤーが受けたダメージ・敵に与えたダメージ(当たる前のHPとの差で数える)
 	void LogTaken(Player* player, float hpBefore, const std::string& source, const std::string& attacker);
 	void LogDealt(Enemy* enemy, float hpBefore, const std::string& source);
+	// 炎上を溜める(buildup: 攻撃の蓄積量。炎上を持たない攻撃は0)
+	// プレイヤーのパッシブの補正を掛け、確率で通常の敵の発動に必要な量をまるごと足す
+	void AddBurnBuildup(Enemy* enemy, float buildup, const Player* player);
 
 	EffectManager* effectManager_;
 	DamageAreaManager* damageAreaManager_;

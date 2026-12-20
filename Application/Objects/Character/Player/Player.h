@@ -40,6 +40,8 @@ public:
 	void OnEliminate(const Vector2& enemyPos);
 	void OnHit(const Vector2& from);
 	void OnDodge();
+	// 炎上の補正(持っているパッシブの分をまとめたもの)
+	BurnModifier GetBurnModifier() const;
 
 	void Move();
 	void Trigger(BulletManager* bulletManager, Camera* camera);

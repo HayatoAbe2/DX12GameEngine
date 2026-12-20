@@ -4,6 +4,7 @@
 #include "Objects/Item/Passive/Reload/ReloadBoost.h"
 #include "Objects/Item/Passive/Heal/Heal.h"
 #include "Objects/Item/Passive/ExtraAttack/ExtraAttack.h"
+#include "Objects/Item/Passive/Ignite/IgniteGem.h"
 #include <array>
 #include <cassert>
 
@@ -21,6 +22,7 @@ namespace PassiveCatalog {
 			Definition{ "バックパック",	"装備していない武器のリロード加速",			"Resources/Images/Items/21.png", &Make<ReloadBoost> },
 			Definition{ "命の宝石",		"敵を倒すたびに小回復",						"Resources/Images/Items/14.png", &Make<Heal> },
 			Definition{ "追撃の宝石",		"倒した敵から追撃弾を発射",					"Resources/Images/Items/6.png",  &Make<ExtraAttack> },
+			Definition{ "炎の宝石",		"攻撃が当たると10%で敵を炎上させる\n(強い敵はゲージが溜まる)",	"Resources/Images/Items/FireGem.png", &Make<IgniteGem> },
 		};
 	}
 

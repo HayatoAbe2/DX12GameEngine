@@ -598,6 +598,13 @@ void Player::OnDodge() {
 		p->OnDodge(this);
 	}
 }
+BurnModifier Player::GetBurnModifier() const {
+	BurnModifier modifier;
+	for (auto& p : passives_) {
+		p->ModifyBurn(modifier);
+	}
+	return modifier;
+}
 
 void Player::Move() {
 	auto& ctx = GameContext::GetInstance();

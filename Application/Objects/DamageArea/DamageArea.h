@@ -34,6 +34,9 @@ struct DamageAreaParam {
 	float lobHeight = 0.0f;	// 放物線のいちばん高いところ
 	float lobRadius = 0.3f;	// 弾の大きさ(半径)
 
+	// 状態異常の蓄積(当たったときに敵のゲージに溜まる量。0なら溜めない)
+	float burnBuildup = 0.0f;
+
 	// ログ用
 	std::string source;	// 何による攻撃か
 	std::string owner;	// 出したキャラ(敵の種類名)
@@ -56,6 +59,7 @@ public:
 	bool IsExplodeOnActive() const { return param_.explodeOnActive; }
 	Circle GetCollider() const { return param_.circle; }
 	float GetDamage() const { return param_.damage; }
+	float GetBurnBuildup() const { return param_.burnBuildup; }
 	Team GetTeam() const { return team_; };
 	const std::string& GetSource() const { return param_.source; }
 	const std::string& GetOwner() const { return param_.owner; }

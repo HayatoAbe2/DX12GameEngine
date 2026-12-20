@@ -41,6 +41,7 @@ private:
 	std::string description_;
 	std::string name_;
 	std::string spreadText_;	// ブレ(撃つ向き・置く位置のずれ)
+	std::string statusText_;	// 状態異常の蓄積(なければ空)
 	Vector4 nameColor_ = { 0.0f,0.0f,0.0f,1.0f };
 
 	// ---- レイアウト(枠の左上からの位置px。枠画像に合わせている) ----
@@ -65,6 +66,10 @@ private:
 	static constexpr Vector2 kSpreadLabelPos = { 450.0f, 112.0f };
 	static constexpr Vector2 kSpreadValuePos = { 508.0f, 106.0f };
 	static constexpr float kSpreadValueFontSize = 28.0f;
+	// 状態異常の蓄積(アイコンの下)
+	static constexpr Vector2 kStatusPos = { 24.0f, 126.0f };
+	static constexpr float kStatusFontSize = 22.0f;
+	static constexpr Vector4 kBurnTextColor = { 0.8f, 0.3f, 0.0f, 1.0f };
 	// 説明
 	static constexpr Vector2 kDescriptionPos = { 24.0f, 160.0f };
 	static constexpr float kDescriptionFontSize = 24.0f;

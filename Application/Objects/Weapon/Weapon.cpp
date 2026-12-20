@@ -348,6 +348,8 @@ void Weapon::PlaceArea(const Vector3& pos, const Vector2& dir, BulletManager* bu
 		param.lobRadius = data_.bullet.radius;
 	}
 	param.source = data_.bullet.source;
+	// 置いた範囲攻撃にも、弾の設定の炎上の蓄積を乗せる
+	if (data_.bullet.traits.onHitEnemy.burn) { param.burnBuildup = data_.bullet.traits.onHitEnemy.burn->buildup; }
 	param.owner = from->GetLogName();
 	damageAreaManager->AddArea(param, from->GetTeam());
 }
@@ -387,6 +389,5 @@ void Weapon::ScaleDamage(float rate) {
 
 	auto& traits = data_.bullet.traits;
 	if (traits.onHitAnything.explode) { traits.onHitAnything.explode->damage *= rate; }
-	if (traits.onHitEnemy.flame) { traits.onHitEnemy.flame->damage *= rate; }
 	// 電撃(volt)のダメージは元のダメージに対する割合なので、そのまま
 }
