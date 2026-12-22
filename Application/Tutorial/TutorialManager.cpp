@@ -1,4 +1,5 @@
 #include "TutorialManager.h"
+#include "Sound/SePlayer.h"
 #include "Map/MapTile.h"
 #include "Objects/Character/Player/Player.h"
 #include "Objects/Character/Enemy/EnemyManager/EnemyManager.h"
@@ -167,7 +168,7 @@ void TutorialManager::CompleteStage(Player* player, EnemyManager* enemyManager, 
 
 	// 終えた合図の音
 	const bool isFinished = stage_ == TutorialStage::Clear;
-	GameContext::GetInstance().Audio().SoundPlay(isGateOpened || isFinished ? kGateOpenSound : kStageDoneSound, false);
+	SePlayer::Play(isGateOpened || isFinished ? kGateOpenSound : kStageDoneSound);
 }
 
 void TutorialManager::BeginStage(Player* player, EnemyManager* enemyManager) {

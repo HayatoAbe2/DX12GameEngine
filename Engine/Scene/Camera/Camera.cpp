@@ -35,6 +35,15 @@ void Camera::Update(DebugCamera* debugCamera) {
 	projectionMatrix_ = MakePerspectiveFovMatrix(kFovY, windowSize.x / windowSize.y);
 }
 
+Vector2 Camera::WorldToScreen(const Vector3& worldPosition) const {
+	// ワールド → NDC(-1〜1、yは上向き)
+	const Vector3 ndc = TransformVector(worldPosition, viewMatrix_ * projectionMatrix_);
+
+	// NDC → ピクセル(左上原点、yは下向き)
+	const Vector2 windowSize = GameContext::GetInstance().GetWindowSize();
+	return { (ndc.x + 1.0f) * 0.5f * windowSize.x, (1.0f - ndc.y) * 0.5f * windowSize.y };
+}
+
 void Camera::StartShake(float amplitude, int frame) {
 	amplitude_ = amplitude;
 	shakeFrame_ = frame;

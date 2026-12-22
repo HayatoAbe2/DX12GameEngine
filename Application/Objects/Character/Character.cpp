@@ -1,4 +1,5 @@
 #include "Character.h"
+#include "Sound/SePlayer.h"
 #include "Map/MapCheck.h"
 #include "Reaction/Stun/CharacterStun.h"
 #include "Reaction/Fall/CharacterFall.h"
@@ -20,8 +21,7 @@ void Character::Fall() {
 	// 反応状態を変更
 	reaction_ = std::make_unique<CharacterFall>();
 
-	auto& ctx = GameContext::GetInstance();
-	ctx.Audio().SoundPlay(L"Resources/Sounds/SE/fall.mp3", false);
+	SePlayer::Play(L"Resources/Sounds/SE/fall.mp3");
 }
 
 void Character::MovePos(const Vector2& velocity) {

@@ -1,4 +1,5 @@
 #include "MapTile.h"
+#include "Sound/SePlayer.h"
 #include "GameCommon.h"
 
 #include <cassert>
@@ -211,11 +212,10 @@ void MapTile::UpdateMapChange(bool isEditMode) {
 
 void MapTile::Update(bool canGoal) {
 	auto& ctx = GameContext::GetInstance();
-	auto& audio = ctx.Audio();
 	auto& light = ctx.Light();
 	if (canGoal) {
 		if (!soundPlayed_) {
-			audio.SoundPlay(L"Resources/Sounds/SE/floorClear.mp3", false);
+			SePlayer::Play(L"Resources/Sounds/SE/floorClear.mp3");
 			soundPlayed_ = true;
 		}
 

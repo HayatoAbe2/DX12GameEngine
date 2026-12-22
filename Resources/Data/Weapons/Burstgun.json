@@ -7,18 +7,25 @@
             "rotate": [0.0, 180.0, 0.0],
             "translate": [0.0, 0.0, -0.5]
         },
-        "description": "バースト:1回の射撃で3連射",
+        "description": "バースト:1回の射撃で3連射\n火属性:敵を燃やして継続ダメージ",
         "weight": 0.3,
         "shootCoolTime": 1.0,
         "maxCharge": 1.0,
         "chargeTime": 1.8,
         "bullet": {
-            "damage": 6.7,
+            "damage": 5.5,
             "radius": 0.3,
             "speed": 30.0,
             "lifeTime": 60,
             "knockback": 0.2,
-            "color": [0.2, 0.7, 0.2, 1.0]
+            "color": [0.2, 0.7, 0.2, 1.0],
+            "traits": {
+                "onHitEnemy": {
+                    "burn": {
+                        "buildup": 40.0
+                    }
+                }
+            }
         },
         "traits": {
             "burst": {

@@ -1,10 +1,14 @@
 #include "TitleScene.h"
+#include "Sound/SePlayer.h"
 #include "Sound/BgmPlayer.h"
+#include "Sound/SoundSettings.h"
 
 TitleScene::~TitleScene() {
 }
 
 void TitleScene::Initialize() {
+	// 保存した音量を読み込む(最初の1回だけ)
+	SoundSettings::Get();
 	auto& ctx = GameContext::GetInstance();
 	auto& asset = ctx.Asset();
 	auto& audio = ctx.Audio();
@@ -50,7 +54,6 @@ void TitleScene::Initialize() {
 
 void TitleScene::Update() {
 	auto& ctx = GameContext::GetInstance();
-	auto& audio = ctx.Audio();
 	auto& input = ctx.Input();
 	auto& scene = ctx.Scene();
 
@@ -65,7 +68,7 @@ void TitleScene::Update() {
 	if ((input.keyboard.IsAnyTrigger() || input.gamepad.IsAnyTrigger()) &&
 		fade_->GetPhase() == FadePhase::None) {
 		fade_->StartFadeOut();
-		audio.SoundPlay(L"Resources/Sounds/SE/press.mp3", false);
+		SePlayer::Play(L"Resources/Sounds/SE/press.mp3");
 	}
 
 	if (fade_->GetPhase() == FadePhase::Faded) {

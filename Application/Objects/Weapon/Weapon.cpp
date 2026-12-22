@@ -1,4 +1,5 @@
 #include "Weapon.h"
+#include "Sound/SePlayer.h"
 #include "Objects/Character/Enemy/Enemy.h"
 #include "Objects/Character/Player/Player.h"
 #include "Effect/CameraShake/CameraShake.h"
@@ -206,7 +207,6 @@ void Weapon::Draw() {
 float Weapon::Fire(const Vector3& pos, const Vector2& dir, BulletManager* bulletManager, Character* from) {
 	auto& ctx = GameContext::GetInstance();
 	auto& asset = ctx.Asset();
-	auto& audio = ctx.Audio();
 
 	// バースト射撃
 	if (data_.traits.burst) {
@@ -287,7 +287,7 @@ float Weapon::Fire(const Vector3& pos, const Vector2& dir, BulletManager* bullet
 	}
 
 	// 効果音
-	audio.SoundPlay(L"Resources/Sounds/SE/shoot.mp3", false);
+	SePlayer::Play(L"Resources/Sounds/SE/shoot.mp3");
 
 	// プレイヤーが撃った場合のみ処理
 	if (from->GetTeam() == Team::Player) {

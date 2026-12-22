@@ -278,12 +278,19 @@ void Player::Update(Camera* camera, BulletManager* bulletManager, EnemyManager* 
 				rawAimDirection_ = Normalize(Vector2(dir.x, dir.y));
 			}
 		} else {
+			// 画面上のプレイヤー位置からマウスへの向き(カメラの位置に関係なくプレイヤー基準)
 			Vector2 win = ctx.GetWindowSize();
 			Vector2 mouse = input.mouse.GetPosition();
 			mouse.y = win.y - mouse.y;
 
-			Vector2 dir = Normalize(mouse - win / 2.0f);
-			rawAimDirection_ = { dir.x,dir.y };
+			Vector2 playerScreen = camera ? camera->WorldToScreen(transform_.translate) : win / 2.0f;
+			playerScreen.y = win.y - playerScreen.y;
+
+			Vector2 toMouse = mouse - playerScreen;
+			if (Length(toMouse) > 0.0f) {
+				Vector2 dir = Normalize(toMouse);
+				rawAimDirection_ = { dir.x,dir.y };
+			}
 		}
 		// 自動ターゲット
 		attackDirection_ = ApplyAutoAim(rawAimDirection_, mapCheck_, enemyManager);

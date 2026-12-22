@@ -1,4 +1,5 @@
 #include "WorldMoney.h"
+#include "Sound/SePlayer.h"
 #include <algorithm>
 #include <cmath>
 #include <numbers>
@@ -50,7 +51,7 @@ void WorldMoney::OnPickup(Player* player) {
 	player->GetWallet().Add(money_);
 
 	// 取得音
-	GameContext::GetInstance().Audio().SoundPlay(kPickupSound, false, kPickupVolume, kPickupSpeed);
+	SePlayer::Play(kPickupSound, kPickupVolume, kPickupSpeed);
 
 	// ワールド上からはなくなる
 	isDead_ = true;

@@ -2,6 +2,7 @@
 #include "Engine/App/WindowConfig.h"
 #include "GameCommon.h"
 #include "UI/Icons/WeaponIcons.h"
+#include "Sound/SoundSettings.h"
 #include <array>
 #include <string>
 #include <vector>
@@ -11,7 +12,7 @@ class FloorManager;
 
 /// <summary>
 /// ポーズメニュー
-/// 左: 再開・リスタート・タイトルへ  右: 進行状況・武器・パッシブの説明
+/// 左: 再開・音量(BGM・効果音)・リスタート・タイトルへ  右: 進行状況・武器・パッシブの説明
 /// </summary>
 class PauseMenu {
 public:
@@ -32,7 +33,13 @@ public:
 	void Draw();
 
 private:
-	enum Item { kResume, kRestart, kTitle, kItemCount };
+	enum Item { kResume, kBgmVolume, kSeVolume, kRestart, kTitle, kItemCount };
+
+	// 音量の項目なら、その音の種類を返す
+	static bool IsVolumeItem(int item) { return item == kBgmVolume || item == kSeVolume; }
+	static SoundCategory VolumeCategory(int item) { return item == kBgmVolume ? SoundCategory::BGM : SoundCategory::SE; }
+	// 音量を1段階変える(効果音なら、大きさが分かるよう鳴らす)
+	void StepVolume(int item, int step);
 
 	// 閉じる(パッシブのアイコンを元の位置に戻す)
 	void Close();
@@ -40,6 +47,8 @@ private:
 	void DrawMenu();
 	void DrawInfo();
 	void DrawConfirm();
+	// 音量の項目の「<」・目盛り・「>」
+	void DrawVolume(int item, const Vector4& color);
 
 	// 塗りつぶした四角を描く(1フレームに何個でも描けるよう、スプライトを使い回す)
 	void DrawRect(const Vector2& leftTop, const Vector2& size, const Vector4& color);
@@ -48,6 +57,10 @@ private:
 
 	// 項目の矩形
 	Vector2 ItemPos(int index) const { return { kMenuX, kMenuY + kItemSpacing * index }; }
+	// 音量の「<」「>」の左上(step: -1 なら「<」、+1 なら「>」)
+	Vector2 VolumeArrowPos(int item, int step) const {
+		return { ItemPos(item).x + (step < 0 ? kVolumeDownX : kVolumeUpX), ItemPos(item).y };
+	}
 	// 確認の選択肢の矩形(0:はい 1:いいえ)
 	Vector2 ConfirmOptionPos(int index) const;
 
@@ -79,12 +92,23 @@ private:
 	std::vector<BorrowedSprite> passiveIcons_;
 
 	// ---- レイアウト ----
-	static constexpr std::array<const char*, kItemCount> kItemNames = { "再開", "リスタート", "タイトルへ" };
+	static constexpr std::array<const char*, kItemCount> kItemNames = { "再開", "BGM", "効果音", "リスタート", "タイトルへ" };
 	static constexpr float kMenuX = 90.0f;
 	static constexpr float kMenuY = 250.0f;
 	static constexpr float kItemSpacing = 78.0f;
-	static constexpr Vector2 kItemSize = { 320.0f, 60.0f };
+	static constexpr Vector2 kItemSize = { 360.0f, 60.0f };
 	static constexpr float kItemFontSize = 38.0f;
+
+	// ---- 音量の項目(位置は項目の左端から) ----
+	static constexpr float kVolumeDownX = 148.0f;		// 「<」
+	static constexpr float kVolumeUpX = 314.0f;			// 「>」
+	static constexpr Vector2 kVolumeArrowSize = { 36.0f, 60.0f };	// 「<」「>」のクリックできる大きさ
+	static constexpr float kVolumeArrowFontSize = 32.0f;
+	static constexpr float kVolumeArrowPadding = 10.0f;	// 「<」「>」の枠の左から文字まで
+	static constexpr const wchar_t* kVolumeCheckSound = L"Resources/Sounds/SE/press.mp3";	// 効果音の音量を変えたときに鳴らす
+	static constexpr float kVolumeBarX = 188.0f;		// 目盛りの左端
+	static constexpr Vector2 kVolumeSegmentSize = { 9.0f, 24.0f };	// 目盛り1つの大きさ
+	static constexpr float kVolumeSegmentGap = 3.0f;	// 目盛りの間
 
 	static constexpr Vector2 kPanelPos = { 470.0f, 60.0f };
 	static constexpr Vector2 kPanelSize = { 760.0f, 600.0f };
@@ -120,4 +144,5 @@ private:
 	static constexpr Vector4 kConfirmBoxColor = { 0.08f, 0.08f, 0.15f, 0.97f };
 	static constexpr Vector4 kOptionSelectedColor = { 1.0f, 1.0f, 1.0f, 0.18f };
 	static constexpr Vector4 kOptionColor = { 1.0f, 1.0f, 1.0f, 0.05f };
+	static constexpr Vector4 kVolumeEmptyColor = { 1.0f, 1.0f, 1.0f, 0.15f };	// 音量の目盛り(空いているところ)
 };

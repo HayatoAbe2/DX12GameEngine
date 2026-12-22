@@ -1,5 +1,6 @@
 #include "BgmPlayer.h"
 #include "GameCommon.h"
+#include "Sound/SoundSettings.h"
 #include <algorithm>
 
 BgmPlayer& BgmPlayer::Get() {
@@ -41,9 +42,12 @@ void BgmPlayer::Update() {
 	// 1フレームで変える量(フェード時間が0なら一気に変える)
 	const float step = fadeTime_ > 0.0f ? ctx.GetDeltatime() / fadeTime_ : 1.0f;
 
+	// 設定のBGMの音量(毎フレーム掛け直すので、設定を変えるとすぐ反映される)
+	const float bgmVolume = SoundSettings::Get().GetVolume(SoundCategory::BGM);
+
 	for (Track& track : tracks_) {
 		track.level = std::clamp(track.level + (track.fadingIn ? step : -step), 0.0f, 1.0f);
-		audio.SetVolume(track.file.c_str(), track.volume * track.level);
+		audio.SetVolume(track.file.c_str(), track.volume * track.level * bgmVolume);
 	}
 
 	// フェードアウトし終わったものは止める

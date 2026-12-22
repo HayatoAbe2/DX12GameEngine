@@ -341,6 +341,7 @@ if exist "$(WindowsSdkDir)bin\$(WindowsSdkVersion)\x64\dxil.dll" copy "$(Windows
     <ClCompile Include="Application\UI\PauseMenu\PauseMenu.cpp" />
     <ClCompile Include="Application\Effect\HitStop\HitStop.cpp" />
     <ClCompile Include="Application\Sound\BgmPlayer.cpp" />
+    <ClCompile Include="Application\Sound\SoundSettings.cpp" />
     <ClCompile Include="Application\Effect\ParticleBurst\ParticleBurst.cpp" />
     <ClCompile Include="Application\Effect\Appear\AppearEffect.cpp" />
     <ClCompile Include="Application\Effect\ItemBeacon\ItemBeacon.cpp" />
@@ -737,6 +738,8 @@ if exist "$(WindowsSdkDir)bin\$(WindowsSdkVersion)\x64\dxil.dll" copy "$(Windows
     <ClInclude Include="Application\RunStats\RunStats.h" />
     <ClInclude Include="Application\Effect\HitStop\HitStop.h" />
     <ClInclude Include="Application\Sound\BgmPlayer.h" />
+    <ClInclude Include="Application\Sound\SoundSettings.h" />
+    <ClInclude Include="Application\Sound\SePlayer.h" />
     <ClInclude Include="Application\Effect\ParticleBurst\ParticleBurst.h" />
     <ClInclude Include="Application\Effect\Appear\AppearEffect.h" />
     <ClInclude Include="Application\Effect\ItemBeacon\ItemBeacon.h" />

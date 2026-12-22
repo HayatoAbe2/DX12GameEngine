@@ -1,4 +1,5 @@
 #include "GameScene.h"
+#include "Sound/SePlayer.h"
 #include "Engine/SceneObject/Model/InstancedModel.h"
 #include "Effect/HitStop/HitStop.h"
 #include "RunStats/RunStats.h"
@@ -10,6 +11,7 @@
 #include "Tuning/CharacterTuning.h"
 #include "Tuning/TuningParams.h"
 #include "Sound/BgmPlayer.h"
+#include "Sound/SoundSettings.h"
 #include <numbers>
 
 namespace {
@@ -44,6 +46,8 @@ RunLogger::Snapshot GameScene::MakeLogSnapshot() const {
 }
 
 void GameScene::Initialize() {
+	// 保存した音量を読み込む(最初の1回だけ。タイトルを通らずに始めたとき用)
+	SoundSettings::Get();
 	auto& ctx = GameContext::GetInstance();
 	auto& asset = ctx.Asset();
 	auto& render = ctx.Render();
@@ -192,7 +196,6 @@ void GameScene::Initialize() {
 void GameScene::Update() {
 	auto& ctx = GameContext::GetInstance();
 	auto& input = ctx.Input();
-	auto& audio = ctx.Audio();
 	auto& scene = ctx.Scene();
 
 	// UIの表示切り替え(動画撮影用)
@@ -294,7 +297,7 @@ void GameScene::Update() {
 							bool toGoal = connector.connectedRoom == nullptr;
 							if (toGoal) {
 								if (!isBossExited_) {
-									audio.SoundPlay(L"Resources/Sounds/SE/warp.mp3", false);
+									SePlayer::Play(L"Resources/Sounds/SE/warp.mp3");
 								}
 								isBossExited_ = true;
 							} else {

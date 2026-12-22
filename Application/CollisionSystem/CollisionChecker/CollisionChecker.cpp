@@ -1,4 +1,5 @@
 #include "CollisionChecker.h"
+#include "Sound/SePlayer.h"
 #include "GameCommon.h"
 #include "Objects/Character/Player/Player.h"
 #include "Objects/Character/Enemy/Enemy.h"
@@ -55,8 +56,6 @@ void CollisionChecker::AddBurnBuildup(Enemy* enemy, float buildup, const Player*
 }
 
 void CollisionChecker::CheckPlayer(Player* player, Bullet* bullet) {
-	auto& ctx = GameContext::GetInstance();
-	auto& audio = ctx.Audio();
 
 	// 敵の弾でなかったらor無敵時間なら判定しない
 	if (bullet->GetTeam() == Team::Player ||
@@ -91,15 +90,13 @@ void CollisionChecker::CheckPlayer(Player* player, Bullet* bullet) {
 				effectManager_->SpawnHitEffect({ bullet->GetCollider().center.x, kHitEffectHeight, bullet->GetCollider().center.y });
 			}
 
-			audio.SoundPlay(L"Resources/Sounds/SE/hit.mp3", false);
+			SePlayer::Play(L"Resources/Sounds/SE/hit.mp3");
 			player->OnHit(bullet->GetPrePos());
 		}
 	}
 }
 
 void CollisionChecker::CheckPlayer(Player* player, DamageArea* area) {
-	auto& ctx = GameContext::GetInstance();
-	auto& audio = ctx.Audio();
 
 	// 敵のエリアでなかったらor無敵時間なら判定しない
 	if (area->GetTeam() == Team::Player ||
@@ -127,15 +124,13 @@ void CollisionChecker::CheckPlayer(Player* player, DamageArea* area) {
 			CameraShake::Start(camera_, CameraShake::kPlayerHit);
 			effectManager_->SpawnHitEffect({ area->GetCollider().center.x, kHitEffectHeight, area->GetCollider().center.y });
 
-			audio.SoundPlay(L"Resources/Sounds/SE/hit.mp3", false);
+			SePlayer::Play(L"Resources/Sounds/SE/hit.mp3");
 			player->OnHit(circle.center);
 		}
 	}
 }
 
 void CollisionChecker::CheckEnemy(Enemy* enemy, Bullet* bullet, Player* player) {
-	auto& ctx = GameContext::GetInstance();
-	auto& audio = ctx.Audio();
 
 	// 死亡演出中の敵・敵の弾は判定しない
 	if (enemy->IsDead() || bullet->GetTeam() == Team::Enemy || bullet->IsDead() || !bullet->CanHit(enemy)) { return; }
@@ -166,7 +161,7 @@ void CollisionChecker::CheckEnemy(Enemy* enemy, Bullet* bullet, Player* player) 
 			effectManager_->SpawnHitEffect({ bullet->GetCollider().center.x, kHitEffectHeight, bullet->GetCollider().center.y });
 		}
 
-		audio.SoundPlay(L"Resources/Sounds/SE/hit.mp3", false);
+		SePlayer::Play(L"Resources/Sounds/SE/hit.mp3");
 
 		// ダメージを与えた時の効果
 		player->OnDealDamage(circle.center);
@@ -179,8 +174,6 @@ void CollisionChecker::CheckEnemy(Enemy* enemy, Bullet* bullet, Player* player) 
 }
 
 void CollisionChecker::CheckEnemy(Enemy* enemy, DamageArea* area, Player* player) {
-	auto& ctx = GameContext::GetInstance();
-	auto& audio = ctx.Audio();
 
 	// 死亡演出中の敵・敵のエリアは判定しない
 	if (enemy->IsDead() || area->GetTeam() == Team::Enemy || !area->IsEnable() || !area->CanHit(enemy)) { return; }
@@ -200,7 +193,7 @@ void CollisionChecker::CheckEnemy(Enemy* enemy, DamageArea* area, Player* player
 
 		effectManager_->SpawnHitEffect({ circle.center.x, kHitEffectHeight, circle.center.y });
 
-		audio.SoundPlay(L"Resources/Sounds/SE/hit.mp3", false);
+		SePlayer::Play(L"Resources/Sounds/SE/hit.mp3");
 
 		// ダメージを与えた時の効果
 		player->OnDealDamage(circle.center);
@@ -213,8 +206,6 @@ void CollisionChecker::CheckEnemy(Enemy* enemy, DamageArea* area, Player* player
 }
 
 void CollisionChecker::CheckContactDamage(Player* player, Enemy* enemy) {
-	auto& ctx = GameContext::GetInstance();
-	auto& audio = ctx.Audio();
 
 	// 判定しない条件(死亡演出中の敵は接触ダメージを与えない)
 	if (player->IsInvincible() || enemy->IsDead()) {
@@ -239,7 +230,7 @@ void CollisionChecker::CheckContactDamage(Player* player, Enemy* enemy) {
 
 		CameraShake::Start(camera_, CameraShake::kPlayerContactHit);
 		effectManager_->SpawnHitEffect(player->GetTransform().translate);
-		audio.SoundPlay(L"Resources/Sounds/SE/hit.mp3", false);
+		SePlayer::Play(L"Resources/Sounds/SE/hit.mp3");
 	}
 }
 

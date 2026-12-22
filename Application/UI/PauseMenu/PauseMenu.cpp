@@ -1,4 +1,5 @@
 #include "PauseMenu.h"
+#include "Sound/SePlayer.h"
 #include "Objects/Character/Player/Player.h"
 #include "Objects/Weapon/Weapon.h"
 #include "Objects/Item/Passive/Passive.h"
@@ -8,6 +9,7 @@
 #include "RunRandom/RunRandom.h"
 #include "UI/Icons/UIIcons.h"
 #include "UI/Icons/MenuInput.h"
+#include "Sound/SoundSettings.h"
 #include <algorithm>
 #include <cmath>
 #include <format>
@@ -66,6 +68,9 @@ void PauseMenu::Open() {
 }
 
 void PauseMenu::Close() {
+	// 変えた音量を保存する
+	SoundSettings::Get().Save();
+
 	for (auto& icon : passiveIcons_) {
 		icon.sprite->SetPosition(icon.pos);
 		icon.sprite->SetSize(icon.size);
@@ -117,11 +122,27 @@ PauseMenu::Action PauseMenu::Update() {
 	if (move != 0) {
 		cursor_ = (cursor_ + move + kItemCount) % kItemCount;
 	}
+	// 音量は左右で変える
+	if (IsVolumeItem(cursor_)) {
+		if (int step = MenuInput::Horizontal(); step != 0) {
+			StepVolume(cursor_, step);
+		}
+	}
 	bool clicked = false;
 	for (int i = 0; i < kItemCount; ++i) {
 		if (MenuInput::MouseIn(ItemPos(i), kItemSize)) {
 			if (MenuInput::MouseMoved()) { cursor_ = i; }
-			if (MenuInput::Click()) { cursor_ = i; clicked = true; }
+			if (MenuInput::Click()) {
+				cursor_ = i;
+				if (IsVolumeItem(i)) {
+					// 「<」「>」を押したら音量を変える(項目のほかの所は選ぶだけ)
+					for (int step : { -1, 1 }) {
+						if (MenuInput::MouseIn(VolumeArrowPos(i, step), kVolumeArrowSize)) { StepVolume(i, step); }
+					}
+				} else {
+					clicked = true;
+				}
+			}
 		}
 	}
 
@@ -131,7 +152,7 @@ PauseMenu::Action PauseMenu::Update() {
 		return Action::Resume;
 	}
 
-	if (MenuInput::Confirm() || clicked) {
+	if ((MenuInput::Confirm() || clicked) && !IsVolumeItem(cursor_)) {
 		if (cursor_ == kResume) {
 			Close();
 			return Action::Resume;
@@ -196,11 +217,41 @@ void PauseMenu::DrawMenu() {
 		}
 		Vector4 color = selected ? kTextColor : kSubTextColor;
 		Text(kItemNames[i], { pos.x + 24.0f, pos.y + (kItemSize.y - kItemFontSize) * 0.5f - 2.0f }, kItemFontSize, color);
+		if (IsVolumeItem(i)) {
+			DrawVolume(i, color);
+		}
 	}
 
-	Text("Esc / B : 再開", { kMenuX, 640.0f }, 20.0f, kSubTextColor);
+	Text("Esc / B : 再開    ← → : 音量", { kMenuX, 640.0f }, 20.0f, kSubTextColor);
 	// 乱数シード(同じ展開を再現するとき用)
 	Text(std::format("シード: {}", RunRandom::Get().GetSeed()), { kMenuX, 672.0f }, 18.0f, kSubTextColor);
+}
+
+void PauseMenu::StepVolume(int item, int step) {
+	auto& settings = SoundSettings::Get();
+	const SoundCategory category = VolumeCategory(item);
+	const float before = settings.GetVolume(category);
+	settings.StepVolume(category, step);
+	// 効果音は、変えた大きさで鳴らして確かめられるように
+	if (category == SoundCategory::SE && settings.GetVolume(category) != before) {
+		SePlayer::Play(kVolumeCheckSound);
+	}
+}
+
+void PauseMenu::DrawVolume(int item, const Vector4& color) {
+	const Vector2 pos = ItemPos(item);
+	const float textY = pos.y + (kItemSize.y - kVolumeArrowFontSize) * 0.5f - 2.0f;
+	Text("<", { VolumeArrowPos(item, -1).x + kVolumeArrowPadding, textY }, kVolumeArrowFontSize, color);
+	Text(">", { VolumeArrowPos(item, 1).x + kVolumeArrowPadding, textY }, kVolumeArrowFontSize, color);
+
+	// 目盛り(1段階で1つ)
+	const int segmentCount = int(std::round(SoundSettings::kMaxVolume / SoundSettings::kVolumeStep));
+	const int filled = int(std::round(SoundSettings::Get().GetVolume(VolumeCategory(item)) / SoundSettings::kVolumeStep));
+	const float segmentY = pos.y + (kItemSize.y - kVolumeSegmentSize.y) * 0.5f;
+	for (int i = 0; i < segmentCount; ++i) {
+		const float x = pos.x + kVolumeBarX + (kVolumeSegmentSize.x + kVolumeSegmentGap) * float(i);
+		DrawRect({ x, segmentY }, kVolumeSegmentSize, i < filled ? kAccentColor : kVolumeEmptyColor);
+	}
 }
 
 void PauseMenu::DrawInfo() {
