@@ -27,6 +27,13 @@ public:
 	/// <param name="worldPosition">ワールド座標</param>
 	/// <returns>画面上の位置(ピクセル、左上原点、yは下向き)</returns>
 	Vector2 WorldToScreen(const Vector3& worldPosition) const;
+
+	/// <summary>
+	/// ワールド座標を正規化デバイス座標に変換する(直近のUpdateの行列を使う)
+	/// </summary>
+	/// <param name="worldPosition">ワールド座標</param>
+	/// <returns>正規化デバイス座標(x,yは-1～1、yは上向き)</returns>
+	Vector3 WorldToNdc(const Vector3& worldPosition) const;
 private:
 	Vector3 shake_{};
 	int shakeFrame_ = 0;

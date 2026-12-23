@@ -121,10 +121,36 @@ CameraTuning& CameraTuning::Get() {
 	return t;
 }
 
+ShotCooldownTuning& ShotCooldownTuning::Get() {
+	static ShotCooldownTuning t;
+	static const bool registered = [] {
+		auto& p = TuningParams::Get();
+		const char* g = "ShotCooldown";
+		p.Bind(g, "showBar", &t.showBar);
+		p.Bind(g, "showFootRing", &t.showFootRing);
+		p.Bind(g, "showReticle", &t.showReticle);
+		p.Bind(g, "showMuzzleGlow", &t.showMuzzleGlow);
+		p.Bind(g, "showReadyFlash", &t.showReadyFlash);
+		p.Bind(g, "minCoolTime", &t.minCoolTime);
+		p.Bind(g, "footRingRadius", &t.footRingRadius);
+		p.Bind(g, "footRingTrackAlpha", &t.footRingTrackAlpha);
+		p.Bind(g, "reticleRadius", &t.reticleRadius, 0.5f);
+		p.Bind(g, "reticleGamepadDistance", &t.reticleGamepadDistance, 1.0f);
+		p.Bind(g, "muzzleGlowSize", &t.muzzleGlowSize);
+		p.Bind(g, "readyFlashTime", &t.readyFlashTime);
+		p.Bind(g, "readyFlashScale", &t.readyFlashScale);
+		p.Bind(g, "readySoundVolume", &t.readySoundVolume);
+		return true;
+		}();
+	(void)registered;
+	return t;
+}
+
 void RegisterCharacterTuning() {
 	PlayerTuning::Get();
 	EnemyTuning::Get();
 	CharacterTuning::Get();
 	StatusTuning::Get();
 	CameraTuning::Get();
+	ShotCooldownTuning::Get();
 }

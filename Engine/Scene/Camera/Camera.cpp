@@ -36,12 +36,15 @@ void Camera::Update(DebugCamera* debugCamera) {
 }
 
 Vector2 Camera::WorldToScreen(const Vector3& worldPosition) const {
-	// ワールド → NDC(-1〜1、yは上向き)
-	const Vector3 ndc = TransformVector(worldPosition, viewMatrix_ * projectionMatrix_);
+	const Vector3 ndc = WorldToNdc(worldPosition);
 
 	// NDC → ピクセル(左上原点、yは下向き)
 	const Vector2 windowSize = GameContext::GetInstance().GetWindowSize();
 	return { (ndc.x + 1.0f) * 0.5f * windowSize.x, (1.0f - ndc.y) * 0.5f * windowSize.y };
+}
+
+Vector3 Camera::WorldToNdc(const Vector3& worldPosition) const {
+	return TransformVector(worldPosition, viewMatrix_ * projectionMatrix_);
 }
 
 void Camera::StartShake(float amplitude, int frame) {

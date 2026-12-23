@@ -3,6 +3,7 @@
 #include <array>
 #include "Objects/Character/Character.h"
 #include "Effect/TargetMarker/TargetMarker.h"
+#include "Effect/ShotCooldown/ShotCooldownDisplay.h"
 #include "Objects/Item/Passive/Passive.h"
 #include "Wallet/Wallet.h"
 #include "Objects/Character/Player/PlayerActionState/PlayerActionState.h"
@@ -159,7 +160,10 @@ private:
 	std::unique_ptr<ParticleSystem> dodgeParticle_;
 	static constexpr int kDodgeParticleNum = 48;
 
-	// クールダウン表示
+	// 射撃の間隔の表示(足元の輪・照準・銃口の光・撃てるようになった知らせ)
+	std::unique_ptr<ShotCooldownDisplay> shotCooldownDisplay_;
+
+	// クールダウン表示(以前のバー。ShotCooldownTuning::showBar で出す)
 	std::unique_ptr<Sprite> shootCooldownSprite_;
 	static constexpr Vector2 kCooldownBarSize = { 70,20 };
 

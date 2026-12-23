@@ -182,6 +182,9 @@ void Player::Initialize(ItemManager* itemManager, MapCheck* mapCheck) {
 
 	// ヒット範囲表示
 	hitboxDisplay_ = std::make_unique<HitboxDisplay>(team_);
+
+	// 射撃の間隔の表示
+	shotCooldownDisplay_ = std::make_unique<ShotCooldownDisplay>();
 }
 
 void Player::Update(Camera* camera, BulletManager* bulletManager, EnemyManager* enemyManager) {
@@ -280,7 +283,7 @@ void Player::Update(Camera* camera, BulletManager* bulletManager, EnemyManager* 
 		} else {
 			// 画面上のプレイヤー位置からマウスへの向き(カメラの位置に関係なくプレイヤー基準)
 			Vector2 win = ctx.GetWindowSize();
-			Vector2 mouse = input.mouse.GetPosition();
+			Vector2 mouse = input.mouse.GetPosition() - ctx.GetSceneOrigin();	// シーンが映っている範囲の中の位置にする
 			mouse.y = win.y - mouse.y;
 
 			Vector2 playerScreen = camera ? camera->WorldToScreen(transform_.translate) : win / 2.0f;
@@ -366,6 +369,27 @@ void Player::Update(Camera* camera, BulletManager* bulletManager, EnemyManager* 
 				: 1.0f;
 			shootCooldownSprite_->SetSize({ kCooldownBarSize.x * cooldownProgress, kCooldownBarSize.y });
 		}
+	}
+
+	// 射撃の間隔の表示
+	{
+		const float startTime = shootCooldownTimer_.GetStartTime();
+		ShotCooldownDisplay::State state;
+		state.footPosition = transform_.translate;
+		state.muzzlePosition = weaponTransform_.translate;
+		state.aimDirection = rawAimDirection_;
+		const Vector2 win = ctx.GetWindowSize();
+		const Vector2 mouse = input.mouse.GetPosition() - ctx.GetSceneOrigin();
+		if (win.x > 0.0f && win.y > 0.0f) {
+			state.mouseNdc = { mouse.x / win.x * 2.0f - 1.0f, 1.0f - mouse.y / win.y * 2.0f };
+		}
+		state.useGamepad = input.gamepad.IsConnected();
+		state.hasWeapon = weapon_ != nullptr;
+		state.isCooling = shootCooldownTimer_.IsActive();
+		state.progress = (state.isCooling && startTime > 0.0f) ? 1.0f - shootCooldownTimer_.GetRemaining() / startTime : 1.0f;
+		state.coolTime = startTime;
+		state.dryFireCount = dryFireCount_;
+		shotCooldownDisplay_->Update(state, camera);
 	}
 
 	moveParticle_->Update();
@@ -529,9 +553,14 @@ void Player::DrawTransparent() {
 		// 武器のエフェクト(チャージなど)
 		weapon_->Draw();
 
-		// クールダウン表示
-		if (shootCooldownTimer_.IsActive() && UISettings::ShowUI()) {
+		// クールダウン表示(以前のバー)
+		if (ShotCooldownTuning::Get().showBar && shootCooldownTimer_.IsActive() && UISettings::ShowUI()) {
 			render.DrawSprite(shootCooldownSprite_.get());
+		}
+
+		// 射撃の間隔の表示(足元の輪・照準・銃口の光・撃てるようになった知らせ)
+		if (!IsDead()) {
+			shotCooldownDisplay_->Draw();
 		}
 	}
 

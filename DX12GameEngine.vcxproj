@@ -348,6 +348,7 @@ if exist "$(WindowsSdkDir)bin\$(WindowsSdkVersion)\x64\dxil.dll" copy "$(Windows
     <ClCompile Include="Application\Objects\Character\Status\BurnStatus.cpp" />
     <ClCompile Include="Application\UI\StatusIcon\StatusIconUI.cpp" />
     <ClCompile Include="Application\Effect\TargetMarker\TargetMarker.cpp" />
+    <ClCompile Include="Application\Effect\ShotCooldown\ShotCooldownDisplay.cpp" />
     <ClCompile Include="Application\RunLogger\RunLogger.cpp" />
     <ClCompile Include="Application\Tuning\TuningParams.cpp" />
     <ClCompile Include="Application\Tuning\CharacterTuning.cpp" />
@@ -746,6 +747,7 @@ if exist "$(WindowsSdkDir)bin\$(WindowsSdkVersion)\x64\dxil.dll" copy "$(Windows
     <ClInclude Include="Application\Objects\Character\Status\BurnStatus.h" />
     <ClInclude Include="Application\UI\StatusIcon\StatusIconUI.h" />
     <ClInclude Include="Application\Effect\TargetMarker\TargetMarker.h" />
+    <ClInclude Include="Application\Effect\ShotCooldown\ShotCooldownDisplay.h" />
     <ClInclude Include="Application\RunRandom\RunRandom.h" />
     <ClInclude Include="Application\RunLogger\RunLogger.h" />
     <ClInclude Include="Application\Tuning\TuningParams.h" />
