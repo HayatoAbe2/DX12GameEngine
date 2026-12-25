@@ -74,9 +74,12 @@ void WeaponSummaryUI::SetContents(const WeaponData& data) {
 	}
 
 	// ---- 状態異常の蓄積(1回当たったときに溜まる量) ----
-	statusText_.clear();
+	statusTexts_.clear();
 	if (const auto& burn = data.bullet.traits.onHitEnemy.burn; burn && burn->buildup > 0.0f) {
-		statusText_ = "炎上 +" + FormatNumber(burn->buildup);
+		statusTexts_.push_back({ "炎上 +" + FormatNumber(burn->buildup), kBurnTextColor });
+	}
+	if (const auto& freeze = data.bullet.traits.onHitEnemy.freeze; freeze && freeze->stack > 0.0f) {
+		statusTexts_.push_back({ "凍結 +" + FormatNumber(freeze->stack), kFreezeTextColor });
 	}
 
 	// ---- 説明 ----
@@ -159,11 +162,13 @@ void WeaponSummaryUI::Draw() {
 	render.DrawString(spreadText_, origin + kSpreadValuePos, spreadStyle);
 
 	// 状態異常の蓄積
-	if (!statusText_.empty()) {
+	Vector2 statusPos = origin + kStatusPos;
+	for (const StatusText& status : statusTexts_) {
 		TextStyle statusStyle;
 		statusStyle.size = kStatusFontSize;
-		statusStyle.color = kBurnTextColor;
-		render.DrawString(statusText_, origin + kStatusPos, statusStyle);
+		statusStyle.color = status.color;
+		render.DrawString(status.text, statusPos, statusStyle);
+		statusPos = statusPos + kStatusSpacing;
 	}
 
 	// 名前

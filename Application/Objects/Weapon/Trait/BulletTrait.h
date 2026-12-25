@@ -90,9 +90,9 @@ struct Burn {
 	float buildup;
 };
 
-// 凍結
+// 凍結(当たるたびに敵のスタックが溜まり、溜まるほど遅くなる。必要な数に届くと凍って動けなくなる)
 struct Freeze {
-	// 与えるスタック数
+	// 1回当たったときに溜まるスタック数(凍るのに必要な数は敵の格で変わる。StatusTuning)
 	float stack;
 };
 

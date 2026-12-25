@@ -108,6 +108,15 @@ struct StatusTuning {
 	float burnDamage = 2.0f;			// 燃えるダメージ(1回)
 	float igniteGemChance = 0.1f;		// 炎の宝石: 当たったときに炎上させる確率(0~1)
 
+	// ---- 凍結 ----
+	float freezeThresholdNormal = 5.0f;	// 凍るのに必要なスタック数(通常の敵)
+	float freezeThresholdElite = 10.0f;	// 凍るのに必要なスタック数(強敵の部屋の敵)
+	float freezeThresholdBoss = 20.0f;	// 凍るのに必要なスタック数(ボスの部屋の敵)
+	float freezeDecayDelay = 2.0f;		// 最後に溜まってから、スタックが減り始めるまでの時間(秒)
+	float freezeDecaySpeed = 1.0f;		// スタックが減る速さ(1秒あたり)
+	float freezeDuration = 2.0f;		// 凍る時間(秒)
+	float freezeMinSpeedRate = 0.4f;	// 凍る直前の移動の速さの倍率(スタックが溜まるほどこの値に近づく)
+
 	static StatusTuning& Get();
 };
 

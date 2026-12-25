@@ -267,6 +267,44 @@ void EffectManager::SpawnExplodeBurst(const Vector3& pos, float radius, float sc
 	bursts_.push_back(std::move(burst));
 }
 
+void EffectManager::SpawnFreezeEffect(const Vector3& pos, float radius) {
+	constexpr Vector4 kIceColor = { 0.35f, 0.75f, 1.0f, 1.0f };
+	constexpr int kShardCount = 20;		// 飛び散る氷の粒の数
+	constexpr int kFlashLifeTime = 10;	// 中心の光の長さ(フレーム)
+	constexpr int kDuration = 40;		// 全体の長さ(フレーム)
+
+	auto& ctx = GameContext::GetInstance();
+	const float pi2 = std::numbers::pi_v<float> * 2.0f;
+	auto burst = std::make_unique<ParticleBurst>(kShardCount + 1, kDuration);
+	const Vector3 center = { pos.x, 0.6f, pos.z };
+
+	// 光
+	{
+		ParticleEmitParam p;
+		const float s = radius * 3.0f;
+		p.transform = { Vector3{ s, s, s }, {}, center };
+		p.color = MixWhite(kIceColor, 0.4f);
+		p.lifeTime = kFlashLifeTime;
+		p.endScale = 1.6f;
+		burst->Emit(p);
+	}
+	// 体のまわりから飛び散る氷の粒
+	for (int i = 0; i < kShardCount; ++i) {
+		const float angle = pi2 * float(i) / float(kShardCount);
+		const float speed = ctx.RandomFloat(2.0f, 4.5f);
+		const float s = ctx.RandomFloat(0.15f, 0.3f);
+		ParticleEmitParam p;
+		p.transform = { Vector3{ s, s, s }, {}, center + Vector3{ std::cos(angle), 0.0f, std::sin(angle) } * radius };
+		p.velocity = Vector3{ std::cos(angle) * speed, ctx.RandomFloat(0.5f, 2.5f), std::sin(angle) * speed } * kFrameTime;
+		p.drag = 0.9f;
+		p.color = MixWhite(kIceColor, ctx.RandomFloat(0.1f, 0.6f));
+		p.lifeTime = ctx.RandomInt(20, kDuration);
+		p.endScale = 0.0f;
+		burst->Emit(p);
+	}
+	bursts_.push_back(std::move(burst));
+}
+
 void EffectManager::SpawnPickupEffect(const Vector3& pos, const Vector4& color) {
 	auto& ctx = GameContext::GetInstance();
 	const float pi2 = std::numbers::pi_v<float> * 2.0f;

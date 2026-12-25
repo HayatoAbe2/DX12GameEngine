@@ -348,8 +348,9 @@ void Weapon::PlaceArea(const Vector3& pos, const Vector2& dir, BulletManager* bu
 		param.lobRadius = data_.bullet.radius;
 	}
 	param.source = data_.bullet.source;
-	// 置いた範囲攻撃にも、弾の設定の炎上の蓄積を乗せる
+	// 置いた範囲攻撃にも、弾の設定の状態異常の蓄積を乗せる
 	if (data_.bullet.traits.onHitEnemy.burn) { param.burnBuildup = data_.bullet.traits.onHitEnemy.burn->buildup; }
+	if (data_.bullet.traits.onHitEnemy.freeze) { param.freezeStack = data_.bullet.traits.onHitEnemy.freeze->stack; }
 	param.owner = from->GetLogName();
 	damageAreaManager->AddArea(param, from->GetTeam());
 }

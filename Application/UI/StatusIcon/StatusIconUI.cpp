@@ -1,25 +1,35 @@
 #include "StatusIconUI.h"
 #include "Objects/Character/Status/BurnStatus.h"
+#include "Objects/Character/Status/FreezeStatus.h"
 #include <algorithm>
 #include <cmath>
 
 StatusIconUI::StatusIconUI() {
 	auto& asset = GameContext::GetInstance().Asset();
-	back_ = asset.LoadSprite(kFireTexture);
-	fill_ = asset.LoadSprite(kFireTexture);
+	for (int i = 0; i < kKindCount; ++i) {
+		icons_[i].back = asset.LoadSprite(kStyles[i].texture);
+		icons_[i].fill = asset.LoadSprite(kStyles[i].texture);
+	}
 }
 
 void StatusIconUI::Preload() {
-	GameContext::GetInstance().Asset().LoadTexture(kFireTexture);
+	for (const Style& style : kStyles) {
+		GameContext::GetInstance().Asset().LoadTexture(style.texture);
+	}
 }
 
-void StatusIconUI::Draw(const Vector3& worldPos, float radius, const BurnStatus& burn) {
-	const bool isBurning = burn.IsBurning();
-	if (!isBurning && !burn.HasBuildup()) { return; }
+void StatusIconUI::Draw(const Vector3& worldPos, float radius, const BurnStatus& burn, const FreezeStatus& freeze) {
+	std::array<View, kKindCount> views;
+	views[kBurn] = { burn.IsBurning() || burn.HasBuildup(), burn.IsBurning(),
+		burn.IsBurning() ? burn.GetRemainRate() : burn.GetBuildupRate(), burn.GetIgnitedTime() };
+	views[kFreeze] = { freeze.IsFrozen() || freeze.HasStack(), freeze.IsFrozen(),
+		freeze.IsFrozen() ? freeze.GetRemainRate() : freeze.GetStackRate(), freeze.GetFrozenTime() };
+
+	const int count = int(std::count_if(views.begin(), views.end(), [](const View& v) { return v.isVisible; }));
+	if (count == 0) { return; }
 
 	auto& ctx = GameContext::GetInstance();
-	auto& render = ctx.Render();
-	auto camera = render.GetCamera();
+	auto camera = ctx.Render().GetCamera();
 	const Matrix4x4 viewProjection = camera->viewMatrix_ * camera->projectionMatrix_;
 
 	// 画面座標(見えないなら出さない)
@@ -32,22 +42,32 @@ void StatusIconUI::Draw(const Vector3& worldPos, float radius, const BurnStatus&
 	Vector2 base;
 	Vector2 edge;
 	if (!toUI(worldPos, base) || !toUI(worldPos + Vector3{ 0.0f, 0.0f, radius }, edge)) { return; }
-	// キャラクターの上端(画面上の半径ぶん上)の、さらに上に出す
+	// キャラクターの上端(画面上の半径ぶん上)の、さらに上に、中央をそろえて並べる
 	const float radiusOnScreen = Length(edge - base);
-	const Vector2 center = { base.x, base.y - radiusOnScreen - kIconGap - kIconSize * 0.5f };
+	Vector2 center = { base.x - kIconSpacing * float(count - 1) * 0.5f, base.y - radiusOnScreen - kIconGap - kIconSize * 0.5f };
 
-	// 大きさ(発動した瞬間は大きく、燃えている間は脈打つ)
+	for (int i = 0; i < kKindCount; ++i) {
+		if (!views[i].isVisible) { continue; }
+		DrawIcon(Kind(i), views[i], center);
+		center.x += kIconSpacing;
+	}
+}
+
+void StatusIconUI::DrawIcon(Kind kind, const View& view, const Vector2& center) {
+	auto& render = GameContext::GetInstance().Render();
+	const Style& style = kStyles[kind];
+	Icon& icon = icons_[kind];
+
+	// 大きさ(発動した瞬間は大きく、発動している間は脈打つ)
 	float scale = 1.0f;
-	float rate = burn.GetBuildupRate();
-	Vector4 fillColor = kBuildupColor;
-	if (isBurning) {
-		const float t = burn.GetIgnitedTime();
-		const float flash = 1.0f - std::clamp(t / kIgniteFlashTime, 0.0f, 1.0f);
-		scale += kIgniteFlashScale * flash * flash;
-		scale += kPulseScale * (0.5f + 0.5f * std::sin(t * kPulseSpeed));
-		rate = burn.GetRemainRate();
-		fillColor = kBurningColor;
+	Vector4 fillColor = style.buildupColor;
+	if (view.isActive) {
+		const float flash = 1.0f - std::clamp(view.activeTime / kFlashTime, 0.0f, 1.0f);
+		scale += kFlashScale * flash * flash;
+		scale += style.pulseScale * (0.5f + 0.5f * std::sin(view.activeTime * kPulseSpeed));
+		fillColor = style.activeColor;
 		// 光った瞬間は白に近づける
+		fillColor.x += (1.0f - fillColor.x) * flash;
 		fillColor.y += (1.0f - fillColor.y) * flash;
 		fillColor.z += (1.0f - fillColor.z) * flash;
 	}
@@ -55,18 +75,18 @@ void StatusIconUI::Draw(const Vector3& worldPos, float radius, const BurnStatus&
 	const Vector2 size = { kIconSize * scale, kIconSize * scale };
 	const Vector2 leftTop = center - size * 0.5f;
 
-	back_->SetPosition(leftTop);
-	back_->SetSize(size);
-	back_->SetColor(kBackColor);
-	render.DrawSprite(back_.get());
+	icon.back->SetPosition(leftTop);
+	icon.back->SetSize(size);
+	icon.back->SetColor(kBackColor);
+	render.DrawSprite(icon.back.get());
 
-	if (rate <= 0.0f) { return; }
+	if (view.rate <= 0.0f) { return; }
 	// 下から上に増やす。表示の高さと、画像の切り取る高さを同じ割合で縮め、下端をそろえる
-	const Vector2 textureSize = fill_->GetTextureSize();
-	const float emptyRate = 1.0f - rate;
-	fill_->SetPosition({ leftTop.x, leftTop.y + size.y * emptyRate });
-	fill_->SetSize({ size.x, size.y * rate });
-	fill_->SetTextureRect(0.0f, textureSize.y * emptyRate, textureSize.x, textureSize.y * rate);
-	fill_->SetColor(fillColor);
-	render.DrawSprite(fill_.get());
+	const Vector2 textureSize = icon.fill->GetTextureSize();
+	const float emptyRate = 1.0f - view.rate;
+	icon.fill->SetPosition({ leftTop.x, leftTop.y + size.y * emptyRate });
+	icon.fill->SetSize({ size.x, size.y * view.rate });
+	icon.fill->SetTextureRect(0.0f, textureSize.y * emptyRate, textureSize.x, textureSize.y * view.rate);
+	icon.fill->SetColor(fillColor);
+	render.DrawSprite(icon.fill.get());
 }

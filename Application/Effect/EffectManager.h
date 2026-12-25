@@ -28,6 +28,8 @@ public:
 	void SpawnAppearEffect(const Vector3& pos, float radius, float duration);
 	// アイテムを拾った(pos: アイテムの位置)
 	void SpawnPickupEffect(const Vector3& pos, const Vector4& color);
+	// 敵が凍った(pos: 足元 radius: 敵の半径)
+	void SpawnFreezeEffect(const Vector3& pos, float radius);
 	// 戦闘バリアの出現・消滅(positions: バリアの各タイルの位置)
 	void SpawnBarrierEffect(const std::vector<Vector3>& positions, bool isAppear);
 	// 漂う光の粒を出す範囲の中心(毎フレーム、プレイヤーの位置を渡す)

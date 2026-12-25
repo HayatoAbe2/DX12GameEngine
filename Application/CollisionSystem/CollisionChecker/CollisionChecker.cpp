@@ -55,6 +55,12 @@ void CollisionChecker::AddBurnBuildup(Enemy* enemy, float buildup, const Player*
 	enemy->AddBurnBuildup(amount, param);
 }
 
+void CollisionChecker::AddFreezeStack(Enemy* enemy, float stack) {
+	if (enemy->AddFreezeStack(stack)) {
+		effectManager_->SpawnFreezeEffect(enemy->GetTransform().translate, enemy->GetRadius());
+	}
+}
+
 void CollisionChecker::CheckPlayer(Player* player, Bullet* bullet) {
 
 	// 敵の弾でなかったらor無敵時間なら判定しない
@@ -150,6 +156,8 @@ void CollisionChecker::CheckEnemy(Enemy* enemy, Bullet* bullet, Player* player) 
 		// 炎上の蓄積(炎上を持たない弾でも、パッシブの確率で燃えることがある)
 		const auto& burn = bullet->GetData().traits.onHitEnemy.burn;
 		AddBurnBuildup(enemy, burn ? burn->buildup : 0.0f, player);
+		// 凍結のスタック
+		if (const auto& freeze = bullet->GetData().traits.onHitEnemy.freeze) { AddFreezeStack(enemy, freeze->stack); }
 
 		bullet->RecordHit(enemy); // 貫通弾は、この敵にはしばらく当たらない(別の敵にはすぐ当たる)
 		bullet->Hit();
@@ -188,6 +196,8 @@ void CollisionChecker::CheckEnemy(Enemy* enemy, DamageArea* area, Player* player
 		LogDealt(enemy, enemyHpBefore, area->GetSource());
 		// 炎上の蓄積
 		AddBurnBuildup(enemy, area->GetBurnBuildup(), player);
+		// 凍結のスタック
+		AddFreezeStack(enemy, area->GetFreezeStack());
 
 		CameraShake::Start(camera_, CameraShake::kEnemyHit);
 
@@ -207,8 +217,8 @@ void CollisionChecker::CheckEnemy(Enemy* enemy, DamageArea* area, Player* player
 
 void CollisionChecker::CheckContactDamage(Player* player, Enemy* enemy) {
 
-	// 判定しない条件(死亡演出中の敵は接触ダメージを与えない)
-	if (player->IsInvincible() || enemy->IsDead()) {
+	// 判定しない条件(死亡演出中・凍っている敵は接触ダメージを与えない)
+	if (player->IsInvincible() || enemy->IsDead() || enemy->IsFrozen()) {
 		return;
 	}
 

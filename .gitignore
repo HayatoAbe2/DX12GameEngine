@@ -367,3 +367,6 @@ FodyWeavers.xsd
 !/Resources/
 !/Resources/Debug/
 !/Resources/Debug/**
+
+# 遊ぶ人ごとの設定(音量など)
+/Resources/Data/Settings/

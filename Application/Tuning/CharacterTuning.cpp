@@ -97,6 +97,14 @@ StatusTuning& StatusTuning::Get() {
 		p.Bind(g, "burnInterval", &t.burnInterval);
 		p.Bind(g, "burnDamage", &t.burnDamage, 0.1f);
 		p.Bind(g, "igniteGemChance", &t.igniteGemChance, 0.01f);
+
+		p.Bind(g, "freezeThresholdNormal", &t.freezeThresholdNormal, 0.1f);
+		p.Bind(g, "freezeThresholdElite", &t.freezeThresholdElite, 0.1f);
+		p.Bind(g, "freezeThresholdBoss", &t.freezeThresholdBoss, 0.1f);
+		p.Bind(g, "freezeDecayDelay", &t.freezeDecayDelay);
+		p.Bind(g, "freezeDecaySpeed", &t.freezeDecaySpeed);
+		p.Bind(g, "freezeDuration", &t.freezeDuration);
+		p.Bind(g, "freezeMinSpeedRate", &t.freezeMinSpeedRate);
 		return true;
 		}();
 	(void)registered;

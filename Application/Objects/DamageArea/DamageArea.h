@@ -36,6 +36,7 @@ struct DamageAreaParam {
 
 	// 状態異常の蓄積(当たったときに敵のゲージに溜まる量。0なら溜めない)
 	float burnBuildup = 0.0f;
+	float freezeStack = 0.0f;
 
 	// ログ用
 	std::string source;	// 何による攻撃か
@@ -60,6 +61,7 @@ public:
 	Circle GetCollider() const { return param_.circle; }
 	float GetDamage() const { return param_.damage; }
 	float GetBurnBuildup() const { return param_.burnBuildup; }
+	float GetFreezeStack() const { return param_.freezeStack; }
 	Team GetTeam() const { return team_; };
 	const std::string& GetSource() const { return param_.source; }
 	const std::string& GetOwner() const { return param_.owner; }

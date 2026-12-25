@@ -733,6 +733,20 @@ void WeaponEditor::DrawEditor(Entry& entry) {
 					(std::max)(int(std::round(tuning.burnDuration / (std::max)(tuning.burnInterval, 0.05f))), 1), tuning.burnInterval);
 			}
 		});
+		Freeze freezeDefault{};
+		freezeDefault.stack = 1.0f;
+		EditorUtil::Section("凍結(freeze)", t.onHitEnemy.freeze, freezeDefault, [](Freeze& f) {
+			EditorUtil::DragFloat("スタック数(1回)", &f.stack, 0.05f, 0.0f, 1000.0f, "%.2f");
+			ImGui::TextDisabled("溜まるほど敵の移動が遅くなり、必要な数に届くと凍ります(爆発・範囲攻撃にも乗ります)");
+			// 何回当てると凍るか(必要な数は Tuning の Status にある)
+			if (f.stack > 0.0f) {
+				const StatusTuning& tuning = StatusTuning::Get();
+				auto hits = [&](float threshold) { return int(std::ceil(threshold / f.stack)); };
+				ImGui::Text("凍るまで: 通常 %d 回 / 強敵 %d 回 / ボス %d 回",
+					hits(tuning.freezeThresholdNormal), hits(tuning.freezeThresholdElite), hits(tuning.freezeThresholdBoss));
+				ImGui::Text("凍る時間: %.1f 秒 / 凍る直前の速さ: %.0f%%", tuning.freezeDuration, tuning.freezeMinSpeedRate * 100.0f);
+			}
+		});
 	}
 
 	// ---- 目安 ----

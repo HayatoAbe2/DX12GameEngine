@@ -294,6 +294,7 @@
     <ClCompile Include="Application\Effect\Appear\AppearEffect.cpp" />
     <ClCompile Include="Application\Effect\ItemBeacon\ItemBeacon.cpp" />
     <ClCompile Include="Application\Objects\Character\Status\BurnStatus.cpp" />
+    <ClCompile Include="Application\Objects\Character\Status\FreezeStatus.cpp" />
     <ClCompile Include="Application\UI\StatusIcon\StatusIconUI.cpp" />
     <ClCompile Include="Application\Effect\TargetMarker\TargetMarker.cpp" />
     <ClCompile Include="Application\Effect\ShotCooldown\ShotCooldownDisplay.cpp" />
@@ -694,6 +695,7 @@
     <ClInclude Include="Application\Effect\Appear\AppearEffect.h" />
     <ClInclude Include="Application\Effect\ItemBeacon\ItemBeacon.h" />
     <ClInclude Include="Application\Objects\Character\Status\BurnStatus.h" />
+    <ClInclude Include="Application\Objects\Character\Status\FreezeStatus.h" />
     <ClInclude Include="Application\UI\StatusIcon\StatusIconUI.h" />
     <ClInclude Include="Application\Effect\TargetMarker\TargetMarker.h" />
     <ClInclude Include="Application\Effect\ShotCooldown\ShotCooldownDisplay.h" />

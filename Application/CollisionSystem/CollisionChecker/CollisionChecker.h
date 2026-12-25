@@ -44,6 +44,8 @@ private:
 	// 炎上を溜める(buildup: 攻撃の蓄積量。炎上を持たない攻撃は0)
 	// プレイヤーのパッシブの補正を掛け、確率で通常の敵の発動に必要な量をまるごと足す
 	void AddBurnBuildup(Enemy* enemy, float buildup, const Player* player);
+	// 凍結のスタックを溜める(凍った瞬間にエフェクトを出す)
+	void AddFreezeStack(Enemy* enemy, float stack);
 
 	EffectManager* effectManager_;
 	DamageAreaManager* damageAreaManager_;

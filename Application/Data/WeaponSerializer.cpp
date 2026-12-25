@@ -432,8 +432,7 @@ std::vector<DataIssue> Validate(const WeaponData& w) {
 		if (a.lob && a.delay <= 0.0f) { warn("判定が出るまでの時間が0のため、弓なりの弾は見えません(飛ぶ時間 = 判定が出るまで)"); }
 		const auto& bt = w.bullet.traits;
 		const bool hasBulletTrait = bt.move.orbit || bt.move.wave || bt.move.accel || bt.move.boomerang || bt.onHitAnything.explode ||
-			bt.onHitWall.ricochet || bt.onHitEnemy.piercing || bt.onHitEnemy.slow ||
-			bt.onHitEnemy.freeze || bt.onHitEnemy.volt;
+			bt.onHitWall.ricochet || bt.onHitEnemy.piercing || bt.onHitEnemy.slow || bt.onHitEnemy.volt;
 		if (hasBulletTrait) { warn("範囲攻撃を置く武器は弾を撃たないため、弾の性質(移動・ヒット時)は効きません"); }
 	}
 
@@ -470,6 +469,7 @@ std::vector<DataIssue> Validate(const WeaponData& w) {
 	if (t.onHitEnemy.piercing && t.onHitEnemy.piercing->count < 0) { error("貫通回数は0以上にしてください"); }
 	if (t.onHitEnemy.piercing && t.onHitEnemy.piercing->hitInterval < 0.0f) { error("貫通弾の同じ敵へのヒット間隔は0以上にしてください"); }
 	if (t.onHitEnemy.burn && t.onHitEnemy.burn->buildup <= 0.0f) { warn("炎上の蓄積量が0以下のため、炎上しません"); }
+	if (t.onHitEnemy.freeze && t.onHitEnemy.freeze->stack <= 0.0f) { warn("凍結のスタック数が0以下のため、凍結しません"); }
 
 	return issues;
 }
