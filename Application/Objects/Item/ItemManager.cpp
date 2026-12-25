@@ -47,6 +47,13 @@ void ItemManager::Update(Player* player, RoomState roomState) {
 		Drop(request.pos, weaponManager_->GetWeaponByName(request.name));
 	}
 	weaponSpawnRequests_.clear();
+	for (const auto& request : passiveSpawnRequests_) {
+		if (auto data = PassiveCatalog::Find(request.key)) {
+			auto passive = std::make_unique<Passive>(std::move(data), PassiveContext{ enemyManager_, bulletManager_ });
+			items_.push_back(std::make_unique<WorldPassive>(std::move(passive), request.pos, Rarity::Rare));
+		}
+	}
+	passiveSpawnRequests_.clear();
 
 	// 削除(拾われたアイテムはきらめかせる)
 	items_.erase(
@@ -207,27 +214,31 @@ void ItemManager::SpawnHeal(Vector3 pos) {
 	items_.push_back(std::make_unique<WorldHeal>(pos));
 }
 
+bool ItemManager::CanSpawnPassive(const PassiveData& data) const {
+	return data.canAppear && !usedPassives_.contains(data.key);
+}
+
 void ItemManager::SpawnPassive(Vector3 pos, bool isForSale) {
-	const int count = static_cast<int>(PassiveCatalog::Count());
+	const auto passives = PassiveCatalog::All();
 
-	// 全て出現済みならスキップ
-	if (static_cast<int>(usedPassiveNumbers_.size()) >= count) return;
+	// 出せるものがなければスキップ
+	if (std::none_of(passives.begin(), passives.end(), [this](const auto& p) { return CanSpawnPassive(*p); })) return;
 
-	// 未使用の番号が出るまで抽選
+	// 出せるものの番号が出るまで抽選
 	int r;
 	do {
-		r = RunRandom::Get().Int(RandomStream::Loot, 0, count - 1);
-	} while (usedPassiveNumbers_.contains(r));
-	// 未使用の番号だけを登録
-	usedPassiveNumbers_.insert(r);
+		r = RunRandom::Get().Int(RandomStream::Loot, 0, static_cast<int>(passives.size()) - 1);
+	} while (!CanSpawnPassive(*passives[r]));
+	// 出したものを登録
+	usedPassives_.insert(passives[r]->key);
 
-	std::unique_ptr<Passive> p = PassiveCatalog::Create(static_cast<size_t>(r), PassiveContext{ enemyManager_, bulletManager_ });
+	auto p = std::make_unique<Passive>(passives[r], PassiveContext{ enemyManager_, bulletManager_ });
 
 	auto newItem = std::make_unique<WorldPassive>(std::move(p), pos, Rarity::Rare, isForSale);
 	items_.push_back(std::move(newItem));
 
 	// 拾った場合に出せなくする
-	pickedPassiveNumbers_ = usedPassiveNumbers_;
+	pickedPassives_ = usedPassives_;
 }
 
 void ItemManager::Drop(Vector3 pos, std::unique_ptr<Weapon> weapon) {
@@ -243,6 +254,16 @@ void ItemManager::SetSpawn(Vector3 pos, const std::string& weaponName) {
 	weaponSpawnRequests_.push_back({ pos, weaponName });
 }
 
+void ItemManager::SetPassiveSpawn(Vector3 pos, const std::string& key) {
+	passiveSpawnRequests_.push_back({ pos, key });
+}
+
+void ItemManager::RefreshPassives() {
+	for (auto& item : items_) {
+		if (auto* passive = dynamic_cast<WorldPassive*>(item.get())) { passive->RefreshData(); }
+	}
+}
+
 void ItemManager::Reset() {
 	items_.clear();
 	weaponSpawned_.clear();
@@ -251,7 +272,7 @@ void ItemManager::Reset() {
 	passiveSaleSpawned_.clear();
 
 	// 出現して取得していないパッシブを再出現可能に
-	usedPassiveNumbers_ = pickedPassiveNumbers_;
+	usedPassives_ = pickedPassives_;
 }
 
 void ItemManager::Load() {

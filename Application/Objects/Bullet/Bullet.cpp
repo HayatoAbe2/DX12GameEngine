@@ -430,8 +430,7 @@ void Bullet::OnHitAnything(EffectManager* effectManager, DamageAreaManager* dama
 		param.circle = { data_.traits.onHitAnything.explode->radius, collider_.center };
 		param.source = data_.source + "(爆発)";
 		// 爆発にも弾の状態異常の蓄積を乗せる
-		if (data_.traits.onHitEnemy.burn) { param.burnBuildup = data_.traits.onHitEnemy.burn->buildup; }
-		if (data_.traits.onHitEnemy.freeze) { param.freezeStack = data_.traits.onHitEnemy.freeze->stack; }
+		param.statusStack = data_.traits.onHitEnemy.GetStatusStack();
 		param.owner = data_.owner;
 		damageAreaManager->AddArea(param, team_);
 	}

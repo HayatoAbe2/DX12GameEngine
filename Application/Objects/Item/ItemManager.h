@@ -12,6 +12,7 @@ class WeaponManager;
 class EnemyManager;
 class BulletManager;
 class EffectManager;
+struct PassiveData;
 class Camera;
 
 /// <summary>
@@ -48,6 +49,10 @@ public:
 
 	// 次フレームに武器を配置(描画段階での生成をしないため)。名前は WeaponManager::GetWeaponNames() のもの
 	void SetSpawn(Vector3 pos, const std::string& weaponName);
+	// 次フレームにパッシブを配置(エディタから試す用。抽選には影響しない)。key は PassiveData::key
+	void SetPassiveSpawn(Vector3 pos, const std::string& key);
+	// 落ちているパッシブを、読み直したデータにする(エディタで保存したとき)
+	void RefreshPassives();
 
 	// シーンを見て配置
 	void Load();
@@ -64,6 +69,8 @@ public:
 private:
 	// 宝箱からの出現
 	void ChestItemDrop(Chest* chest);
+	// 抽選で出せるパッシブか
+	bool CanSpawnPassive(const PassiveData& data) const;
 
 	// 部屋状態
 	RoomState prevRoomState_ = RoomState::Entered;
@@ -100,8 +107,16 @@ private:
 	};
 	std::vector<WeaponSpawnRequest> weaponSpawnRequests_;
 
-	std::unordered_set<int> usedPassiveNumbers_;
-	std::unordered_set<int> pickedPassiveNumbers_;
+	// 次フレームに配置するパッシブの予約
+	struct PassiveSpawnRequest {
+		Vector3 pos;
+		std::string key;
+	};
+	std::vector<PassiveSpawnRequest> passiveSpawnRequests_;
+
+	// 出現したパッシブの識別名(同じものを2回出さない)
+	std::unordered_set<std::string> usedPassives_;
+	std::unordered_set<std::string> pickedPassives_;
 
 	// 報酬
 	RewardPlan reward_;

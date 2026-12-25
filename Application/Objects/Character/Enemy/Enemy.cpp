@@ -5,7 +5,7 @@
 #include "EnemyStatus.h"
 #include "Objects/Character/Player/Player.h"
 #include "UI/DamagePopup/DamagePopupUI.h"
-#include "Tuning/CharacterTuning.h"
+#include "Objects/Character/Enemy/EnemyTuning.h"
 #include "RunLogger/RunLogger.h"
 
 #include "Objects/Character/Enemy/EnemyActionState/EnemyApproach/EnemyApproach.h"
@@ -13,8 +13,6 @@
 #include "Objects/Character/Enemy/EnemyActionState/EnemyIdle/EnemyIdle.h"
 
 #include <algorithm>
-#include <numbers>
-#include <cmath>
 
 namespace {
 	constexpr float kFramesPerSecond = 60.0f;	// スタン時間(フレーム)を秒にする
@@ -108,16 +106,15 @@ void Enemy::Update(MapCheck* mapCheck, Player* player, BulletManager* bulletMana
 			hitColorTimer_.Reset();
 		}
 	}
-	slowTimer_.Update();
 
-	// 炎上(スタン中・攻撃中も燃え続ける)
-	UpdateBurn(player);
-	// 凍結(スタン中も時間が進む)
-	UpdateFreeze();
-	UpdateFreezeTint();
+	// 状態異常(スタン中・攻撃中も時間が進む)
+	target_ = player;
+	UpdateStatusEffects();
+	// 被弾の赤が出ている間は色を変えない(終わると元の色に戻るので、そのあと付け直す)
+	if (hitColorTimer_.GetState() != TimerState::Running) { statusEffects_.ApplyTint(*model_); }
 
 	// アニメーション(攻撃・被弾のあとに通常へ戻す、死亡の完了待ち)。凍っている間は止める
-	if (!freeze_.IsFrozen()) { animator_.Update(); }
+	if (!IsFrozen()) { animator_.Update(); }
 
 	// 死亡演出中は動かない(アニメーションが終わったら IsRemovable になる)
 	if (isDead_) { return; }
@@ -130,7 +127,7 @@ void Enemy::Update(MapCheck* mapCheck, Player* player, BulletManager* bulletMana
 	}
 
 	// 凍っている間は、移動も攻撃もしない(攻撃の待ち時間・バーストの続きも止まる)
-	if (freeze_.IsFrozen()) {
+	if (IsFrozen()) {
 		velocity_ = { 0.0f, 0.0f, 0.0f };
 		return;
 	}
@@ -145,11 +142,8 @@ void Enemy::Update(MapCheck* mapCheck, Player* player, BulletManager* bulletMana
 		nextState_ = nullptr;
 	}
 
-	if (slowTimer_.GetState() == TimerState::Running) {
-		velocity_ *= EnemyTuning::Get().slowSpeedRate;
-	}
-	// 凍結のスタックが溜まるほど遅くなる
-	velocity_ *= freeze_.GetMoveSpeedRate(StatusTuning::Get().freezeMinSpeedRate);
+	// 減速・凍結で遅くなる
+	velocity_ *= statusEffects_.GetMoveSpeedRate();
 
 	// 速度をもとに移動
 	Vector2 pos = { transform_.translate.x, transform_.translate.z };
@@ -167,127 +161,15 @@ void Enemy::Update(MapCheck* mapCheck, Player* player, BulletManager* bulletMana
 	}
 }
 
-void Enemy::Slow() {
-	slowTimer_.Start(EnemyTuning::Get().slowTime);
-}
-
-float Enemy::GetBurnThreshold() const {
-	const StatusTuning& tuning = StatusTuning::Get();
+StatusTarget Enemy::GetStatusTarget() const {
 	switch (rank_) {
-	case EnemyRank::Elite: return tuning.burnThresholdElite;
-	case EnemyRank::Boss:  return tuning.burnThresholdBoss;
-	default:               return tuning.burnThresholdNormal;
+	case EnemyRank::Elite: return StatusTarget::EliteEnemy;
+	case EnemyRank::Boss:  return StatusTarget::BossEnemy;
+	default:               return StatusTarget::NormalEnemy;
 	}
 }
 
-bool Enemy::AddBurnBuildup(float amount, const BurnParam& param) {
-	if (isDead_ || !IsCollidable()) { return false; }
-	if (!burn_.AddBuildup(amount, GetBurnThreshold(), param)) { return false; }
-
-	// 初めて燃えたときに炎の粒を作る
-	if (!burnParticle_) {
-		auto& asset = GameContext::GetInstance().Asset();
-		burnParticle_ = asset.CreateParticleSystem(asset.CreateMaterial(asset.LoadTexture("Resources/Particle/Fire/circle.png")), kBurnParticleNum);
-		burnParticle_->SetColor({ 1.0f, 1.0f, 1.0f, 1.0f });
-	}
-	burnEmitTimer_ = 0.0f;
-	return true;
-}
-
-void Enemy::UpdateBurn(Player* player) {
-	auto& ctx = GameContext::GetInstance();
-	const float dt = ctx.GetDeltatime();
-	if (burnParticle_) { burnParticle_->Update(); }
-
-	// 死亡演出中・落下中は燃やさない
-	if (isDead_ || !IsCollidable()) {
-		burn_.Clear();
-		return;
-	}
-
-	const StatusTuning& tuning = StatusTuning::Get();
-	const float damage = burn_.Update(dt, tuning.burnDecayDelay, tuning.burnDecaySpeed);
-	if (damage > 0.0f) {
-		StatusDamage(damage, player, "炎上");
-	}
-
-	// 燃えている間は体から炎の粒が昇る
-	if (burn_.IsBurning() && burnParticle_) {
-		burnEmitTimer_ -= dt;
-		while (burnEmitTimer_ <= 0.0f) {
-			burnEmitTimer_ += kBurnEmitInterval;
-			const float angle = ctx.RandomFloat(0.0f, std::numbers::pi_v<float> * 2.0f);
-			const float r = ctx.RandomFloat(0.0f, radius_);
-			const float s = ctx.RandomFloat(kBurnParticleSizeMin, kBurnParticleSizeMax);
-			ParticleEmitParam p;
-			p.transform = { Vector3{ s, s, s }, {}, transform_.translate + Vector3{ std::cos(angle) * r, kBurnParticleHeight, std::sin(angle) * r } };
-			p.velocity = Vector3{ 0.0f, ctx.RandomFloat(kBurnParticleRiseMin, kBurnParticleRiseMax), 0.0f } * (1.0f / kFramesPerSecond);
-			p.drag = 1.0f;
-			p.color = kBurnParticleColor;
-			p.lifeTime = ctx.RandomInt(kBurnParticleLifeMin, kBurnParticleLifeMax);
-			p.endScale = 0.0f;
-			burnParticle_->Emit(p);
-		}
-	}
-}
-
-float Enemy::GetFreezeThreshold() const {
-	const StatusTuning& tuning = StatusTuning::Get();
-	switch (rank_) {
-	case EnemyRank::Elite: return tuning.freezeThresholdElite;
-	case EnemyRank::Boss:  return tuning.freezeThresholdBoss;
-	default:               return tuning.freezeThresholdNormal;
-	}
-}
-
-bool Enemy::AddFreezeStack(float amount) {
-	if (isDead_ || !IsCollidable()) { return false; }
-	return freeze_.AddStack(amount, GetFreezeThreshold(), StatusTuning::Get().freezeDuration);
-}
-
-void Enemy::UpdateFreeze() {
-	// 死亡演出中・落下中は凍らせない(死亡アニメーション・落下が止まらないように)
-	if (isDead_ || !IsCollidable()) {
-		freeze_.Clear();
-		return;
-	}
-	const StatusTuning& tuning = StatusTuning::Get();
-	freeze_.Update(GameContext::GetInstance().GetDeltatime(), tuning.freezeDecayDelay, tuning.freezeDecaySpeed);
-}
-
-void Enemy::UpdateFreezeTint() {
-	// 被弾の赤が出ている間は変えない(終わると元の色に戻るので、そのあと付け直す)
-	if (hitColorTimer_.GetState() == TimerState::Running) { return; }
-
-	const bool isFrozen = freeze_.IsFrozen();
-	const float strength = isFrozen ? 1.0f : freeze_.GetStackRate();
-	if (strength <= 0.0f && !isFreezeTinted_) { return; }
-	isFreezeTinted_ = strength > 0.0f;
-
-	// 溜まっている間は、元の色に強さに応じて青を掛ける(強さ0なら元の色に戻る)
-	// 凍っている間は、テクスチャを外して氷の色で塗る(青を掛けるだけだと、赤やオレンジの敵が黒っぽくなる)
-	auto mat = model_->GetMaterials();
-	auto& defaultMat = model_->GetData()->defaultMaterials_;
-	for (int i = 0; i < int(mat.size()) && i < int(defaultMat.size()); ++i) {
-		const Vector4 base = defaultMat[i]->GetData().color;
-		MaterialData data = mat[i]->GetData();
-		if (isFrozen) {
-			data.useTexture = 0;
-			data.color = { kFrozenColor.x, kFrozenColor.y, kFrozenColor.z, base.w };
-		} else {
-			data.useTexture = defaultMat[i]->GetData().useTexture;
-			data.color = {
-				base.x * Lerp(1.0f, kFreezeBuildupColor.x, strength),
-				base.y * Lerp(1.0f, kFreezeBuildupColor.y, strength),
-				base.z * Lerp(1.0f, kFreezeBuildupColor.z, strength),
-				base.w
-			};
-		}
-		mat[i]->SetData(data);
-	}
-}
-
-void Enemy::StatusDamage(float damage, Player* player, const std::string& source) {
+void Enemy::TakeStatusDamage(float damage, const std::string& source) {
 	if (isDead_) { return; }
 
 	DamagePopupUI::Spawn(transform_.translate, damage, DamagePopupUI::Kind::Burn);
@@ -299,7 +181,7 @@ void Enemy::StatusDamage(float damage, Player* player, const std::string& source
 		isDead_ = true;
 		StartDeath();
 		// 状態異常で倒しても撃破時の効果を出す
-		if (player) { player->OnEliminate(ToXZ(transform_.translate)); }
+		if (target_) { target_->OnEliminate(ToXZ(transform_.translate), false); }
 		return;
 	}
 
@@ -310,8 +192,8 @@ void Enemy::StatusDamage(float damage, Player* player, const std::string& source
 }
 
 void Enemy::DrawStatusUI() {
-	if (isDead_ || appierTimer_.GetState() == TimerState::Running) { return; }
-	statusIcon_.Draw(transform_.translate, radius_, burn_, freeze_);
+	if (appierTimer_.GetState() == TimerState::Running) { return; }
+	Character::DrawStatusUI();
 }
 
 int Enemy::RollAttackCount() const {
@@ -387,7 +269,7 @@ void Enemy::Draw() {
 
 	model_->SetTransform(transform_);
 	// 凍っている間は、その姿勢のまま止める(倒したときは死亡アニメーションを動かす)
-	if (!freeze_.IsFrozen() || isDead_) {
+	if (!IsFrozen() || isDead_) {
 		model_->Update();
 		shadowModel_->Update(); // 影も同じアニメーションで動かす
 	}
@@ -411,15 +293,13 @@ void Enemy::Draw() {
 
 void Enemy::DrawTransparent() {
 	// 当たり判定表示(体当たりしてくる敵だけ。凍っている間は当たっても痛くないので出さない)
-	if (status_.traits.contactDamage && !freeze_.IsFrozen() && appierTimer_.GetState() != TimerState::Running && UISettings::ShowMarkers()) {
+	if (status_.traits.contactDamage && !IsFrozen() && appierTimer_.GetState() != TimerState::Running && UISettings::ShowMarkers()) {
 		hitboxDisplay_->Update(radius_, ToXZ(transform_.translate));
 		hitboxDisplay_->Draw();
 	}
 
-	// 燃えている間の炎の粒
-	if (burnParticle_) {
-		GameContext::GetInstance().Render().DrawParticle(burnParticle_.get(), BlendMode::Add);
-	}
+	// 状態異常(燃えている間の炎の粒)
+	statusEffects_.DrawParticle();
 }
 
 void Enemy::StartDeath() {
@@ -462,7 +342,7 @@ void Enemy::Hit(float damage, const Vector2& from, const float knockback) {
 		}
 
 		// 被弾アニメーション(凍っている間は姿勢を変えない)
-		if (!freeze_.IsFrozen()) { animator_.Play(EnemyAnimations::Hit); }
+		if (!IsFrozen()) { animator_.Play(EnemyAnimations::Hit); }
 	}
 
 	// ダメージを受けたら赤くする(マテリアルごとに色だけ変える)

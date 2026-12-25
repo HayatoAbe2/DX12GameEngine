@@ -2,17 +2,17 @@
 #include <algorithm>
 #include <cmath>
 
-bool BurnStatus::AddBuildup(float amount, float threshold, const BurnParam& param) {
+bool BurnStatus::AddStack(float amount, float threshold, const BurnParam& param) {
 	// 燃えている間は溜まらない
 	if (IsBurning() || amount <= 0.0f || threshold <= 0.0f) { return false; }
 
 	threshold_ = threshold;
-	buildup_ += amount;
+	stack_ += amount;
 	idleTime_ = 0.0f;
-	if (buildup_ < threshold_) { return false; }
+	if (stack_ < threshold_) { return false; }
 
 	// 発動: ゲージを0に戻して燃え始める
-	buildup_ = 0.0f;
+	stack_ = 0.0f;
 	param_ = param;
 	param_.interval = (std::max)(param_.interval, kMinInterval);
 	ticksLeft_ = (std::max)(int(std::round(param_.duration / param_.interval)), 1);
@@ -28,10 +28,10 @@ float BurnStatus::Update(float dt, float decayDelay, float decaySpeed) {
 
 	if (!IsBurning()) {
 		// しばらく溜まらないと減っていく
-		if (buildup_ > 0.0f) {
+		if (stack_ > 0.0f) {
 			idleTime_ += dt;
 			if (idleTime_ >= decayDelay) {
-				buildup_ = (std::max)(buildup_ - decaySpeed * dt, 0.0f);
+				stack_ = (std::max)(stack_ - decaySpeed * dt, 0.0f);
 			}
 		}
 		return 0.0f;
@@ -49,15 +49,15 @@ float BurnStatus::Update(float dt, float decayDelay, float decaySpeed) {
 }
 
 void BurnStatus::Clear() {
-	buildup_ = 0.0f;
+	stack_ = 0.0f;
 	idleTime_ = 0.0f;
 	ticksLeft_ = 0;
 	tickTimer_ = 0.0f;
 	remainTime_ = 0.0f;
 }
 
-float BurnStatus::GetBuildupRate() const {
-	return std::clamp(buildup_ / threshold_, 0.0f, 1.0f);
+float BurnStatus::GetStackRate() const {
+	return std::clamp(stack_ / threshold_, 0.0f, 1.0f);
 }
 
 float BurnStatus::GetRemainRate() const {

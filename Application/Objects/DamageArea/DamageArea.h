@@ -1,5 +1,6 @@
 #pragma once
 #include "GameCommon.h"
+#include "Objects/Character/Status/StatusStack.h"
 #include "Objects/Weapon/ShooterInfo/ShooterInfo.h"
 #include "Timer/Timer.h"
 
@@ -34,9 +35,8 @@ struct DamageAreaParam {
 	float lobHeight = 0.0f;	// 放物線のいちばん高いところ
 	float lobRadius = 0.3f;	// 弾の大きさ(半径)
 
-	// 状態異常の蓄積(当たったときに敵のゲージに溜まる量。0なら溜めない)
-	float burnBuildup = 0.0f;
-	float freezeStack = 0.0f;
+	// 当たったときに溜める状態異常
+	StatusStack statusStack;
 
 	// ログ用
 	std::string source;	// 何による攻撃か
@@ -60,8 +60,7 @@ public:
 	bool IsExplodeOnActive() const { return param_.explodeOnActive; }
 	Circle GetCollider() const { return param_.circle; }
 	float GetDamage() const { return param_.damage; }
-	float GetBurnBuildup() const { return param_.burnBuildup; }
-	float GetFreezeStack() const { return param_.freezeStack; }
+	const StatusStack& GetStatusStack() const { return param_.statusStack; }
 	Team GetTeam() const { return team_; };
 	const std::string& GetSource() const { return param_.source; }
 	const std::string& GetOwner() const { return param_.owner; }

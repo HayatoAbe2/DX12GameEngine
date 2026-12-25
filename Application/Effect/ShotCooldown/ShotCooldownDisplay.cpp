@@ -1,5 +1,5 @@
 #include "ShotCooldownDisplay.h"
-#include "Tuning/CharacterTuning.h"
+#include "ShotCooldownTuning.h"
 #include "Sound/SePlayer.h"
 #include "UI/UISettings.h"
 #include <algorithm>

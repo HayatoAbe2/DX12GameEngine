@@ -1,6 +1,6 @@
 #pragma once
 #include "Objects/Character/Reaction/CharacterReaction.h"
-#include "Tuning/CharacterTuning.h"
+#include "Objects/Character/CharacterTuning.h"
 
 /// <summary>
 /// 落下中

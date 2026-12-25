@@ -24,6 +24,33 @@ void Character::Fall() {
 	SePlayer::Play(L"Resources/Sounds/SE/fall.mp3");
 }
 
+bool Character::AddStatusStack(const StatusStack& stack, const BurnModifier& modifier) {
+	// 倒れた・落ちているキャラクターには溜まらない
+	if (isDead_ || !IsCollidable()) { return false; }
+	return statusEffects_.Add(stack, modifier, GetStatusTarget());
+}
+
+void Character::UpdateStatusEffects() {
+	statusEffects_.UpdateParticle();
+
+	// 倒れている間・落下中は効かない(凍ったままだと、死亡アニメーションや落下が止まる)
+	if (isDead_ || !IsCollidable()) {
+		statusEffects_.Clear();
+		return;
+	}
+
+	const float damage = statusEffects_.Update(transform_.translate, radius_);
+	if (damage > 0.0f) {
+		TakeStatusDamage(damage, "炎上");
+		if (isDead_) { statusEffects_.Clear(); }
+	}
+}
+
+void Character::DrawStatusUI() {
+	if (isDead_) { return; }
+	statusEffects_.DrawIcon(transform_.translate, radius_);
+}
+
 void Character::MovePos(const Vector2& velocity) {
 	// 速度をもとに移動
 	Vector2 pos = ToXZ(transform_.translate);

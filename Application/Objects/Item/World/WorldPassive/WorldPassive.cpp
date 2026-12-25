@@ -1,5 +1,6 @@
 #include "WorldPassive.h"
 #include "RunRandom/RunRandom.h"
+#include "Objects/Item/Passive/PassiveCatalog.h"
 
 WorldPassive::WorldPassive(std::unique_ptr<Passive> passive, Vector3 pos, Rarity rarity, bool isForSale) :
 	WorldItem(pos, rarity, isForSale),
@@ -12,6 +13,11 @@ WorldPassive::WorldPassive(std::unique_ptr<Passive> passive, Vector3 pos, Rarity
 
 std::unique_ptr<Passive> WorldPassive::GetPassiveItem() {
 	return std::move(passive_);
+}
+
+void WorldPassive::RefreshData() {
+	if (!passive_) { return; }
+	if (auto data = PassiveCatalog::Find(passive_->GetData().key)) { passive_->SetData(std::move(data)); }
 }
 
 void WorldPassive::Update() {

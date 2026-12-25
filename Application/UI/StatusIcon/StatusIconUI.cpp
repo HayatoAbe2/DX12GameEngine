@@ -1,6 +1,6 @@
 #include "StatusIconUI.h"
-#include "Objects/Character/Status/BurnStatus.h"
-#include "Objects/Character/Status/FreezeStatus.h"
+#include "Objects/Character/Status/Burn/BurnStatus.h"
+#include "Objects/Character/Status/Freeze/FreezeStatus.h"
 #include <algorithm>
 #include <cmath>
 
@@ -20,8 +20,8 @@ void StatusIconUI::Preload() {
 
 void StatusIconUI::Draw(const Vector3& worldPos, float radius, const BurnStatus& burn, const FreezeStatus& freeze) {
 	std::array<View, kKindCount> views;
-	views[kBurn] = { burn.IsBurning() || burn.HasBuildup(), burn.IsBurning(),
-		burn.IsBurning() ? burn.GetRemainRate() : burn.GetBuildupRate(), burn.GetIgnitedTime() };
+	views[kBurn] = { burn.IsBurning() || burn.HasStack(), burn.IsBurning(),
+		burn.IsBurning() ? burn.GetRemainRate() : burn.GetStackRate(), burn.GetIgnitedTime() };
 	views[kFreeze] = { freeze.IsFrozen() || freeze.HasStack(), freeze.IsFrozen(),
 		freeze.IsFrozen() ? freeze.GetRemainRate() : freeze.GetStackRate(), freeze.GetFrozenTime() };
 
@@ -60,7 +60,7 @@ void StatusIconUI::DrawIcon(Kind kind, const View& view, const Vector2& center) 
 
 	// 大きさ(発動した瞬間は大きく、発動している間は脈打つ)
 	float scale = 1.0f;
-	Vector4 fillColor = style.buildupColor;
+	Vector4 fillColor = style.stackColor;
 	if (view.isActive) {
 		const float flash = 1.0f - std::clamp(view.activeTime / kFlashTime, 0.0f, 1.0f);
 		scale += kFlashScale * flash * flash;

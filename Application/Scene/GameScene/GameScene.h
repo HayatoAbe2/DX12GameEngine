@@ -24,6 +24,7 @@
 #include <Editor/EnemyEditor/EnemyEditor.h>
 #include <Editor/WeaponEditor/WeaponEditor.h>
 #include "Editor/FloorEditor/FloorEditor.h"
+#include "Editor/PassiveEditor/PassiveEditor.h"
 
 // ゲームシーン
 class GameScene final : public BaseScene {
@@ -161,6 +162,10 @@ private:
 	std::unique_ptr<EnemyEditor> enemyEditor_ = nullptr;
 	std::unique_ptr<WeaponEditor> weaponEditor_ = nullptr;
 	std::unique_ptr<FloorEditor> floorEditor_ = nullptr;
+	std::unique_ptr<PassiveEditor> passiveEditor_ = nullptr;
+
+	// パッシブエディタからの読み直し要求(描画の途中で画像を読み込まないよう、次の更新で行う)
+	bool reloadPassivesRequested_ = false;
 
 	// フロアエディタからの作り直し要求(描画の途中で生成しないよう、次の更新で行う)
 	bool regenerateFloorRequested_ = false;

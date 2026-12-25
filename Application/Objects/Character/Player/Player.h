@@ -37,8 +37,9 @@ public:
 	void Hit(float damage, const Vector2& from);
 
 	// 各パッシブアイテム発動条件のイベント
-	void OnDealDamage(const Vector2& pos);
-	void OnEliminate(const Vector2& enemyPos);
+	// パッシブの条件が起きたことを知らせる(fromPassive: パッシブが出した弾で起きたか)
+	void OnDealDamage(const Vector2& pos, bool fromPassive);
+	void OnEliminate(const Vector2& enemyPos, bool fromPassive);
 	void OnHit(const Vector2& from);
 	void OnDodge();
 	// 炎上の補正(持っているパッシブの分をまとめたもの)
@@ -80,6 +81,8 @@ public:
 	// 持っている武器を両方なくす(チュートリアルは武器なしで始める)
 	void ClearWeapons();
 	void AddPassive(std::unique_ptr<Passive> passive);
+	// 持っているパッシブを、読み直したデータにする(エディタで保存したとき)
+	void RefreshPassives();
 
 	// 穴に落ちたときにダメージを受けるか(チュートリアル中は受けない)
 	void SetFallDamageEnabled(bool enabled) { isFallDamageEnabled_ = enabled; }
@@ -104,8 +107,14 @@ private:
 
 	// 武器トランスフォーム
 	Transform weaponTransform_;
+	// 武器をプレイヤーの前方に持つ位置へ合わせる
+	void UpdateWeaponTransform();
 
-	// ※ 移動の速さ・回避・被弾・落下・自動ターゲットなどの調整値は PlayerTuning(Tuning/CharacterTuning.h)
+	// 状態異常
+	StatusTarget GetStatusTarget() const override { return StatusTarget::Player; }
+	void TakeStatusDamage(float damage, const std::string& source) override;
+
+	// ※ 移動の速さ・回避・被弾・落下・自動ターゲットなどの調整値は PlayerTuning(PlayerTuning.h)
 
 	// 移動の速さ(武器の重さで減らした後)
 	float moveSpeed_ = 0.0f;

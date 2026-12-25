@@ -1,7 +1,7 @@
 #include "PlayerDodge.h"
 #include "Objects/Character/Player/Player.h"
 #include "Map/MapCheck.h"
-#include "Tuning/CharacterTuning.h"
+#include "Objects/Character/Player/PlayerTuning.h"
 #include <algorithm>
 #include <cmath>
 #include <numbers>

@@ -1,4 +1,5 @@
 #include "Player.h"
+#include "Objects/Item/Passive/PassiveCatalog.h"
 #include "RunLogger/RunLogger.h"
 #include "UI/UISettings.h"
 #include <limits>
@@ -12,12 +13,10 @@
 
 #include "Objects/Character/Enemy/EnemyManager/EnemyManager.h"
 #include <algorithm>
-#include "Objects/Item/Passive/Counter/Counter.h"
-#include "Objects/Item/Passive/Reload/ReloadBoost.h"
-#include "Objects/Item/Passive/Lightning/Lightning.h"
 #include "UI/Money/MoneyUI.h"
 #include "Controller.h"
-#include "Tuning/CharacterTuning.h"
+#include "Objects/Character/Player/PlayerTuning.h"
+#include "Effect/ShotCooldown/ShotCooldownTuning.h"
 
 namespace {
 	// ---- ライト ----
@@ -199,28 +198,29 @@ void Player::Update(Camera* camera, BulletManager* bulletManager, EnemyManager* 
 	weight_ = tuning.weight;
 
 	prePos_ = transform_.translate;
-	model_->Update();
+
+	// 状態異常(スタン中・回避中も時間が進む)
+	UpdateStatusEffects();
+
+	// 凍っている間は、その姿勢のまま止める
+	if (!IsFrozen()) { model_->Update(); }
 	Vector2 d = attackDirection_ * kLightForward;
 	light.GetPointLight(lightNumber_).position = prePos_ + Vector3{ d.x, kLightHeight, d.y };
 
 	invincibleTimer_.Update();
 	dodgeCooldownTimer_.Update();
+	Vector4 bodyColor = { 1.0f, 1.0f, 1.0f, 1.0f };
 	if (invincibleTimer_.IsActive() && GetCurrentState() != PlayerState::Dodge) {
 		// 無敵表示
 		float t = invincibleTimer_.GetRemaining() * kInvincibleBlinkSpeed;
 		float strength = (std::sin(t) + 1.0f) * 0.5f; // 0~1
 		float c = Lerp(1.0f, kInvincibleBrightnessMax, strength);
-		for (auto& mat : model_->GetMaterials()) {
-			MaterialData matD = mat->GetData();
-			matD.color = Vector4{ c,c,c,kInvincibleAlphaBase - c };
-			mat->SetData(matD);
-		}
-	} else {
-		for (auto& mat : model_->GetMaterials()) {
-			MaterialData matD = mat->GetData();
-			matD.color = Vector4{ 1,1,1,1 };
-			mat->SetData(matD);
-		}
+		bodyColor = { c, c, c, kInvincibleAlphaBase - c };
+	}
+	for (auto& mat : model_->GetMaterials()) {
+		MaterialData matD = mat->GetData();
+		matD.color = bodyColor;
+		mat->SetData(matD);
 	}
 
 	if (hitColorTimer_.IsActive()) {
@@ -235,6 +235,9 @@ void Player::Update(Camera* camera, BulletManager* bulletManager, EnemyManager* 
 		}
 	}
 
+	// 凍結の色(無敵の点滅の色に重ねる)
+	statusEffects_.ApplyTint(*model_, &bodyColor);
+
 	// ターゲットの印(前のフレームに狙った敵)
 	targetMarker_->Update(hasTarget_, targetPos_, targetRadius_, targetChanged_);
 	targetChanged_ = false;
@@ -246,6 +249,12 @@ void Player::Update(Camera* camera, BulletManager* bulletManager, EnemyManager* 
 		// 現在の反応状態の処理(終わったら解除)
 		auto* activeReaction = reaction_.get();
 		if (activeReaction->Update(this) && reaction_.get() == activeReaction) reaction_.reset();
+	} else if (IsFrozen()) {
+		// 凍っている間は、移動も回避も攻撃もできない(武器の時間も止まる)
+		hasTarget_ = false;
+		targetId_ = nullptr;
+		velocity_ = { 0.0f, 0.0f, 0.0f };
+		UpdateWeaponTransform();	// ノックバックで動いた分、武器の位置を合わせる
 	} else {
 		if (actionState_) {
 			// 現在の行動の処理(終わったら解除)
@@ -263,7 +272,7 @@ void Player::Update(Camera* camera, BulletManager* bulletManager, EnemyManager* 
 
 		// パッシブアイテムの更新
 		for (auto& p : passives_) {
-			p->OnUpdate(weapon_.get(), subWeapon_.get());
+			p->Update(weapon_.get(), subWeapon_.get());
 		}
 
 		// アイテム取得
@@ -307,14 +316,12 @@ void Player::Update(Camera* camera, BulletManager* bulletManager, EnemyManager* 
 		} else {
 			moveSpeed_ = tuning.moveSpeed;
 		}
+		// 減速・凍結で遅くなる
+		moveSpeed_ *= statusEffects_.GetMoveSpeedRate();
 
 		if (weapon_) {
 			// 武器のトランスフォームと銃口(弾・溜めエフェクトの位置)。武器の更新より先に決める
-			weaponTransform_ = transform_;
-			weaponTransform_.translate += {
-				std::sin(transform_.rotate.y) * tuning.weaponHoldDistance,
-				tuning.weaponHoldHeight,
-				std::cos(transform_.rotate.y) * tuning.weaponHoldDistance }; // 前方に配置
+			UpdateWeaponTransform();
 			UpdateMuzzle(weapon_.get());
 			if (subWeapon_) { UpdateMuzzle(subWeapon_.get()); }
 			// 範囲攻撃を置く位置(自動ターゲットの敵。いなければ武器ごとの前方)
@@ -445,11 +452,31 @@ void Player::Update(Camera* camera, BulletManager* bulletManager, EnemyManager* 
 
 	if (hp_ <= 0.0f) {
 		isDead_ = true;
+		// 倒れたあとは更新されないので、凍結の色が残らないようここで戻す
+		statusEffects_.Clear();
+		statusEffects_.ApplyTint(*model_, &bodyColor);
 	}
 
 	// アニメーション
 	UpdateAnimation();
-	shadowModel_->Update();
+	if (!IsFrozen()) { shadowModel_->Update(); }
+}
+
+void Player::UpdateWeaponTransform() {
+	const PlayerTuning& tuning = PlayerTuning::Get();
+	weaponTransform_ = transform_;
+	weaponTransform_.translate += {
+		std::sin(transform_.rotate.y) * tuning.weaponHoldDistance,
+		tuning.weaponHoldHeight,
+		std::cos(transform_.rotate.y) * tuning.weaponHoldDistance }; // 前方に配置
+}
+
+void Player::TakeStatusDamage(float damage, const std::string& source) {
+	// 無敵時間に関係なく受け、無敵時間も始めない(HPが0になったときの処理は Update の最後)
+	DamagePopupUI::Spawn(transform_.translate, damage, DamagePopupUI::Kind::Taken);
+	const float hpBefore = hp_;
+	hp_ -= damage;
+	RunLogger::Get().TakeDamage(source, "", hpBefore - (std::max)(hp_, 0.0f), hp_, maxHp_);
 }
 
 Transform Player::ModelTransform(const Transform& transform) const {
@@ -479,6 +506,8 @@ void Player::UpdateAnimation() {
 		PlayAnimation(Anim::Death);
 		return;
 	}
+	// 凍っている間は姿勢を変えない
+	if (IsFrozen()) { return; }
 	if (GetCurrentState() == PlayerState::Dodge) {
 		// 回避を始めたときは最初から転がる(長さは調整値に合わせる)
 		if (currentAnim_ != Anim::Roll) {
@@ -567,6 +596,7 @@ void Player::DrawTransparent() {
 	// パーティクル
 	render.DrawParticle(moveParticle_.get(), BlendMode::Add);
 	render.DrawParticle(dodgeParticle_.get(), BlendMode::Add);
+	statusEffects_.DrawParticle();
 
 	// 当たり判定表示(敵の弾が近いときだけ濃く)
 	hitboxDisplay_->SetAlpha(hitboxAlpha_);
@@ -614,24 +644,24 @@ void Player::Hit(float damage, const Vector2& from) {
 	}
 }
 
-void Player::OnDealDamage(const Vector2& pos) {
+void Player::OnDealDamage(const Vector2& pos, bool fromPassive) {
 	for (auto& p : passives_) {
-		p->OnDealDamage(pos);
+		p->OnTrigger(PassiveTrigger::DealDamage, pos, this, fromPassive);
 	}
 }
-void Player::OnEliminate(const Vector2& enemyPos) {
+void Player::OnEliminate(const Vector2& enemyPos, bool fromPassive) {
 	for (auto& p : passives_) {
-		p->OnEliminate(enemyPos, this);
+		p->OnTrigger(PassiveTrigger::Eliminate, enemyPos, this, fromPassive);
 	}
 }
 void Player::OnHit(const Vector2& from) {
 	for (auto& p : passives_) {
-		p->OnHit(from, this);
+		p->OnTrigger(PassiveTrigger::Hit, from, this, false);
 	}
 }
 void Player::OnDodge() {
 	for (auto& p : passives_) {
-		p->OnDodge(this);
+		p->OnTrigger(PassiveTrigger::Dodge, ToXZ(transform_.translate), this, false);
 	}
 }
 BurnModifier Player::GetBurnModifier() const {
@@ -885,6 +915,13 @@ void Player::AddPassive(std::unique_ptr<Passive> passive) {
 	sprite->SetPosition({ kPassiveIconStartX + kPassiveIconSpacing * index, sprite->GetSize().y / 2.0f }); // 画面上位置の押し出し
 
 	passives_.push_back(std::move(passive));
+}
+
+void Player::RefreshPassives() {
+	for (auto& p : passives_) {
+		// 削除・名前変更されたものは、持っている間は今のデータのまま
+		if (auto data = PassiveCatalog::Find(p->GetData().key)) { p->SetData(std::move(data)); }
+	}
 }
 
 PlayerState Player::GetCurrentState() const {

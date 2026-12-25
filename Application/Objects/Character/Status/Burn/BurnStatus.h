@@ -9,7 +9,7 @@ struct BurnParam {
 
 // 撃った側(プレイヤー)の炎上の補正。パッシブが ModifyBurn で書き足す
 struct BurnModifier {
-	float buildupRate = 1.0f;	// 溜まる量の倍率
+	float stackRate = 1.0f;		// 溜まる量の倍率
 	float damageRate = 1.0f;	// 燃えるダメージの倍率
 	float intervalRate = 1.0f;	// 燃える間隔の倍率(小さいほど速く燃える)
 	float durationRate = 1.0f;	// 燃える時間の倍率
@@ -27,7 +27,7 @@ struct BurnModifier {
 class BurnStatus {
 public:
 	// 溜める(threshold: 発動に必要な量、param: 発動したときの値)。このとき燃え始めたら true
-	bool AddBuildup(float amount, float threshold, const BurnParam& param);
+	bool AddStack(float amount, float threshold, const BurnParam& param);
 	// 時間を進める(decayDelay: 減り始めるまでの時間、decaySpeed: 減る速さ)
 	// 燃えるダメージを与えるタイミングなら、そのダメージを返す(なければ0)
 	float Update(float dt, float decayDelay, float decaySpeed);
@@ -35,16 +35,16 @@ public:
 	void Clear();
 
 	bool IsBurning() const { return ticksLeft_ > 0; }
-	bool HasBuildup() const { return buildup_ > 0.0f; }
+	bool HasStack() const { return stack_ > 0.0f; }
 	// ゲージの溜まり具合(0~1)
-	float GetBuildupRate() const;
+	float GetStackRate() const;
 	// 燃えている残り時間の割合(0~1)
 	float GetRemainRate() const;
 	// 燃え始めてからの時間(秒。演出用)
 	float GetIgnitedTime() const { return ignitedTime_; }
 
 private:
-	float buildup_ = 0.0f;		// 溜まった量
+	float stack_ = 0.0f;		// 溜まった量
 	float threshold_ = 1.0f;	// 発動に必要な量(最後に溜めたときの値)
 	float idleTime_ = 0.0f;		// 最後に溜まってからの時間(秒)
 

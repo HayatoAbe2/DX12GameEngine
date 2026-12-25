@@ -8,7 +8,9 @@
 #include "UI/Icons/MenuInput.h"
 #include "Map/FloorSetting.h"
 #include "Data/RoomPlanSerializer.h"
-#include "Tuning/CharacterTuning.h"
+#include "Objects/Item/Passive/PassiveCatalog.h"
+#include "CameraTuning.h"
+#include "Tuning/TuningRegistry.h"
 #include "Tuning/TuningParams.h"
 #include "Sound/BgmPlayer.h"
 #include "Sound/SoundSettings.h"
@@ -65,8 +67,8 @@ void GameScene::Initialize() {
 	isPause_ = false;
 	pendingScene_.clear();
 
-	// プレイヤー・キャラクターの調整値(JSON から読み込み、ImGui の Tuning ウィンドウに出す)
-	RegisterCharacterTuning();
+	// すべての調整値(JSON から読み込み、ImGui の Tuning ウィンドウに出す)
+	RegisterAllTuning();
 
 	DirectionalLight directionalLight;
 	directionalLight.direction = { 0,-1,0 };
@@ -176,6 +178,7 @@ void GameScene::Initialize() {
 	enemyEditor_ = std::make_unique<EnemyEditor>();
 	weaponEditor_ = std::make_unique<WeaponEditor>();
 	floorEditor_ = std::make_unique<FloorEditor>();
+	passiveEditor_ = std::make_unique<PassiveEditor>();
 
 	Update();
 
@@ -183,10 +186,14 @@ void GameScene::Initialize() {
 	enemyEditor_->SetOnApplied([this] { enemyManager_->ReloadEnemyData(); });
 	floorEditor_->SetOnApplied([this] { floorManager_->ReloadConfig(); });
 	floorEditor_->SetOnRegenerate([this] { regenerateFloorRequested_ = true; });
+	passiveEditor_->SetOnApplied([this] { reloadPassivesRequested_ = true; });
 
 	// エディタの「出す」ボタン(保存して出す場合も、保存で再読み込みされた後に呼ばれる)
 	weaponEditor_->SetOnSpawn([this](const std::string& name) {
 		itemManager_->SetSpawn(player_->GetTransform().translate, name);
+		});
+	passiveEditor_->SetOnSpawn([this](const std::string& key) {
+		itemManager_->SetPassiveSpawn(player_->GetTransform().translate, key);
 		});
 	enemyEditor_->SetOnSpawn([this](const std::string& name) {
 		enemyManager_->RequestSpawn(GetDebugEnemySpawnPos(), weaponManager_.get(), name);
@@ -205,6 +212,15 @@ void GameScene::Update() {
 
 	// BGM(部屋に合わせて切り替え、フェードを進める)
 	UpdateBgm();
+
+	// パッシブエディタ(保存した内容を、持っているもの・落ちているものにも反映する)
+	passiveEditor_->Update();
+	if (reloadPassivesRequested_) {
+		reloadPassivesRequested_ = false;
+		PassiveCatalog::Reload();
+		player_->RefreshPassives();
+		itemManager_->RefreshPassives();
+	}
 
 	// フロアエディタからの作り直し
 	if (regenerateFloorRequested_ && phase_ == Phase::GAME) {
@@ -444,8 +460,9 @@ void GameScene::Draw() {
 
 	// UI
 	if (!enableEditMode_ && phase_ == Phase::GAME && !isPause_ && UISettings::ShowUI()) {
-		// 敵の頭上の状態異常(ほかのUIより奥)
+		// 頭上の状態異常(ほかのUIより奥)
 		enemyManager_->DrawStatusUI();
+		player_->DrawStatusUI();
 		uiDrawer_->Draw();
 		tutorialUI_->Draw();
 	}
@@ -466,6 +483,7 @@ void GameScene::Draw() {
 	TuningParams::Get().DrawImGui();
 	spawnEditor_->Draw(enemyManager_->GetEnemyNames());
 	floorEditor_->Draw();
+	passiveEditor_->Draw();
 	weaponEditor_->Draw();
 	weaponIcons_->DrawImGui();
 

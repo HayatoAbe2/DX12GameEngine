@@ -1,30 +1,22 @@
 #pragma once
-#include "Objects/Item/Passive/Passive.h"
+#include "Objects/Item/Passive/PassiveData.h"
 #include <memory>
 #include <span>
 #include <string>
 
 /// <summary>
-/// パッシブアイテムの登録テーブル。
-/// 新しいパッシブは PassiveItems.cpp の kPassives に1行足すだけで、抽選・生成の対象になる。
+/// パッシブアイテムの一覧(Resources/Data/Passives/Passives.json)
+/// 新しいパッシブはパッシブエディタで作る。並び順は抽選の番号になるので、
+/// 同じシードで同じものを出すには、途中に入れたり消したりせず、末尾に足すか「抽選で出る」を切る
 /// </summary>
 namespace PassiveCatalog {
 
-	// 1種類分の定義
-	struct Definition {
-		const char* name;			// アイテム名(説明の上に表示)
-		const char* description;	// アイテム説明(UTF-8、改行は\n)
-		const char* spritePath;		// アイコン画像
-		// 生成関数
-		std::unique_ptr<Passive>(*create)(std::unique_ptr<Sprite> sprite, std::string description, PassiveContext ctx);
-	};
+	// すべてのパッシブ(番号 = 添字)。最初に使ったときに読み込む
+	std::span<const std::shared_ptr<const PassiveData>> All();
 
-	// 登録されているすべてのパッシブ(番号 = 添字)
-	std::span<const Definition> All();
+	// 識別名から探す(無ければ nullptr)
+	std::shared_ptr<const PassiveData> Find(const std::string& key);
 
-	// 登録数
-	inline size_t Count() { return All().size(); }
-
-	// 番号のパッシブを作る(名前・説明・画像も設定済み)
-	std::unique_ptr<Passive> Create(size_t index, PassiveContext ctx);
+	// ファイルから読み直す(読めなければ今のまま)
+	void Reload();
 }

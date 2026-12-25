@@ -22,7 +22,7 @@
             "traits": {
                 "onHitEnemy": {
                     "burn": {
-                        "buildup": 40.0
+                        "stack": 40.0
                     }
                 }
             }

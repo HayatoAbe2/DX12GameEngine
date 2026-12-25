@@ -1,0 +1,11 @@
+{
+    "thresholdPlayer": 100.0,
+    "thresholdNormal": 100.0,
+    "thresholdElite": 200.0,
+    "thresholdBoss": 400.0,
+    "decayDelay": 2.0,
+    "decaySpeed": 25.0,
+    "duration": 4.0,
+    "interval": 1.0,
+    "damage": 2.0
+}

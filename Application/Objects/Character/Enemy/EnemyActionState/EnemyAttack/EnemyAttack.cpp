@@ -3,7 +3,7 @@
 #include "Objects/Character/Player/Player.h"
 #include "Objects/Character/Enemy/EnemyActionState/EnemyApproach/EnemyApproach.h"
 #include "Map/MapCheck.h"
-#include "Tuning/CharacterTuning.h"
+#include "Objects/Character/Enemy/EnemyTuning.h"
 #include <algorithm>
 
 void EnemyAttack::Update(Enemy* enemy, Player* player, MapCheck* mapCheck, BulletManager* bulletManager) {

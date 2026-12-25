@@ -3,7 +3,7 @@
 #include "Objects/Character/Enemy/EnemyActionState/EnemyAttack/EnemyAttack.h"
 #include "Objects/Character/Player/Player.h"
 #include "Map/MapCheck.h"
-#include "Tuning/CharacterTuning.h"
+#include "Objects/Character/Enemy/EnemyTuning.h"
 
 #include <algorithm>
 #include <cmath>

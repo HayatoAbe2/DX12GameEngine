@@ -3,7 +3,7 @@
 #include "Objects/Character/Player/Player.h"
 #include "Map/MapCheck.h"
 #include "Objects/Character/Enemy/EnemyActionState/EnemyApproach/EnemyApproach.h"
-#include "Tuning/CharacterTuning.h"
+#include "Objects/Character/Enemy/EnemyTuning.h"
 
 void EnemyIdle::Update(Enemy* enemy, Player* player, MapCheck* mapCheck, BulletManager* bulletManager) {
 	const EnemyTuning& tuning = EnemyTuning::Get();

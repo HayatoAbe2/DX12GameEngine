@@ -23,7 +23,7 @@
                 },
                 "onHitEnemy": {
                     "burn": {
-                        "buildup": 80.0
+                        "stack": 80.0
                     }
                 }
             }

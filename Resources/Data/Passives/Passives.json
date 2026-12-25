@@ -1,0 +1,122 @@
+{
+    "Counter": {
+        "name": "反撃の宝石",
+        "description": "被弾時に反撃弾を発射",
+        "image": "16.png",
+        "canAppear": true,
+        "rules": [
+            {
+                "trigger": "hit",
+                "chance": 1.0,
+                "interval": 0.0,
+                "chainFromPassive": false,
+                "effects": [
+                    {
+                        "type": "shoot",
+                        "count": 8,
+                        "startAngle": 0.0,
+                        "damage": 6.0,
+                        "radius": 0.5,
+                        "speed": 30.0,
+                        "lifeTime": 60,
+                        "knockback": 0.3,
+                        "color": [0.5, 0.5, 0.5, 0.8]
+                    }
+                ]
+            }
+        ]
+    },
+    "Lightning": {
+        "name": "雷の宝石",
+        "description": "敵に攻撃すると\n近くの敵にも小ダメージ",
+        "image": "13.png",
+        "canAppear": true,
+        "rules": [
+            {
+                "trigger": "dealDamage",
+                "chance": 1.0,
+                "interval": 0.0,
+                "chainFromPassive": true,
+                "effects": [
+                    {
+                        "type": "areaDamage",
+                        "radius": 10.0,
+                        "damage": 1.0,
+                        "knockback": 0.1
+                    }
+                ]
+            }
+        ]
+    },
+    "ReloadBoost": {
+        "name": "バックパック",
+        "description": "装備していない武器のリロード加速",
+        "image": "21.png",
+        "canAppear": true,
+        "always": [
+            {
+                "type": "reserveReload",
+                "coolTimeRate": 0.5
+            }
+        ]
+    },
+    "Heal": {
+        "name": "命の宝石",
+        "description": "敵を倒すたびに小回復",
+        "image": "14.png",
+        "canAppear": true,
+        "rules": [
+            {
+                "trigger": "eliminate",
+                "chance": 1.0,
+                "interval": 0.0,
+                "chainFromPassive": true,
+                "effects": [
+                    {
+                        "type": "heal",
+                        "amount": 5
+                    }
+                ]
+            }
+        ]
+    },
+    "ExtraAttack": {
+        "name": "追撃の宝石",
+        "description": "倒した敵から追撃弾を発射",
+        "image": "6.png",
+        "canAppear": true,
+        "rules": [
+            {
+                "trigger": "eliminate",
+                "chance": 1.0,
+                "interval": 0.0,
+                "chainFromPassive": true,
+                "effects": [
+                    {
+                        "type": "shoot",
+                        "count": 5,
+                        "startAngle": 90.0,
+                        "damage": 5.0,
+                        "radius": 0.5,
+                        "speed": 30.0,
+                        "lifeTime": 60,
+                        "knockback": 0.3,
+                        "color": [1.0, 0.0, 1.0, 0.8]
+                    }
+                ]
+            }
+        ]
+    },
+    "IgniteGem": {
+        "name": "炎の宝石",
+        "description": "攻撃が当たると{chance}で敵を炎上させる\n(強い敵はゲージが溜まる)",
+        "image": "FireGem.png",
+        "canAppear": true,
+        "always": [
+            {
+                "type": "ignite",
+                "chance": 0.1
+            }
+        ]
+    }
+}

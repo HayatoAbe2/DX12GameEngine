@@ -3,7 +3,8 @@
 #include "Editor/EditorFile.h"
 #include "Editor/NameReferences.h"
 #include "Objects/Weapon/Weapon.h"
-#include "Tuning/CharacterTuning.h"
+#include "Objects/Character/Status/Burn/BurnTuning.h"
+#include "Objects/Character/Status/Freeze/FreezeTuning.h"
 #include "Engine/Contexts/GameContext/GameContext.h"
 #include "Engine/Scene/Camera/Camera.h"
 #include "Engine/Graphics/GPUResource/RenderTexture/RenderTexture.h"
@@ -719,18 +720,18 @@ void WeaponEditor::DrawEditor(Entry& entry) {
 			EditorUtil::DragFloat("時間(秒)(未反映)", &s.time, 0.05f, 0.0f, 60.0f);
 		});
 		Burn burnDefault{};
-		burnDefault.buildup = 20.0f;
+		burnDefault.stack = 20.0f;
 		EditorUtil::Section("炎上(burn)", t.onHitEnemy.burn, burnDefault, [](Burn& b) {
-			EditorUtil::DragFloat("蓄積量(1回)", &b.buildup, 0.5f, 0.0f, 10000.0f, "%.1f");
+			EditorUtil::DragFloat("蓄積量(1回)", &b.stack, 0.5f, 0.0f, 10000.0f, "%.1f");
 			ImGui::TextDisabled("当たるたびに敵の炎上ゲージに溜まり、満タンで燃えます(爆発・範囲攻撃にも乗ります)");
-			// 何回当てると発動するか(発動に必要な量は Tuning の Status にある)
-			if (b.buildup > 0.0f) {
-				const StatusTuning& tuning = StatusTuning::Get();
-				auto hits = [&](float threshold) { return int(std::ceil(threshold / b.buildup)); };
+			// 何回当てると発動するか(発動に必要な量は Tuning の Status/Burn にある)
+			if (b.stack > 0.0f) {
+				const BurnTuning& tuning = BurnTuning::Get();
+				auto hits = [&](float threshold) { return int(std::ceil(threshold / b.stack)); };
 				ImGui::Text("発動まで: 通常 %d 回 / 強敵 %d 回 / ボス %d 回",
-					hits(tuning.burnThresholdNormal), hits(tuning.burnThresholdElite), hits(tuning.burnThresholdBoss));
-				ImGui::Text("発動時: %.1f ダメージ × %d 回(%.1f 秒ごと)", tuning.burnDamage,
-					(std::max)(int(std::round(tuning.burnDuration / (std::max)(tuning.burnInterval, 0.05f))), 1), tuning.burnInterval);
+					hits(tuning.stack.thresholdNormal), hits(tuning.stack.thresholdElite), hits(tuning.stack.thresholdBoss));
+				ImGui::Text("発動時: %.1f ダメージ × %d 回(%.1f 秒ごと)", tuning.damage,
+					(std::max)(int(std::round(tuning.stack.duration / (std::max)(tuning.interval, 0.05f))), 1), tuning.interval);
 			}
 		});
 		Freeze freezeDefault{};
@@ -738,13 +739,13 @@ void WeaponEditor::DrawEditor(Entry& entry) {
 		EditorUtil::Section("凍結(freeze)", t.onHitEnemy.freeze, freezeDefault, [](Freeze& f) {
 			EditorUtil::DragFloat("スタック数(1回)", &f.stack, 0.05f, 0.0f, 1000.0f, "%.2f");
 			ImGui::TextDisabled("溜まるほど敵の移動が遅くなり、必要な数に届くと凍ります(爆発・範囲攻撃にも乗ります)");
-			// 何回当てると凍るか(必要な数は Tuning の Status にある)
+			// 何回当てると凍るか(必要な数は Tuning の Status/Freeze にある)
 			if (f.stack > 0.0f) {
-				const StatusTuning& tuning = StatusTuning::Get();
+				const FreezeTuning& tuning = FreezeTuning::Get();
 				auto hits = [&](float threshold) { return int(std::ceil(threshold / f.stack)); };
 				ImGui::Text("凍るまで: 通常 %d 回 / 強敵 %d 回 / ボス %d 回",
-					hits(tuning.freezeThresholdNormal), hits(tuning.freezeThresholdElite), hits(tuning.freezeThresholdBoss));
-				ImGui::Text("凍る時間: %.1f 秒 / 凍る直前の速さ: %.0f%%", tuning.freezeDuration, tuning.freezeMinSpeedRate * 100.0f);
+					hits(tuning.stack.thresholdNormal), hits(tuning.stack.thresholdElite), hits(tuning.stack.thresholdBoss));
+				ImGui::Text("凍る時間: %.1f 秒 / 凍る直前の速さ: %.0f%%", tuning.stack.duration, tuning.minSpeedRate * 100.0f);
 			}
 		});
 	}

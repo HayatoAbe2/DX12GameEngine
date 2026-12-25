@@ -28,7 +28,7 @@ private:
 	// 種類ごとの見た目
 	struct Style {
 		const char* texture;
-		Vector4 buildupColor;	// 溜まった部分
+		Vector4 stackColor;	// 溜まった部分
 		Vector4 activeColor;	// 発動している間
 		float pulseScale;		// 発動している間の脈打つ大きさ
 	};

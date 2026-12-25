@@ -10,8 +10,7 @@
 #include "Effect/CameraShake/CameraShake.h"
 #include "Map/MapCheck.h"
 #include "RunLogger/RunLogger.h"
-#include "Tuning/CharacterTuning.h"
-#include "RunRandom/RunRandom.h"
+
 #include <algorithm>
 
 namespace {
@@ -32,40 +31,18 @@ void CollisionChecker::LogDealt(Enemy* enemy, float hpBefore, const std::string&
 	RunLogger::Get().DealDamage(source, dealt);
 }
 
-void CollisionChecker::AddBurnBuildup(Enemy* enemy, float buildup, const Player* player) {
-	// 倒した・落ちている・燃えている敵には溜まらない(確率の抽選もしない)
-	if (enemy->IsDead() || enemy->GetBurnStatus().IsBurning()) { return; }
-
-	const BurnModifier modifier = player ? player->GetBurnModifier() : BurnModifier{};
-	const StatusTuning& tuning = StatusTuning::Get();
-
-	float amount = (std::max)(buildup, 0.0f) * modifier.buildupRate;
-	// 確率で、通常の敵がちょうど燃える量を足す(強い敵はゲージが進むだけ)
-	if (modifier.igniteChance > 0.0f &&
-		RunRandom::Get().Float(RandomStream::AI, 0.0f, 1.0f) < modifier.igniteChance) {
-		amount += tuning.burnThresholdNormal;
-	}
-	if (amount <= 0.0f) { return; }
-
-	// 発動したときの値(発動した瞬間の値で固定する)
-	BurnParam param;
-	param.damage = tuning.burnDamage * modifier.damageRate;
-	param.interval = tuning.burnInterval * modifier.intervalRate;
-	param.duration = tuning.burnDuration * modifier.durationRate;
-	enemy->AddBurnBuildup(amount, param);
-}
-
-void CollisionChecker::AddFreezeStack(Enemy* enemy, float stack) {
-	if (enemy->AddFreezeStack(stack)) {
-		effectManager_->SpawnFreezeEffect(enemy->GetTransform().translate, enemy->GetRadius());
+void CollisionChecker::ApplyStatus(Character* target, const StatusStack& stack, const Player* attacker) {
+	const BurnModifier modifier = attacker ? attacker->GetBurnModifier() : BurnModifier{};
+	if (target->AddStatusStack(stack, modifier)) {
+		effectManager_->SpawnFreezeEffect(target->GetTransform().translate, target->GetRadius());
 	}
 }
 
 void CollisionChecker::CheckPlayer(Player* player, Bullet* bullet) {
 
-	// 敵の弾でなかったらor無敵時間なら判定しない
+	// 敵の弾でなかったらor無敵時間なら判定しない(回避中は無敵でも、回避したことを知らせるために調べる)
 	if (bullet->GetTeam() == Team::Player ||
-		player->IsInvincible()) {
+		(player->IsInvincible() && !player->IsDodging())) {
 		return;
 	}
 
@@ -83,6 +60,9 @@ void CollisionChecker::CheckPlayer(Player* player, Bullet* bullet) {
 			float hpBefore = player->GetHP();
 			player->Hit(bullet->GetDamage(), bullet->GetPrePos());
 			LogTaken(player, hpBefore, bullet->GetData().source, bullet->GetData().owner);
+			// 減速・状態異常の蓄積
+			if (bullet->GetData().traits.onHitEnemy.slow) { player->Slow(); }
+			ApplyStatus(player, bullet->GetData().traits.onHitEnemy.GetStatusStack(), nullptr);
 			HitStop::Request(HitStop::kPlayerHit);
 			if (bullet->GetData().traits.move.boomerang) {
 				bullet->RecordHit(player);
@@ -104,9 +84,9 @@ void CollisionChecker::CheckPlayer(Player* player, Bullet* bullet) {
 
 void CollisionChecker::CheckPlayer(Player* player, DamageArea* area) {
 
-	// 敵のエリアでなかったらor無敵時間なら判定しない
+	// 敵のエリアでなかったらor無敵時間なら判定しない(回避中は無敵でも、回避したことを知らせるために調べる)
 	if (area->GetTeam() == Team::Player ||
-		player->IsInvincible() ||
+		(player->IsInvincible() && !player->IsDodging()) ||
 		!area->IsEnable()) {
 		return;
 	}
@@ -115,8 +95,8 @@ void CollisionChecker::CheckPlayer(Player* player, DamageArea* area) {
 
 	Circle circle = { player->GetRadius(), ToXZ(player->GetTransform().translate) };
 	if (CheckCollision(circle, area->GetCollider())) {
-		// 残る範囲攻撃は、同じ相手には間隔を空けて当たる(回避したときも間隔を空ける)
-		area->RecordHit(player);
+		// 残る範囲攻撃は、同じ相手には間隔を空けて当たる(無敵が切れた後の回避でも間隔を空ける)
+		if (!player->IsInvincible()) { area->RecordHit(player); }
 		if (player->IsDodging()) {
 			// 回避
 			player->OnDodge();
@@ -125,6 +105,8 @@ void CollisionChecker::CheckPlayer(Player* player, DamageArea* area) {
 			float hpBefore = player->GetHP();
 			player->Hit(area->GetDamage(), circle.center);
 			LogTaken(player, hpBefore, area->GetSource(), area->GetOwner());
+			// 状態異常の蓄積
+			ApplyStatus(player, area->GetStatusStack(), nullptr);
 			HitStop::Request(HitStop::kPlayerHit);
 
 			CameraShake::Start(camera_, CameraShake::kPlayerHit);
@@ -153,11 +135,8 @@ void CollisionChecker::CheckEnemy(Enemy* enemy, Bullet* bullet, Player* player) 
 		if (bullet->GetData().traits.onHitEnemy.slow) {
 			enemy->Slow();
 		}
-		// 炎上の蓄積(炎上を持たない弾でも、パッシブの確率で燃えることがある)
-		const auto& burn = bullet->GetData().traits.onHitEnemy.burn;
-		AddBurnBuildup(enemy, burn ? burn->buildup : 0.0f, player);
-		// 凍結のスタック
-		if (const auto& freeze = bullet->GetData().traits.onHitEnemy.freeze) { AddFreezeStack(enemy, freeze->stack); }
+		// 状態異常の蓄積(炎上を持たない弾でも、パッシブの確率で燃えることがある)
+		ApplyStatus(enemy, bullet->GetData().traits.onHitEnemy.GetStatusStack(), player);
 
 		bullet->RecordHit(enemy); // 貫通弾は、この敵にはしばらく当たらない(別の敵にはすぐ当たる)
 		bullet->Hit();
@@ -172,10 +151,11 @@ void CollisionChecker::CheckEnemy(Enemy* enemy, Bullet* bullet, Player* player) 
 		SePlayer::Play(L"Resources/Sounds/SE/hit.mp3");
 
 		// ダメージを与えた時の効果
-		player->OnDealDamage(circle.center);
+		const bool fromPassive = bullet->GetData().isFromPassive;
+		player->OnDealDamage(circle.center, fromPassive);
 		if (enemy->IsDead()) {
 			// 撃破時効果
-			player->OnEliminate(circle.center);
+			player->OnEliminate(circle.center, fromPassive);
 			HitStop::Request(HitStop::kEnemyKill);
 		}
 	}
@@ -194,10 +174,8 @@ void CollisionChecker::CheckEnemy(Enemy* enemy, DamageArea* area, Player* player
 		float enemyHpBefore = enemy->GetStatus().hp;
 		enemy->Hit(area->GetDamage(), circle.center, 0);
 		LogDealt(enemy, enemyHpBefore, area->GetSource());
-		// 炎上の蓄積
-		AddBurnBuildup(enemy, area->GetBurnBuildup(), player);
-		// 凍結のスタック
-		AddFreezeStack(enemy, area->GetFreezeStack());
+		// 状態異常の蓄積
+		ApplyStatus(enemy, area->GetStatusStack(), player);
 
 		CameraShake::Start(camera_, CameraShake::kEnemyHit);
 
@@ -206,10 +184,10 @@ void CollisionChecker::CheckEnemy(Enemy* enemy, DamageArea* area, Player* player
 		SePlayer::Play(L"Resources/Sounds/SE/hit.mp3");
 
 		// ダメージを与えた時の効果
-		player->OnDealDamage(circle.center);
+		player->OnDealDamage(circle.center, false);
 		if (enemy->IsDead()) {
 			// 撃破時効果
-			player->OnEliminate(circle.center);
+			player->OnEliminate(circle.center, false);
 			HitStop::Request(HitStop::kEnemyKill);
 		}
 	}

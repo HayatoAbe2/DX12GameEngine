@@ -2,11 +2,6 @@
 #include "Objects/Item/Passive/Passive.h"
 #include "Objects/Item/World/WorldItem.h"
 
-#include "Objects/Item/Passive/Counter/Counter.h"
-#include "Objects/Item/Passive/Lightning/Lightning.h"
-#include "Objects/Item/Passive/Reload/ReloadBoost.h"
-#include "Objects/Item/Passive/Heal/Heal.h"
-#include "Objects/Item/Passive/ExtraAttack/ExtraAttack.h"
 
 /// <summary>
 /// 落ちているパッシブアイテム
@@ -17,6 +12,8 @@ public:
 	WorldPassive(std::unique_ptr<Passive> passive, Vector3 pos, Rarity rarity, bool isForSale = false);
 
 	std::unique_ptr<Passive> GetPassiveItem();
+	// 読み直したデータにする(エディタで保存したとき)
+	void RefreshData();
 
 	void Update() override;
 	// アイコン(スプライト)と値段の描画

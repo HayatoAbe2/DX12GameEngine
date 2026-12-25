@@ -181,7 +181,7 @@ WeaponData FromJson(const std::string& name, const json& j) {
 				}
 				if (const json* v = Obj(*enemy, "burn")) {
 					Burn o{};
-					o.buildup = Get(*v, "buildup", 20.0f);
+					o.stack = Get(*v, "stack", 20.0f);
 					t.onHitEnemy.burn = o;
 				}
 				if (const json* v = Obj(*enemy, "freeze")) {
@@ -312,7 +312,7 @@ ojson ToJson(const WeaponData& w) {
 		onHitEnemy["slow"] = { { "rate", FixFloat(t.onHitEnemy.slow->rate) }, { "time", FixFloat(t.onHitEnemy.slow->time) } };
 	}
 	if (t.onHitEnemy.burn) {
-		onHitEnemy["burn"] = { { "buildup", FixFloat(t.onHitEnemy.burn->buildup) } };
+		onHitEnemy["burn"] = { { "stack", FixFloat(t.onHitEnemy.burn->stack) } };
 	}
 	if (t.onHitEnemy.freeze) {
 		onHitEnemy["freeze"] = { { "stack", FixFloat(t.onHitEnemy.freeze->stack) } };
@@ -468,7 +468,7 @@ std::vector<DataIssue> Validate(const WeaponData& w) {
 	if (t.onHitWall.ricochet && t.onHitWall.ricochet->count < 1) { warn("跳弾の回数が0以下です"); }
 	if (t.onHitEnemy.piercing && t.onHitEnemy.piercing->count < 0) { error("貫通回数は0以上にしてください"); }
 	if (t.onHitEnemy.piercing && t.onHitEnemy.piercing->hitInterval < 0.0f) { error("貫通弾の同じ敵へのヒット間隔は0以上にしてください"); }
-	if (t.onHitEnemy.burn && t.onHitEnemy.burn->buildup <= 0.0f) { warn("炎上の蓄積量が0以下のため、炎上しません"); }
+	if (t.onHitEnemy.burn && t.onHitEnemy.burn->stack <= 0.0f) { warn("炎上の蓄積量が0以下のため、炎上しません"); }
 	if (t.onHitEnemy.freeze && t.onHitEnemy.freeze->stack <= 0.0f) { warn("凍結のスタック数が0以下のため、凍結しません"); }
 
 	return issues;

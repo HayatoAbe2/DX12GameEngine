@@ -8,6 +8,10 @@
 namespace {
 	const std::filesystem::path kTuningDirectory = "Resources/Data/Tuning";
 
+#ifdef USE_IMGUI
+	constexpr float kValueWidthRate = 0.4f;	// 値の欄の幅(ウィンドウの幅に対する割合。残りに日本語名を出す)
+#endif
+
 	// float をそのまま double にすると 0.32 が 0.3199999928... になるので、短い表記を経由する
 	double ToCleanDouble(float value) {
 		return std::stod(std::format("{}", value));
@@ -59,17 +63,21 @@ void TuningParams::AddItem(const std::string& groupName, Item item) {
 	group.items.push_back(item);
 }
 
-void TuningParams::Bind(const std::string& group, const std::string& key, float* value, float dragSpeed) {
-	AddItem(group, { key, Type::Float, value, dragSpeed });
+void TuningParams::SetGroupLabel(const std::string& group, const std::string& label) {
+	GetGroup(group).label = label;
 }
-void TuningParams::Bind(const std::string& group, const std::string& key, int* value) {
-	AddItem(group, { key, Type::Int, value, 1.0f });
+
+void TuningParams::Bind(const std::string& group, const std::string& key, const std::string& label, float* value, float dragSpeed) {
+	AddItem(group, { key, label, Type::Float, value, dragSpeed });
 }
-void TuningParams::Bind(const std::string& group, const std::string& key, bool* value) {
-	AddItem(group, { key, Type::Bool, value, 0.0f });
+void TuningParams::Bind(const std::string& group, const std::string& key, const std::string& label, int* value) {
+	AddItem(group, { key, label, Type::Int, value, 1.0f });
 }
-void TuningParams::Bind(const std::string& group, const std::string& key, Vector3* value, float dragSpeed) {
-	AddItem(group, { key, Type::Vector3, value, dragSpeed });
+void TuningParams::Bind(const std::string& group, const std::string& key, const std::string& label, bool* value) {
+	AddItem(group, { key, label, Type::Bool, value, 0.0f });
+}
+void TuningParams::Bind(const std::string& group, const std::string& key, const std::string& label, Vector3* value, float dragSpeed) {
+	AddItem(group, { key, label, Type::Vector3, value, dragSpeed });
 }
 
 void TuningParams::ApplyFromJson(const Item& item, const nlohmann::ordered_json& json) {
@@ -118,7 +126,7 @@ bool TuningParams::Save(const std::string& groupName) {
 	}
 
 	std::error_code ec;
-	std::filesystem::create_directories(kTuningDirectory, ec);
+	std::filesystem::create_directories(FilePath(groupName).parent_path(), ec);
 	std::ofstream file(FilePath(groupName));
 	if (!file) { return false; }
 	file << DumpJson(json);
@@ -145,28 +153,36 @@ void TuningParams::DrawImGui() {
 #ifdef USE_IMGUI
 	ImGui::Begin("Tuning");
 	for (auto& [name, group] : groups_) {
-		const std::string header = group.isDirty ? name + " *###" + name : name + "###" + name;
+		// 見出しは「日本語名 (グループ名)」。グループ名は JSON のファイル名と同じ
+		const std::string title = group.label.empty() ? name : group.label + " (" + name + ")";
+		const std::string header = title + (group.isDirty ? " *###" : "###") + name;
 		if (!ImGui::CollapsingHeader(header.c_str())) { continue; }
 
 		ImGui::PushID(name.c_str());
+		ImGui::PushItemWidth(ImGui::GetContentRegionAvail().x * kValueWidthRate);
 		for (const Item& item : group.items) {
+			// 日本語名を出し、ImGui の中での区別には key を使う
+			const std::string label = item.label + "###" + item.key;
 			bool changed = false;
 			switch (item.type) {
 			case Type::Float:
-				changed = ImGui::DragFloat(item.key.c_str(), static_cast<float*>(item.value), item.dragSpeed);
+				changed = ImGui::DragFloat(label.c_str(), static_cast<float*>(item.value), item.dragSpeed);
 				break;
 			case Type::Int:
-				changed = ImGui::DragInt(item.key.c_str(), static_cast<int*>(item.value));
+				changed = ImGui::DragInt(label.c_str(), static_cast<int*>(item.value));
 				break;
 			case Type::Bool:
-				changed = ImGui::Checkbox(item.key.c_str(), static_cast<bool*>(item.value));
+				changed = ImGui::Checkbox(label.c_str(), static_cast<bool*>(item.value));
 				break;
 			case Type::Vector3:
-				changed = ImGui::DragFloat3(item.key.c_str(), &static_cast<Vector3*>(item.value)->x, item.dragSpeed);
+				changed = ImGui::DragFloat3(label.c_str(), &static_cast<Vector3*>(item.value)->x, item.dragSpeed);
 				break;
 			}
+			// マウスを乗せると JSON のキーを出す
+			if (ImGui::IsItemHovered()) { ImGui::SetTooltip("%s", item.key.c_str()); }
 			group.isDirty = group.isDirty || changed;
 		}
+		ImGui::PopItemWidth();
 
 		if (ImGui::Button("保存")) {
 			Save(name);

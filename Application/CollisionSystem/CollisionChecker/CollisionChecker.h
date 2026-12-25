@@ -41,11 +41,9 @@ private:
 	// ログ: プレイヤーが受けたダメージ・敵に与えたダメージ(当たる前のHPとの差で数える)
 	void LogTaken(Player* player, float hpBefore, const std::string& source, const std::string& attacker);
 	void LogDealt(Enemy* enemy, float hpBefore, const std::string& source);
-	// 炎上を溜める(buildup: 攻撃の蓄積量。炎上を持たない攻撃は0)
-	// プレイヤーのパッシブの補正を掛け、確率で通常の敵の発動に必要な量をまるごと足す
-	void AddBurnBuildup(Enemy* enemy, float buildup, const Player* player);
-	// 凍結のスタックを溜める(凍った瞬間にエフェクトを出す)
-	void AddFreezeStack(Enemy* enemy, float stack);
+	// 攻撃に付いた状態異常を溜める(凍った瞬間にエフェクトを出す)
+	// attacker: 炎上の補正(パッシブ)を持つ攻撃者。敵の攻撃なら nullptr
+	void ApplyStatus(Character* target, const StatusStack& stack, const Player* attacker);
 
 	EffectManager* effectManager_;
 	DamageAreaManager* damageAreaManager_;

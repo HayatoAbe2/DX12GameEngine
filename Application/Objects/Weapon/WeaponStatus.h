@@ -111,6 +111,9 @@ struct BulletData {
 	// ログ用
 	std::string source;	// 何による攻撃か(武器名・パッシブ名)
 	std::string owner;	// 撃ったキャラ(敵の種類名)
+
+	// パッシブの効果で出た弾か(パッシブが連鎖するかの判断に使う)
+	bool isFromPassive = false;
 };
 
 // 特殊パラメータ

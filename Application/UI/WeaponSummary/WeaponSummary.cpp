@@ -75,8 +75,8 @@ void WeaponSummaryUI::SetContents(const WeaponData& data) {
 
 	// ---- 状態異常の蓄積(1回当たったときに溜まる量) ----
 	statusTexts_.clear();
-	if (const auto& burn = data.bullet.traits.onHitEnemy.burn; burn && burn->buildup > 0.0f) {
-		statusTexts_.push_back({ "炎上 +" + FormatNumber(burn->buildup), kBurnTextColor });
+	if (const auto& burn = data.bullet.traits.onHitEnemy.burn; burn && burn->stack > 0.0f) {
+		statusTexts_.push_back({ "炎上 +" + FormatNumber(burn->stack), kBurnTextColor });
 	}
 	if (const auto& freeze = data.bullet.traits.onHitEnemy.freeze; freeze && freeze->stack > 0.0f) {
 		statusTexts_.push_back({ "凍結 +" + FormatNumber(freeze->stack), kFreezeTextColor });

@@ -4,6 +4,7 @@
 #include "Timer/Timer.h"
 #include "HitboxDisplay/HitboxDisplay.h"
 #include "Objects/Character/Reaction/CharacterReaction.h"
+#include "Objects/Character/Status/StatusEffects.h"
 
 class MapCheck;
 
@@ -78,6 +79,16 @@ public:
 	CharacterReactionState GetCurrentReaction();
 	float GetReactionRemaining() const { return reaction_ ? reaction_->GetRemaining() : 0.0f; }
 
+	// ---- 状態異常(プレイヤーと敵で共通。中身は StatusEffects) ----
+	// 攻撃に付いた状態異常を溜める(modifier: 炎上への、攻撃した側の補正)。このとき凍ったら true
+	bool AddStatusStack(const StatusStack& stack, const BurnModifier& modifier = {});
+	// 減速させる
+	void Slow() { statusEffects_.AddSlow(); }
+	// 凍っているか(動けず、攻撃もできない)
+	bool IsFrozen() const { return statusEffects_.IsFrozen(); }
+	// 頭上のアイコン(UIの描画で呼ぶ)
+	virtual void DrawStatusUI();
+
 	// 被弾
 	virtual void Hit(float damage, const Vector2& from);
 	// 行動不能
@@ -85,6 +96,15 @@ public:
 	// 落下
 	virtual void Fall();
 protected:
+	// 状態異常
+	StatusEffects statusEffects_;
+	// 状態異常の時間を進め、燃えるダメージを与える(毎フレーム呼ぶ)
+	void UpdateStatusEffects();
+	// 状態異常を受ける側の種類(発動に必要な量が変わる)
+	virtual StatusTarget GetStatusTarget() const = 0;
+	// 状態異常のダメージを受ける(ノックバック・スタンなし。source: ログに残す名前)
+	virtual void TakeStatusDamage(float damage, const std::string& source) = 0;
+
 	// map判定
 	MapCheck* mapCheck_ = nullptr;
 

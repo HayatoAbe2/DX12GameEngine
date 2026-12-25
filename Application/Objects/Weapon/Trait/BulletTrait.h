@@ -1,4 +1,6 @@
 #pragma once
+#include "Objects/Character/Status/StatusStack.h"
+#include <optional>
 
 // 貫通
 struct Piercing {
@@ -84,15 +86,15 @@ struct Slow {
 	float time;
 };
 
-// 炎上の蓄積(当たるたびに敵の炎上ゲージに溜まり、満タンで炎上する)
+// 炎上の蓄積(当たるたびに相手の炎上ゲージに溜まり、満タンで炎上する)
 struct Burn {
-	// 1回当たったときに溜まる量(発動に必要な量は敵の格で変わる。StatusTuning)
-	float buildup;
+	// 1回当たったときに溜まる量(発動に必要な量は相手の種類で変わる。BurnTuning)
+	float stack;
 };
 
-// 凍結(当たるたびに敵のスタックが溜まり、溜まるほど遅くなる。必要な数に届くと凍って動けなくなる)
+// 凍結(当たるたびに相手のスタックが溜まり、溜まるほど遅くなる。必要な数に届くと凍って動けなくなる)
 struct Freeze {
-	// 1回当たったときに溜まるスタック数(凍るのに必要な数は敵の格で変わる。StatusTuning)
+	// 1回当たったときに溜まるスタック数(凍るのに必要な数は相手の種類で変わる。FreezeTuning)
 	float stack;
 };
 
@@ -123,13 +125,18 @@ struct OnHitWall {
 	std::optional<Ricochet> ricochet;
 };
 
-// 敵ヒット時
+// 相手のチームのキャラクターにヒット時(敵の弾なら、プレイヤーに当たったとき)
 struct OnHitEnemy {
 	std::optional<Piercing> piercing;
 	std::optional<Slow> slow;
 	std::optional<Burn> burn;
 	std::optional<Freeze> freeze;
 	std::optional<Volt> volt;
+
+	// 溜める状態異常をまとめる(爆発・範囲攻撃にも同じ量を乗せる)
+	StatusStack GetStatusStack() const {
+		return { .burn = burn ? burn->stack : 0.0f, .freeze = freeze ? freeze->stack : 0.0f };
+	}
 };
 
 // 弾の性質(発動条件ごと)
