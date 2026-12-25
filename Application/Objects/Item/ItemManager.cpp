@@ -148,15 +148,21 @@ void ItemManager::Draw() {
 	}
 }
 
+void ItemManager::DrawBillboards() {
+	// 光の柱(アイコンの板ポリより先に描く)
+	for (const auto& i : items_) {
+		i->DrawBeacon();
+	}
+	for (const auto& i : items_) {
+		i->DrawBillboard();
+	}
+}
+
 void ItemManager::DrawTransparent() {
 	auto& ctx = GameContext::GetInstance();
 	auto& input = ctx.Input();
 	auto& render = ctx.Render();
 
-	// 光の柱(アイコンなどのスプライトより先に描く)
-	for (const auto& i : items_) {
-		i->DrawBeacon();
-	}
 	for (const auto& i : items_) {
 		i->DrawTransparent();
 	}

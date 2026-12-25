@@ -6,6 +6,10 @@ WorldPassive::WorldPassive(std::unique_ptr<Passive> passive, Vector3 pos, Rarity
 	WorldItem(pos, rarity, isForSale),
 	passive_(std::move(passive)) {
 
+	auto& asset = GameContext::GetInstance().Asset();
+	icon_ = asset.CreatePrimitive(asset.CreateMaterial(passive_->GetIconTexture()), PrimitiveShape::Plane);
+	icon_->GetMaterial()->SwitchLighting(false);
+
 	if (isForSale_) {
 		price_ = int(price_ * RunRandom::Get().Float(RandomStream::Loot, valueRangeMin_, valueRangeMax_));
 	}
@@ -17,38 +21,32 @@ std::unique_ptr<Passive> WorldPassive::GetPassiveItem() {
 
 void WorldPassive::RefreshData() {
 	if (!passive_) { return; }
-	if (auto data = PassiveCatalog::Find(passive_->GetData().key)) { passive_->SetData(std::move(data)); }
+	if (auto data = PassiveCatalog::Find(passive_->GetData().key)) {
+		passive_->SetData(std::move(data));
+		icon_->GetMaterial()->SetTexture(passive_->GetIconTexture());
+	}
 }
 
 void WorldPassive::Update() {
 }
 
-void WorldPassive::DrawTransparent() {
-	Sprite* sprite = passive_->GetSprite();
-	auto& ctx = GameContext::GetInstance();
-	auto& render = ctx.Render();
-	auto camera = render.GetCamera();
+void WorldPassive::DrawBillboard() {
+	auto& render = GameContext::GetInstance().Render();
 
-	// スクリーン変換
-	Vector4 clipPos = TransformVector(Vector4(position_.x, 0.5f, position_.y, 1.0f), (camera->viewMatrix_ * camera->projectionMatrix_));
-
-	Vector3 ndc;
-	ndc.x = clipPos.x / clipPos.w;
-	ndc.y = clipPos.y / clipPos.w;
-	ndc.z = clipPos.z / clipPos.w;
-
-	Vector2 pos = ctx.NdcToUI({ ndc.x, ndc.y });
-
-	// アイコン
-	sprite->SetPosition(pos);
-	render.DrawSprite(sprite);
-
-	WorldItem::DrawTransparent();
+	// 見下ろしのカメラと同じ向きにして、つぶれずに見えるようにする
+	icon_->transform_.scale = { kIconSize, kIconSize, 1.0f };
+	icon_->transform_.rotate = render.GetCamera()->transform_.rotate;
+	icon_->transform_.translate = IconPosition();
+	render.DrawPrimitive(icon_.get(), BlendMode::Normal);
 }
 
 void WorldPassive::DrawDescription() {
 	if (!passive_->HasDescription()) { return; }
-	passive_->SetDescriptionPosition(passive_->GetSprite()->GetPosition() + kDescriptionOffset);
+
+	// アイコンの画面上の位置に合わせる
+	auto& ctx = GameContext::GetInstance();
+	const Vector3 ndc = ctx.Render().GetCamera()->WorldToNdc(IconPosition());
+	passive_->SetDescriptionPosition(ctx.NdcToUI({ ndc.x, ndc.y }) + kDescriptionOffset);
 	passive_->DrawDescription();
 }
 

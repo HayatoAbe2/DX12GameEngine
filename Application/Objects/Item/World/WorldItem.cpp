@@ -74,6 +74,9 @@ void WorldItem::DrawBeacon() {
 void WorldItem::Draw() {
 }
 
+void WorldItem::DrawBillboard() {
+}
+
 void WorldItem::DrawTransparent() {
 	// 値段(UIを消しているときは出さない)
 	if (isForSale_ && UISettings::ShowUI()) {

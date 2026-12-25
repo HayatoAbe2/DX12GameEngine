@@ -26,7 +26,9 @@ public:
 	void Update(Player* player, RoomState roomState);
 	// 描画(不透明なモデル: アイテム・宝箱)
 	void Draw();
-	// 透明なものの描画(アイコン・値段・説明・操作表示)。不透明なものをすべて描いた後に呼ぶ
+	// マップ上に置く透明なものの描画(光の柱・アイコンの板ポリ)。不透明なものをすべて描いた後、弾より先に呼ぶ
+	void DrawBillboards();
+	// 画面に貼るものの描画(値段・説明・操作表示)。弾より後に呼ぶ
 	void DrawTransparent();
 	void DrawOutline();
 

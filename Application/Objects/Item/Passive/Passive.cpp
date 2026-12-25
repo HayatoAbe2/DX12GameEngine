@@ -50,7 +50,8 @@ void Passive::SetData(std::shared_ptr<const PassiveData> data) {
 	const std::string imagePath = kPassiveImageDir + data_->image;
 	std::error_code ec;
 	const bool hasImage = !data_->image.empty() && std::filesystem::exists(imagePath, ec);
-	sprite_->SetTexture(ctx.Asset().LoadTexture(hasImage ? imagePath : kWhiteTexture));
+	iconTexture_ = ctx.Asset().LoadTexture(hasImage ? imagePath : kWhiteTexture);
+	sprite_->SetTexture(iconTexture_);
 
 	// 名前と説明の大きさ
 	description_ = PassiveText::Format(*data_);

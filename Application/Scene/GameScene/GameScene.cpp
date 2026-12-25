@@ -454,6 +454,7 @@ void GameScene::Draw() {
 	player_->DrawTransparent();
 	enemyManager_->DrawTransparent();
 	damageAreaManager_->Draw(); // 範囲攻撃の予告(床の輪なので弾より先)
+	itemManager_->DrawBillboards(); // 弾は奥行きを書き込まないので、先に描かないと手前の弾を隠してしまう
 	bulletManager_->Draw(camera_.get());
 	itemManager_->DrawTransparent();
 	effectManager_->Draw(camera_.get());

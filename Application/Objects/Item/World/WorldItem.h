@@ -15,11 +15,13 @@ public:
 	virtual void Update();
 	// 描画(不透明なモデル)
 	virtual void Draw();
-	// 透明なものの描画(アイコン・値段などのスプライト)。不透明なものをすべて描いた後に呼ぶ
+	// マップ上に置く板ポリの描画(奥行きで隠れる)。不透明なものをすべて描いた後、弾より先に呼ぶ
+	virtual void DrawBillboard();
+	// 画面に貼るものの描画(値段などのスプライト)。いつも手前に出る
 	virtual void DrawTransparent();
 	// 光の柱(落ちている場所を分かりやすくする。playerPos: 近いと薄くする)
 	void UpdateBeacon(const Vector2& playerPos);
-	// 光の柱の描画(アイコンなどのスプライトより先に描く)
+	// 光の柱の描画(アイコンの板ポリより先に描く)
 	void DrawBeacon();
 
 	// 取得されたとき

@@ -31,6 +31,8 @@ public:
 	const PassiveData& GetData() const { return *data_; }
 
 	Sprite* GetSprite() { return sprite_.get(); }
+	// アイコンの画像(マップ上の板ポリに貼る)
+	const std::shared_ptr<Texture>& GetIconTexture() const { return iconTexture_; }
 	// 名前
 	const std::string& GetName() const { return data_->name; }
 	// 説明があるか
@@ -66,6 +68,7 @@ private:
 	PassiveContext passiveCtx_;
 
 	std::unique_ptr<Sprite> sprite_;
+	std::shared_ptr<Texture> iconTexture_;
 	std::string description_; // 値を入れた説明文
 	Vector2 nameSize_ = {}; // 名前の大きさ(px)
 	Vector2 descriptionSize_ = {}; // 説明文の大きさ(px)
