@@ -28,6 +28,9 @@
                 "resetTime": 0.4
             }
         },
-        "rarity": "Legendary"
+        "rarity": "Legendary",
+        "tags": [
+            "rapidFire"
+        ]
     }
 }

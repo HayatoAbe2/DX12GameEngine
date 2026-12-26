@@ -1,5 +1,6 @@
 #pragma once
 #include "Rarity.h"
+#include "Objects/Item/ItemTag.h"
 #include "Objects/Bullet/BulletChange.h"
 #include "Objects/Weapon/Trait/BulletTrait.h"
 #include "GameCommon.h"
@@ -194,4 +195,7 @@ struct WeaponData {
 
 	// レア度
 	Rarity rarity;
+
+	// 効果や特徴のタグ
+	ItemTags tags;
 };

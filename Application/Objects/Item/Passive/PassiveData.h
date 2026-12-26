@@ -1,5 +1,6 @@
 #pragma once
 #include "Data/DataField.h"
+#include "Objects/Item/ItemTag.h"
 #include "Engine/Math/Vector4/Vector4.h"
 #include <string>
 #include <variant>
@@ -127,6 +128,7 @@ struct PassiveData {
 	std::string description;	// 説明(UTF-8、改行は\n)。{chance} のように書くと効果の値が入る
 	std::string image;			// アイコン画像のファイル名(kPassiveImageDir の中)
 	bool canAppear = true;		// 抽選で出るか
+	ItemTags tags;				// 効果や特徴のタグ
 	std::vector<AlwaysEffect> always;
 	std::vector<PassiveRule> rules;
 };

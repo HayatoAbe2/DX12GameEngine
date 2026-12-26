@@ -2,17 +2,21 @@
 #include <filesystem>
 #include <string>
 #include <vector>
+#include "Data/ItemTagJson.h"
+#include "Data/PassiveSerializer.h"
 #include "Editor/EditorFile.h"
 
 /// <summary>
 /// 名前変更のとき、その名前を参照している他のデータファイルを探して書き換える
 /// ・敵の名前     → Resources/Data/Spawn/Enemy/*.json の "spawnRates[].name"
 /// ・攻撃の名前   → Resources/Data/Enemies/Enemies.json の "attacks[]" と "attackPhases[].attacks[]"
+/// ・タグの識別名 → Resources/Data/Weapons/*.json と Passives.json の "tags[]"
 /// </summary>
 namespace NameReferences {
 
 	constexpr const char* kSpawnDir = "Resources/Data/Spawn/Enemy";
 	constexpr const char* kEnemyFile = "Resources/Data/Enemies/Enemies.json";
+	constexpr const char* kWeaponDir = "Resources/Data/Weapons";
 
 	struct Result {
 		bool ok = true;                       // false なら1つも書き換えていない
@@ -21,6 +25,20 @@ namespace NameReferences {
 	};
 
 	namespace detail {
+		// 書き換えるファイル1つ分
+		struct Pending { std::string path; nlohmann::ordered_json before; nlohmann::ordered_json after; };
+
+		// すべて保存する。途中で失敗したときは、書き換え済みのファイルを元に戻す
+		inline void WriteAll(const std::vector<Pending>& pending, Result& result) {
+			for (size_t i = 0; i < pending.size(); ++i) {
+				if (EditorFile::WriteJson(pending[i].path, pending[i].after)) { continue; }
+				for (size_t k = 0; k < i; ++k) { EditorFile::WriteJson(pending[k].path, pending[k].before); }
+				result.ok = false;
+				result.error = "書き込めません: " + pending[i].path;
+				return;
+			}
+		}
+
 		// 値が oldName の文字列を newName に置き換える(newName が空なら数えるだけ)
 		inline int ReplaceInArray(nlohmann::ordered_json& array, const std::string& oldName, const std::string& newName, const char* field) {
 			int count = 0;
@@ -44,8 +62,7 @@ namespace NameReferences {
 	// (途中で失敗したときは、書き換え済みのファイルを元に戻す)
 	inline Result FindOrRenameEnemyUsers(const std::string& oldName, const std::string& newName, bool apply) {
 		Result result;
-		struct Pending { std::string path; nlohmann::ordered_json before; nlohmann::ordered_json after; };
-		std::vector<Pending> pending;
+		std::vector<detail::Pending> pending;
 
 		for (const std::string& fileName : EditorFile::ListFiles(kSpawnDir, { ".json" })) {
 			const std::string path = (std::filesystem::path(kSpawnDir) / fileName).generic_string();
@@ -65,16 +82,47 @@ namespace NameReferences {
 			}
 		}
 
-		if (!apply) { return result; }
+		if (apply) { detail::WriteAll(pending, result); }
+		return result;
+	}
 
-		for (size_t i = 0; i < pending.size(); ++i) {
-			if (!EditorFile::WriteJson(pending[i].path, pending[i].after)) {
-				for (size_t k = 0; k < i; ++k) { EditorFile::WriteJson(pending[k].path, pending[k].before); }
+	// タグの一覧(tagCatalog)を保存し、識別名の変更を、付けてある武器とパッシブにも反映する
+	inline Result SaveItemTags(const nlohmann::ordered_json& tagCatalog, const ItemTagChanges& changes) {
+		Result result;
+		std::vector<detail::Pending> pending;
+
+		std::vector<std::string> paths = { PassiveSerializer::kFilePath };
+		for (const std::string& fileName : EditorFile::ListFiles(kWeaponDir, { ".json" })) {
+			paths.push_back((std::filesystem::path(kWeaponDir) / fileName).generic_string());
+		}
+		paths.push_back(ItemTagJson::kFilePath);
+
+		for (const std::string& path : paths) {
+			nlohmann::ordered_json before;
+			if (!EditorFile::ReadJson(path, before) || !before.is_object()) {
 				result.ok = false;
-				result.error = "書き込めません: " + pending[i].path;
+				result.error = "読めないファイルがあります: " + path;
 				return result;
 			}
+			if (path == ItemTagJson::kFilePath) {
+				pending.push_back({ path, std::move(before), tagCatalog });
+				continue;
+			}
+
+			nlohmann::ordered_json after = before;
+			bool changed = false;
+			for (auto& [key, item] : after.items()) {
+				if (!item.is_object()) { continue; }
+				ItemTags tags = ItemTagJson::Read(item);
+				if (!tags.Replace(changes)) { continue; }
+				ItemTagJson::Write(item, tags);
+				result.locations.push_back(key);
+				changed = true;
+			}
+			if (changed) { pending.push_back({ path, std::move(before), std::move(after) }); }
 		}
+
+		detail::WriteAll(pending, result);
 		return result;
 	}
 

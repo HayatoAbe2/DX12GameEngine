@@ -36,6 +36,10 @@
                 "random": false
             }
         },
-        "rarity": "Epic"
+        "rarity": "Epic",
+        "tags": [
+            "pierce",
+            "trajectory"
+        ]
     }
 }

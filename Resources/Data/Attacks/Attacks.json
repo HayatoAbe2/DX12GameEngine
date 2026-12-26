@@ -153,5 +153,237 @@
                 }
             }
         ]
+    },
+    "SplitFlower": {
+        "name": "分裂花火",
+        "waitTime": 2.0,
+        "moveSpeedRate": 0.3,
+        "shots": [
+            {
+                "bullet": "SplitFlower",
+                "aim": "target",
+                "shape": {
+                    "type": "fan",
+                    "count": 3,
+                    "angle": 70.0
+                }
+            }
+        ]
+    },
+    "StopAndAim": {
+        "name": "止まって狙う輪",
+        "waitTime": 2.5,
+        "moveSpeedRate": 0.0,
+        "shots": [
+            {
+                "bullet": "StopAndAim",
+                "aim": "fixed",
+                "repeatCount": 2,
+                "interval": 0.9,
+                "angleStep": 22.5,
+                "shape": {
+                    "type": "ring",
+                    "count": 8
+                }
+            }
+        ]
+    },
+    "FlameSweep": {
+        "name": "なぎ払う炎",
+        "waitTime": 2.0,
+        "moveSpeedRate": 0.0,
+        "shots": [
+            {
+                "bullet": "FlameSweep",
+                "aim": "locked",
+                "repeatCount": 11,
+                "interval": 0.08,
+                "angle": -50.0,
+                "angleStep": 10.0,
+                "shape": {
+                    "type": "fan",
+                    "count": 1,
+                    "angle": 60.0
+                }
+            },
+            {
+                "bullet": "FlameSweep",
+                "aim": "locked",
+                "startTime": 1.3,
+                "repeatCount": 10,
+                "interval": 0.08,
+                "angle": 45.0,
+                "angleStep": -10.0,
+                "shape": {
+                    "type": "fan",
+                    "count": 1,
+                    "angle": 60.0
+                }
+            }
+        ]
+    },
+    "GapRing": {
+        "name": "すき間のある輪",
+        "waitTime": 2.5,
+        "moveSpeedRate": 0.0,
+        "shots": [
+            {
+                "bullet": "GapRing",
+                "aim": "locked",
+                "repeatCount": 4,
+                "interval": 0.9,
+                "angle": 180.0,
+                "angleStep": 35.0,
+                "shape": {
+                    "type": "fan",
+                    "count": 10,
+                    "angle": 290.0
+                }
+            }
+        ]
+    },
+    "CrossRing": {
+        "name": "交差する輪",
+        "waitTime": 2.5,
+        "moveSpeedRate": 0.0,
+        "shots": [
+            {
+                "bullet": "CrossRingLeft",
+                "aim": "fixed",
+                "repeatCount": 2,
+                "interval": 1.4,
+                "shape": {
+                    "type": "ring",
+                    "count": 8
+                }
+            },
+            {
+                "bullet": "CrossRingRight",
+                "aim": "fixed",
+                "repeatCount": 2,
+                "interval": 1.4,
+                "shape": {
+                    "type": "ring",
+                    "count": 8
+                }
+            }
+        ]
+    },
+    "Meteor": {
+        "name": "追いかける隕石",
+        "waitTime": 2.0,
+        "moveSpeedRate": 0.3,
+        "shots": [
+            {
+                "bullet": "Meteor",
+                "aim": "target",
+                "repeatCount": 5,
+                "interval": 0.5,
+                "shape": {
+                    "type": "area",
+                    "radius": 2.0,
+                    "delay": 1.1,
+                    "duration": 0.0,
+                    "hitInterval": 0.5,
+                    "lobHeight": 10.0
+                }
+            },
+            {
+                "bullet": "Meteor",
+                "aim": "target",
+                "startTime": 3.0,
+                "shape": {
+                    "type": "area",
+                    "radius": 3.5,
+                    "delay": 1.4,
+                    "duration": 0.0,
+                    "hitInterval": 0.5,
+                    "lobHeight": 12.0
+                }
+            }
+        ]
+    },
+    "Ricochet": {
+        "name": "跳ね返る弾",
+        "waitTime": 2.5,
+        "moveSpeedRate": 0.5,
+        "shots": [
+            {
+                "bullet": "Ricochet",
+                "aim": "target",
+                "repeatCount": 2,
+                "interval": 0.8,
+                "shape": {
+                    "type": "fan",
+                    "count": 3,
+                    "angle": 80.0
+                }
+            }
+        ]
+    },
+    "Boomerang": {
+        "name": "戻ってくる刃",
+        "waitTime": 2.5,
+        "moveSpeedRate": 0.2,
+        "shots": [
+            {
+                "bullet": "Boomerang",
+                "aim": "target",
+                "repeatCount": 2,
+                "interval": 0.9,
+                "shape": {
+                    "type": "fan",
+                    "count": 3,
+                    "angle": 60.0
+                }
+            }
+        ]
+    },
+    "HomingBall": {
+        "name": "追ってくる大玉",
+        "waitTime": 3.0,
+        "moveSpeedRate": 0.3,
+        "shots": [
+            {
+                "bullet": "HomingBall",
+                "aim": "target",
+                "shape": {
+                    "type": "fan",
+                    "count": 1,
+                    "angle": 60.0
+                }
+            }
+        ]
+    },
+    "EasySpiral": {
+        "name": "ゆるい回転弾幕",
+        "waitTime": 2.5,
+        "moveSpeedRate": 0.0,
+        "shots": [
+            {
+                "bullet": "EasySpiral",
+                "aim": "fixed",
+                "repeatCount": 15,
+                "interval": 0.25,
+                "angleStep": 11.0,
+                "shape": {
+                    "type": "ring",
+                    "count": 4
+                }
+            },
+            {
+                "bullet": "Blast",
+                "aim": "target",
+                "startTime": 2.0,
+                "shape": {
+                    "type": "area",
+                    "radius": 2.5,
+                    "delay": 1.5,
+                    "duration": 0.0,
+                    "hitInterval": 0.5,
+                    "lobHeight": 8.0
+                }
+            }
+        ]
     }
 }

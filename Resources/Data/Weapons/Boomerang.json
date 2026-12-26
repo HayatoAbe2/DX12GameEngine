@@ -28,6 +28,10 @@
                 }
             }
         },
-        "rarity": "Rare"
+        "rarity": "Rare",
+        "tags": [
+            "pierce",
+            "trajectory"
+        ]
     }
 }

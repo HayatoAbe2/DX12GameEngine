@@ -33,6 +33,10 @@
                 "interval": 0.1
             }
         },
-        "rarity": "Rare"
+        "rarity": "Rare",
+        "tags": [
+            "fire",
+            "rapidFire"
+        ]
     }
 }

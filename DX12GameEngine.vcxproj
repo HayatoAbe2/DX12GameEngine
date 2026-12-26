@@ -319,6 +319,8 @@ if exist "$(WindowsSdkDir)bin\$(WindowsSdkVersion)\x64\dxil.dll" copy "$(Windows
     <ClCompile Include="Application\Objects\Attack\AttackSelector.cpp" />
     <ClCompile Include="Application\Objects\Attack\AttackTester.cpp" />
     <ClCompile Include="Editor\PassiveEditor\PassiveEditor.cpp" />
+    <ClCompile Include="Editor\ItemTagEditor\ItemTagEditor.cpp" />
+    <ClCompile Include="Application\Objects\Item\ItemTagCatalog.cpp" />
     <ClCompile Include="Application\UI\Money\MoneyUI.cpp" />
     <ClCompile Include="Application\UI\BossHpBar\BossHpBar.cpp" />
     <ClCompile Include="Application\UI\BossCutIn\BossCutIn.cpp" />
@@ -574,6 +576,10 @@ if exist "$(WindowsSdkDir)bin\$(WindowsSdkVersion)\x64\dxil.dll" copy "$(Windows
     <ClInclude Include="Application\Data\AttackSerializer.h" />
     <ClInclude Include="Application\Data\DataField.h" />
     <ClInclude Include="Application\Data\DataFieldJson.h" />
+    <ClInclude Include="Application\Data\ItemTagJson.h" />
+    <ClInclude Include="Application\Objects\Item\ItemTag.h" />
+    <ClInclude Include="Application\Objects\Item\ItemTagCatalog.h" />
+    <ClInclude Include="Editor\ItemTagEditor\ItemTagEditor.h" />
     <ClInclude Include="Application\Objects\Attack\AttackCatalog.h" />
     <ClInclude Include="Application\Objects\Attack\AttackData.h" />
     <ClInclude Include="Application\Objects\Attack\AttackPhase.h" />
@@ -597,6 +603,7 @@ if exist "$(WindowsSdkDir)bin\$(WindowsSdkVersion)\x64\dxil.dll" copy "$(Windows
     <ClInclude Include="Editor\EditorFile.h" />
     <ClInclude Include="Editor\EditorUtil.h" />
     <ClInclude Include="Editor\DataFieldInput.h" />
+    <ClInclude Include="Editor\ItemTagInput.h" />
     <ClInclude Include="Editor\EnemyEditor\EnemyEditor.h" />
     <ClInclude Include="Editor\FloorEditor\FloorEditor.h" />
     <ClInclude Include="Editor\ModelAnimationNames.h" />

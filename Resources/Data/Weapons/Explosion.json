@@ -2,7 +2,7 @@
     "Explosion": {
         "displayName": "マジックボム",
         "modelName": "Spellbook.obj",
-        "description": "榴弾:放物線を描いて落ちる爆発弾を敵に向かって放つ",
+        "description": "爆発弾:放物線を描いて落ちる爆発弾を敵に向かって放つ",
         "weight": 0.4,
         "shootCoolTime": 0.5,
         "maxCharge": 3.0,
@@ -28,6 +28,9 @@
                 }
             }
         },
-        "rarity": "Common"
+        "rarity": "Common",
+        "tags": [
+            "area"
+        ]
     }
 }

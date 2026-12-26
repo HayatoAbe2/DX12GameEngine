@@ -1,5 +1,6 @@
 #include "Data/WeaponSerializer.h"
 #include "Data/DataFieldJson.h"
+#include "Data/ItemTagJson.h"
 #include "Objects/Bullet/BulletChangeRunner.h"
 #include <algorithm>
 #include <cmath>
@@ -203,6 +204,7 @@ WeaponData FromJson(const std::string& name, const json& j) {
 	}
 	w.description = Get<std::string>(j, "description", "");
 	w.rarity = Get<Rarity>(j, "rarity", Rarity::Common);
+	w.tags = ItemTagJson::Read(j);
 
 	w.stats.weight = Get(j, "weight", w.stats.weight);
 	w.stats.shootCoolTime = Get(j, "shootCoolTime", w.stats.shootCoolTime);
@@ -379,6 +381,7 @@ ojson ToJson(const WeaponData& w) {
 	if (!weaponTraits.empty()) { j["traits"] = weaponTraits; }
 
 	j["rarity"] = w.rarity;
+	ItemTagJson::Write(j, w.tags);
 	return j;
 }
 

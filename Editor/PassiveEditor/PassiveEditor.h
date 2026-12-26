@@ -26,6 +26,11 @@ public:
 	// 「出す」ボタンが押されたときに呼ばれる(引数は識別名)。設定するとボタンが出る
 	void SetOnSpawn(std::function<void(const std::string&)> onSpawn) { onSpawn_ = std::move(onSpawn); }
 
+	// タグ(識別名)を付けているパッシブの表示名
+	std::vector<std::string> FindTagUsers(const std::string& tagKey) const;
+	// タグの識別名の変更を、編集中の内容に反映する(ファイルは書き換え済み)
+	void ReplaceTags(const ItemTagChanges& changes);
+
 private:
 	// 編集対象1つ分
 	struct Entry {

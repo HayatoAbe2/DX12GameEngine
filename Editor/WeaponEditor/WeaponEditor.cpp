@@ -17,6 +17,7 @@
 #include "imgui.h"
 #include "imgui_stdlib.h"
 #include "Editor/EditorUtil.h"
+#include "Editor/ItemTagInput.h"
 #endif
 
 namespace {
@@ -263,6 +264,25 @@ void WeaponEditor::ApplySnapshot(Entry& entry, const std::string& snapshot) {
 	} catch (...) {}
 }
 
+std::vector<std::string> WeaponEditor::FindTagUsers(const std::string& tagKey) const {
+	std::vector<std::string> users;
+	for (const Entry& entry : entries_) {
+		if (entry.data.tags.Has(tagKey)) { users.push_back(entry.data.GetDisplayName()); }
+	}
+	return users;
+}
+
+void WeaponEditor::ReplaceTags(const ItemTagChanges& changes) {
+	for (Entry& entry : entries_) {
+		entry.data.tags.Replace(changes);
+		entry.history.Transform([&](const std::string& snapshot) {
+			WeaponData data = WeaponSerializer::FromJson(entry.key, nlohmann::json::parse(snapshot));
+			data.tags.Replace(changes);
+			return Snapshot(data);
+			});
+	}
+}
+
 void WeaponEditor::Undo(Entry& entry) {
 	if (auto snapshot = entry.history.Undo()) { ApplySnapshot(entry, *snapshot); }
 }
@@ -489,6 +509,7 @@ void WeaponEditor::DrawEditor(Entry& entry) {
 		// 説明文(拾う前の概要に表示)
 		ImGui::InputText("表示名", &w.displayName);
 		ImGui::InputTextMultiline("説明", &w.description, ImVec2(0.0f, ImGui::GetTextLineHeight() * 3.5f));
+		ItemTagInput::Draw(w.tags);
 
 		EditorUtil::DragFloat("重さ(射撃中の減速)", &w.stats.weight, 0.01f, 0.0f, 1.0f);
 		EditorUtil::DragFloat("クールタイム(秒)", &w.stats.shootCoolTime, 0.01f, 0.0f, 30.0f);

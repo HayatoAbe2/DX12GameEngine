@@ -28,6 +28,10 @@
                 }
             }
         },
-        "rarity": "Common"
+        "rarity": "Common",
+        "tags": [
+            "area",
+            "fire"
+        ]
     }
 }

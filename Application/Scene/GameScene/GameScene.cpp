@@ -9,6 +9,7 @@
 #include "Map/FloorSetting.h"
 #include "Data/RoomPlanSerializer.h"
 #include "Objects/Item/Passive/PassiveCatalog.h"
+#include "Objects/Item/ItemTagCatalog.h"
 #include "CameraTuning.h"
 #include "Tuning/TuningRegistry.h"
 #include "Tuning/TuningParams.h"
@@ -185,6 +186,7 @@ void GameScene::Initialize() {
 	attackEditor_ = std::make_unique<AttackEditor>();
 	attackTester_ = std::make_unique<AttackTester>();
 	attackEditor_->SetTester(attackTester_.get());
+	itemTagEditor_ = std::make_unique<ItemTagEditor>();
 
 	Update();
 
@@ -195,6 +197,18 @@ void GameScene::Initialize() {
 	passiveEditor_->SetOnApplied([this] { reloadPassivesRequested_ = true; });
 	attackEditor_->SetOnApplied([this] { enemyManager_->ReloadEnemyData(); }); // 攻撃も一緒に読み直す
 	attackEditor_->SetOnAttackRenamed([this](const std::string& oldName, const std::string& newName) { enemyEditor_->RenameAttack(oldName, newName); });
+	itemTagEditor_->SetFindUsers([this](const std::string& tagKey) {
+		std::vector<std::string> users = weaponEditor_->FindTagUsers(tagKey);
+		for (std::string& name : passiveEditor_->FindTagUsers(tagKey)) { users.push_back(std::move(name)); }
+		return users;
+		});
+	itemTagEditor_->SetOnSaved([this](const ItemTagChanges& changes) {
+		ItemTagCatalog::Reload();
+		weaponEditor_->ReplaceTags(changes);
+		passiveEditor_->ReplaceTags(changes);
+		weaponManager_->Reload();
+		reloadPassivesRequested_ = true;
+		});
 
 	// エディタの「出す」ボタン(保存して出す場合も、保存で再読み込みされた後に呼ばれる)
 	weaponEditor_->SetOnSpawn([this](const std::string& name) {
@@ -510,6 +524,7 @@ void GameScene::Draw() {
 	floorEditor_->Draw();
 	passiveEditor_->Draw();
 	weaponEditor_->Draw();
+	itemTagEditor_->Draw();
 	weaponIcons_->DrawImGui();
 
 	// チュートリアルの進み具合(チュートリアル部屋にいるときだけ)

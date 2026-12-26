@@ -28,6 +28,11 @@ public:
 	// 選択中の武器の名前と、編集中のモデルの補正(保存前のプレビュー用)。選択していなければ false
 	bool GetEditingModelOffset(std::string& name, WeaponModelOffset& offset) const;
 
+	// タグ(識別名)を付けている武器の表示名
+	std::vector<std::string> FindTagUsers(const std::string& tagKey) const;
+	// タグの識別名の変更を、編集中の内容に反映する(ファイルは書き換え済み)
+	void ReplaceTags(const ItemTagChanges& changes);
+
 private:
 	// 編集対象1つ分(1つのキー = 1つの武器)
 	struct Entry {

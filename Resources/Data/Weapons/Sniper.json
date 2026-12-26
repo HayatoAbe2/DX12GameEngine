@@ -29,6 +29,9 @@
                 }
             }
         },
-        "rarity": "Rare"
+        "rarity": "Rare",
+        "tags": [
+            "trajectory"
+        ]
     }
 }

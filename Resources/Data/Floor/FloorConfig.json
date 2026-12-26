@@ -1,15 +1,6 @@
 {
-    "bossDepth": 10,
-    "fixedRooms": [
-        {
-            "depth": 1,
-            "type": "Combat"
-        },
-        {
-            "depth": 5,
-            "type": "Shop"
-        }
-    ],
+    "bossDepth": 2,
+    "fixedRooms": [],
     "roomRates": {
         "Combat": {
             "weight": 81.0,
@@ -85,35 +76,40 @@
             "weight": 10.0,
             "enemyCountRate": 0.6,
             "damageRate": 0.8,
-            "hpRate": 0.5
+            "hpRate": 0.5,
+            "moneyRate": 0.7
         },
         {
             "level": 2,
             "weight": 20.0,
             "enemyCountRate": 0.8,
             "damageRate": 0.9,
-            "hpRate": 0.75
+            "hpRate": 0.75,
+            "moneyRate": 0.85
         },
         {
             "level": 3,
             "weight": 40.0,
             "enemyCountRate": 1.0,
             "damageRate": 1.0,
-            "hpRate": 1.0
+            "hpRate": 1.0,
+            "moneyRate": 1.0
         },
         {
             "level": 4,
             "weight": 20.0,
             "enemyCountRate": 1.2,
             "damageRate": 1.1,
-            "hpRate": 1.25
+            "hpRate": 1.25,
+            "moneyRate": 1.15
         },
         {
             "level": 5,
             "weight": 10.0,
             "enemyCountRate": 1.4,
             "damageRate": 1.25,
-            "hpRate": 1.5
+            "hpRate": 1.5,
+            "moneyRate": 1.3
         }
     ]
 }

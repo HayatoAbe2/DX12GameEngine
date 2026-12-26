@@ -24,6 +24,9 @@
                 }
             }
         },
-        "rarity": "Epic"
+        "rarity": "Epic",
+        "tags": [
+            "trajectory"
+        ]
     }
 }

@@ -12,6 +12,7 @@
 #include "imgui.h"
 #include "imgui_stdlib.h"
 #include "Editor/EditorUtil.h"
+#include "Editor/ItemTagInput.h"
 #endif
 
 namespace {
@@ -265,6 +266,25 @@ void PassiveEditor::ApplySnapshot(Entry& entry, const std::string& snapshot) {
 	} catch (...) {}
 }
 
+std::vector<std::string> PassiveEditor::FindTagUsers(const std::string& tagKey) const {
+	std::vector<std::string> users;
+	for (const Entry& entry : entries_) {
+		if (entry.data.tags.Has(tagKey)) { users.push_back(entry.data.name); }
+	}
+	return users;
+}
+
+void PassiveEditor::ReplaceTags(const ItemTagChanges& changes) {
+	for (Entry& entry : entries_) {
+		entry.data.tags.Replace(changes);
+		entry.history.Transform([&](const std::string& snapshot) {
+			PassiveData data = PassiveSerializer::FromJson(entry.data.key, nlohmann::json::parse(snapshot));
+			data.tags.Replace(changes);
+			return Snapshot(data);
+			});
+	}
+}
+
 void PassiveEditor::Undo(Entry& entry) {
 	if (auto snapshot = entry.history.Undo()) { ApplySnapshot(entry, *snapshot); }
 }
@@ -467,6 +487,7 @@ void PassiveEditor::DrawBasic(PassiveData& d) {
 	ImGui::InputText("表示名", &d.name);
 	DrawImageSelect(d);
 	DrawDescription(d);
+	ItemTagInput::Draw(d.tags);
 	ImGui::Checkbox("抽選で出る", &d.canAppear);
 	if (ImGui::IsItemHovered()) {
 		ImGui::SetTooltip("切ると、宝箱・ショップ・部屋の報酬に出なくなります\n(「プレイヤーの足元に出す」では出せます)");

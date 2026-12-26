@@ -28,6 +28,7 @@
 #include "Editor/FloorEditor/FloorEditor.h"
 #include "Editor/PassiveEditor/PassiveEditor.h"
 #include "Editor/AttackEditor/AttackEditor.h"
+#include "Editor/ItemTagEditor/ItemTagEditor.h"
 
 // ゲームシーン
 class GameScene final : public BaseScene {
@@ -171,6 +172,7 @@ private:
 	std::unique_ptr<FloorEditor> floorEditor_ = nullptr;
 	std::unique_ptr<PassiveEditor> passiveEditor_ = nullptr;
 	std::unique_ptr<AttackEditor> attackEditor_ = nullptr;
+	std::unique_ptr<ItemTagEditor> itemTagEditor_ = nullptr;
 	// 攻撃エディタの試し撃ち
 	std::unique_ptr<AttackTester> attackTester_ = nullptr;
 

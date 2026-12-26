@@ -1,4 +1,5 @@
 #include "Data/PassiveSerializer.h"
+#include "Data/ItemTagJson.h"
 #include "Objects/Item/Passive/PassiveText.h"
 #include <algorithm>
 #include <array>
@@ -135,6 +136,7 @@ PassiveData FromJson(const std::string& key, const json& j) {
 	p.description = Get<std::string>(j, "description", "");
 	p.image = Get<std::string>(j, "image", "");
 	p.canAppear = Get(j, "canAppear", p.canAppear);
+	p.tags = ItemTagJson::Read(j);
 	p.always = ReadEffects<AlwaysEffect>(j, "always");
 
 	const auto rules = j.find("rules");
@@ -153,6 +155,7 @@ ojson ToJson(const PassiveData& p) {
 	j["description"] = p.description;
 	j["image"] = p.image;
 	j["canAppear"] = p.canAppear;
+	ItemTagJson::Write(j, p.tags);
 	// 使っていないものは書かない
 	if (!p.always.empty()) { j["always"] = WriteEffects(p.always); }
 	if (!p.rules.empty()) {

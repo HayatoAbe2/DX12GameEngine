@@ -86,5 +86,200 @@
                 }
             }
         }
+    },
+    "SplitFlower": {
+        "damage": 8.0,
+        "radius": 0.8,
+        "speed": 9.0,
+        "lifeTime": 240,
+        "knockback": 0.2,
+        "color": [1.0, 0.15, 0.4, 1.0],
+        "changes": [
+            {
+                "time": 0.5,
+                "type": "speed",
+                "speed": 0.0,
+                "duration": 0.4
+            },
+            {
+                "time": 1.2,
+                "type": "split",
+                "count": 6,
+                "angle": 360.0,
+                "speed": 5.0,
+                "radiusRate": 0.55,
+                "damageRate": 0.6
+            }
+        ]
+    },
+    "StopAndAim": {
+        "damage": 6.0,
+        "radius": 0.45,
+        "speed": 8.0,
+        "lifeTime": 210,
+        "knockback": 0.1,
+        "color": [0.05, 0.45, 1.0, 1.0],
+        "changes": [
+            {
+                "time": 0.3,
+                "type": "speed",
+                "speed": 0.0,
+                "duration": 0.3
+            },
+            {
+                "time": 1.0,
+                "type": "aim",
+                "angle": 0.0
+            },
+            {
+                "time": 1.0,
+                "type": "speed",
+                "speed": 11.0,
+                "duration": 0.0
+            }
+        ]
+    },
+    "FlameSweep": {
+        "damage": 5.0,
+        "radius": 0.7,
+        "speed": 11.0,
+        "lifeTime": 75,
+        "knockback": 0.1,
+        "color": [1.0, 0.25, 0.02, 1.0],
+        "traits": {
+            "onHitEnemy": {
+                "burn": {
+                    "stack": 50.0
+                }
+            }
+        }
+    },
+    "GapRing": {
+        "damage": 6.0,
+        "radius": 0.5,
+        "speed": 5.5,
+        "lifeTime": 240,
+        "knockback": 0.1,
+        "color": [0.6, 0.15, 0.9, 1.0]
+    },
+    "CrossRingLeft": {
+        "damage": 5.0,
+        "radius": 0.45,
+        "speed": 6.0,
+        "lifeTime": 210,
+        "knockback": 0.1,
+        "color": [0.9, 0.1, 0.6, 1.0],
+        "changes": [
+            {
+                "time": 0.2,
+                "type": "turn",
+                "angle": 120.0,
+                "duration": 1.5
+            }
+        ]
+    },
+    "CrossRingRight": {
+        "damage": 5.0,
+        "radius": 0.45,
+        "speed": 6.0,
+        "lifeTime": 210,
+        "knockback": 0.1,
+        "color": [0.2, 0.2, 1.0, 1.0],
+        "changes": [
+            {
+                "time": 0.2,
+                "type": "turn",
+                "angle": -120.0,
+                "duration": 1.5
+            }
+        ]
+    },
+    "Meteor": {
+        "damage": 12.0,
+        "radius": 0.4,
+        "speed": 10.0,
+        "lifeTime": 60,
+        "knockback": 0.3,
+        "color": [1.0, 0.2, 0.02, 1.0]
+    },
+    "Ricochet": {
+        "damage": 7.0,
+        "radius": 0.5,
+        "speed": 9.0,
+        "lifeTime": 300,
+        "knockback": 0.2,
+        "color": [0.9, 0.7, 0.05, 1.0],
+        "traits": {
+            "onHitWall": {
+                "ricochet": {
+                    "count": 3,
+                    "onHitEnemy": false,
+                    "toEnemy": false
+                }
+            }
+        }
+    },
+    "Boomerang": {
+        "damage": 8.0,
+        "radius": 0.7,
+        "speed": 14.0,
+        "lifeTime": 240,
+        "knockback": 0.2,
+        "color": [0.1, 0.8, 0.25, 1.0],
+        "traits": {
+            "move": {
+                "boomerang": {
+                    "distance": 9.0,
+                    "returnSpeed": 12.0
+                }
+            }
+        }
+    },
+    "HomingBall": {
+        "damage": 14.0,
+        "radius": 1.2,
+        "speed": 4.5,
+        "lifeTime": 270,
+        "knockback": 0.4,
+        "color": [0.8, 0.03, 0.03, 1.0],
+        "changes": [
+            {
+                "time": 0.6,
+                "type": "aim",
+                "angle": 0.0
+            },
+            {
+                "time": 1.2,
+                "type": "aim",
+                "angle": 0.0
+            },
+            {
+                "time": 1.8,
+                "type": "aim",
+                "angle": 0.0
+            },
+            {
+                "time": 2.4,
+                "type": "aim",
+                "angle": 0.0
+            },
+            {
+                "time": 3.0,
+                "type": "split",
+                "count": 8,
+                "angle": 360.0,
+                "speed": 6.0,
+                "radiusRate": 0.4,
+                "damageRate": 0.5
+            }
+        ]
+    },
+    "EasySpiral": {
+        "damage": 5.0,
+        "radius": 0.5,
+        "speed": 6.0,
+        "lifeTime": 210,
+        "knockback": 0.1,
+        "color": [0.6, 0.15, 0.9, 1.0]
     }
 }
