@@ -1,5 +1,5 @@
 #include "Data/AttackSerializer.h"
-#include "Data/JsonFormat.h"
+#include "Data/DataFieldJson.h"
 #include <algorithm>
 #include <array>
 #include <format>
@@ -27,40 +27,12 @@ T Get(const json& j, const char* key, T defaultValue) {
 	}
 }
 
-// ---- 値1つ分(形の Fields から呼ばれる) ----
-void ReadField(const json& j, const DataField& field, float& value) {
-	value = std::clamp(Get(j, field.key, value), field.min, field.max);
-}
-void ReadField(const json& j, const DataField& field, int& value) {
-	value = std::clamp(Get(j, field.key, value), int(field.min), int(field.max));
-}
-
-ojson WriteField(float value) { return JsonFloat(value); }
-ojson WriteField(int value) { return value; }
-
-// "type" と同じ名前の形を、一覧(ShotShape)から探して読み込む。I: 調べる番号
-template <size_t I = 0>
-bool ReadShape(const json& j, const std::string& type, ShotShape& out) {
-	if constexpr (I < std::variant_size_v<ShotShape>) {
-		using Shape = std::variant_alternative_t<I, ShotShape>;
-		if (type == Shape::kType) {
-			Shape shape;
-			Shape::Fields(shape, [&j](const DataField& field, auto& value) { ReadField(j, field, value); });
-			out = shape;
-			return true;
-		}
-		return ReadShape<I + 1>(j, type, out);
-	} else {
-		return false;
-	}
-}
-
 // 形が分からない発射は使わない
 bool ReadShot(const json& j, AttackShot& shot) {
 	if (!j.is_object()) { return false; }
 	const auto shape = j.find("shape");
 	if (shape == j.end() || !shape->is_object()) { return false; }
-	if (!ReadShape(*shape, Get<std::string>(*shape, "type", ""), shot.shape)) { return false; }
+	if (!DataFieldJson::Read(*shape, shot.shape)) { return false; }
 
 	shot.bulletName = Get<std::string>(j, "bullet", "");
 	shot.startTime = (std::max)(Get(j, "startTime", shot.startTime), 0.0f);
@@ -83,7 +55,7 @@ ojson WriteShot(const AttackShot& shot) {
 
 	// 既定値と違うものだけ書く
 	auto write = [&j](const char* key, auto value, auto defaultValue) {
-		if (value != defaultValue) { j[key] = WriteField(value); }
+		if (value != defaultValue) { j[key] = DataFieldJson::WriteField(value); }
 		};
 	write("startTime", shot.startTime, defaults.startTime);
 	write("repeatCount", shot.repeatCount, defaults.repeatCount);
@@ -92,13 +64,9 @@ ojson WriteShot(const AttackShot& shot) {
 	write("angleStep", shot.angleStep, defaults.angleStep);
 	write("speedStep", shot.speedStep, defaults.speedStep);
 
-	std::visit([&j](const auto& shape) {
-		using Shape = std::decay_t<decltype(shape)>;
-		ojson s = ojson::object();
-		s["type"] = Shape::kType;
-		Shape::Fields(shape, [&s](const DataField& field, const auto& value) { s[field.key] = WriteField(value); });
-		j["shape"] = std::move(s);
-		}, shot.shape);
+	ojson shape = ojson::object();
+	DataFieldJson::Write(shape, shot.shape);
+	j["shape"] = std::move(shape);
 	return j;
 }
 

@@ -4,9 +4,16 @@
 #include "Objects/Character/Status/Burn/BurnTuning.h"
 #include "Objects/Character/Status/Freeze/FreezeTuning.h"
 #include "imgui.h"
+#include "Editor/DataFieldInput.h"
 #include "Editor/EditorUtil.h"
 #include <algorithm>
 #include <cmath>
+#include <format>
+
+namespace {
+	constexpr float kMaxChangeTime = 60.0f;			// 途中変化の時間の入力の上限(秒)
+	constexpr float kNewChangeInterval = 0.5f;		// 追加した変化を、最後の変化から何秒後にするか
+}
 
 void BulletFields::DrawBasic(BulletData& b) {
 	EditorUtil::DragFloat("ダメージ", &b.damage, 0.1f, -1000.0f, 10000.0f, "%.1f");
@@ -130,7 +137,53 @@ void BulletFields::DrawTraits(BulletData& bullet, User user) {
 		}
 	});
 }
+
+void BulletFields::DrawChanges(std::vector<BulletChange>& changes) {
+	EditorUtil::Note("起こる時間は、弾を撃ってからの秒数です。かける時間が0なら、すぐに変わります");
+
+	int removeIndex = -1;
+	int duplicateIndex = -1;
+	ImGui::PushID("changes");
+	for (int i = 0; i < int(changes.size()); ++i) {
+		BulletChange& change = changes[i];
+		ImGui::PushID(i);
+		// ### から後ろだけがIDになるので、時間や種類を変えても開いたまま
+		const std::string label = std::format("{:.2f}秒: {}###change", change.time, DataFieldInput::TypeLabel(change.action));
+		ImGui::SetNextItemOpen(true, ImGuiCond_FirstUseEver);
+		if (ImGui::TreeNode(label.c_str())) {
+			if (ImGui::Button("複製")) { duplicateIndex = i; }
+			ImGui::SameLine();
+			if (ImGui::Button("削除")) { removeIndex = i; }
+			EditorUtil::DragFloat("起こる時間(秒)", &change.time, 0.01f, 0.0f, kMaxChangeTime);
+			DataFieldInput::Draw("起こること", change.action);
+			if (std::holds_alternative<SplitChange>(change.action)) {
+				ImGui::TextDisabled("広がり360で全方向。残りの寿命と、この後の変化は引き継ぎます");
+			}
+			ImGui::TreePop();
+		}
+		ImGui::PopID();
+	}
+	ImGui::PopID();
+
+	if (duplicateIndex >= 0) {
+		const BulletChange copy = changes[duplicateIndex];
+		changes.insert(changes.begin() + duplicateIndex + 1, copy);
+	}
+	if (removeIndex >= 0) { changes.erase(changes.begin() + removeIndex); }
+
+	if (ImGui::Button("途中変化を追加")) {
+		BulletChange change;
+		if (!changes.empty()) { change.time = changes.back().time + kNewChangeInterval; }
+		changes.push_back(change);
+	}
+
+	// 時間の早い順に並べ直す(入力中に動くと編集しにくいので、操作が終わってから)
+	if (!ImGui::IsAnyItemActive()) {
+		std::stable_sort(changes.begin(), changes.end(), [](const BulletChange& a, const BulletChange& b) { return a.time < b.time; });
+	}
+}
 #else
 void BulletFields::DrawBasic(BulletData&) {}
 void BulletFields::DrawTraits(BulletData&, User) {}
+void BulletFields::DrawChanges(std::vector<BulletChange>&) {}
 #endif

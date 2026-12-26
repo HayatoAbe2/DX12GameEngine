@@ -1,12 +1,12 @@
 #pragma once
 #include "GameCommon.h"
+#include "BulletChangeRunner.h"
 #include "Objects/Weapon/WeaponStatus.h"
 #include <memory>
 #include <Timer/Timer.h>
 #include "Effect/EffectManager.h"
 #include "Objects/DamageArea/DamageAreaManager.h"
 #include <Objects/Character/Character.h>
-#include <HitboxDisplay/HitboxDisplay.h>
 
 class MapCheck;
 class BulletParticles;
@@ -18,7 +18,10 @@ class Bullet {
 public:
 	Bullet(const Vector2& pos, const Vector2& direction, const BulletData& data, Character* from);
 	~Bullet() = default;
-	void Update(MapCheck* mapCheck, EffectManager* effectManager, DamageAreaManager* damageAreaManager);
+	// playerPosition: 敵の弾が、途中で狙い直すときの相手の位置
+	// splitBullets: 分裂したときに、分かれた弾を足す先
+	void Update(MapCheck* mapCheck, EffectManager* effectManager, DamageAreaManager* damageAreaManager,
+		const Vector2& playerPosition, std::vector<std::unique_ptr<Bullet>>& splitBullets);
 	// 光の粒を出す先を受け取り、発射したときの光を出す(BulletManager に追加されたときに呼ばれる)
 	void OnAdded(BulletParticles* particles);
 	// 弾本体(中心が明るく外側がぼやける光の玉 + 尾)の粒を出す。描画の前に毎フレーム呼ぶ
@@ -40,6 +43,13 @@ public:
 	void OnHitWall(EffectManager* effectManager, DamageAreaManager* damageAreaManager);
 	void OnHitAnything(EffectManager* effectManager, DamageAreaManager* damageAreaManager);
 private:
+	// 分裂するとき、元の弾の状態を引き継ぐためのコピー(撃ったキャラが先に消えていてもよい)
+	Bullet(const Bullet&) = default;
+
+	// 途中変化を進める。分裂して消えたら true
+	bool UpdateChanges(const Vector2& playerPosition, std::vector<std::unique_ptr<Bullet>>& splitBullets);
+	// 分裂する(自分は消える)
+	void Split(const SplitChange& split, std::vector<std::unique_ptr<Bullet>>& splitBullets);
 	// 移動の処理
 	void Move(MapCheck* mapCheck, EffectManager* effectManager, DamageAreaManager* damageAreaManager);
 	// ブーメランの移動(行きは遅くなって止まり、帰りは撃った人へ戻る)
@@ -64,8 +74,6 @@ private:
 
 	// 衝突判定
 	Circle collider_;
-	// ヒット範囲表示
-	std::unique_ptr<HitboxDisplay> hitboxDisplay_;
 
 	// 前フレーム座標
 	Vector2 prePos_{};
@@ -73,6 +81,8 @@ private:
 	Vector2 velocity_{};
 	// 生存時間
 	int lifeTime_ = 0;
+	// 途中変化
+	BulletChangeRunner changeRunner_;
 
 	// 死亡フラグ(判定をやめて、次の更新で弾リストから消える)
 	bool isDead_ = false;
@@ -107,6 +117,7 @@ private:
 	static constexpr float kTrailScale = 3.2f;		// 尾の大きさ
 	static constexpr int kTrailLifeTime = 10;		// 尾が残るフレーム数
 	static constexpr int kMaxTrailPerFrame = 4;		// 1フレームに出す尾の最大数
+	static constexpr float kMinTrailMove = 0.05f;	// これより動いていなければ尾を出さない(半径に対する割合。止まった弾に重なって明るくなるため)
 	Vector3 trailPrev_{};		// 前回尾を出した位置
 	bool hasTrailPrev_ = false;
 

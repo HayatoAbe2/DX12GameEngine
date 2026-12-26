@@ -11,6 +11,7 @@
 #include "imgui.h"
 #include "imgui_stdlib.h"
 #include "Editor/BulletFields/BulletFields.h"
+#include "Editor/DataFieldInput.h"
 #include "Editor/EditorUtil.h"
 #endif
 
@@ -38,29 +39,6 @@ namespace {
 		{ "撃ち始めの向き", "攻撃を始めたときのプレイヤーの方向へ撃ち続けます" },
 		{ "決まった向き", "プレイヤーに関係なく撃ちます(角度0で右、90で上)" },
 	} };
-
-	// 値1つ分の入力(形の Fields から呼ばれる)
-	void DrawField(const DataField& field, float& value) {
-		EditorUtil::DragFloat(field.label, &value, field.speed, field.min, field.max);
-	}
-	void DrawField(const DataField& field, int& value) {
-		EditorUtil::DragInt(field.label, &value, field.speed, int(field.min), int(field.max));
-	}
-
-	const char* ShapeLabel(const ShotShape& shape) {
-		return std::visit([](const auto& s) { return std::decay_t<decltype(s)>::kLabel; }, shape);
-	}
-
-	// 形の一覧から選ぶ。I: 並べる番号
-	template <size_t I = 0>
-	void DrawShapeItems(ShotShape& shape) {
-		if constexpr (I < std::variant_size_v<ShotShape>) {
-			using Shape = std::variant_alternative_t<I, ShotShape>;
-			const bool selected = shape.index() == I;
-			if (ImGui::Selectable(Shape::kLabel, selected) && !selected) { shape = Shape{}; }
-			DrawShapeItems<I + 1>(shape);
-		}
-	}
 
 	std::string Join(const std::vector<std::string>& names) {
 		std::string text;
@@ -455,14 +433,21 @@ void AttackEditor::DrawAttack([[maybe_unused]] AttackList::Entry& entry) {
 	// 目安
 	float duration = 0.0f;
 	int bulletCount = 0;
+	double splitCount = 0.0;	// 分裂し終わったときの数
 	for (const AttackShot& shot : attack.shots) {
 		duration = (std::max)(duration, shot.startTime + shot.interval * float(shot.repeatCount - 1));
 		const int count = std::visit([](const auto& shape) {
 			if constexpr (requires { shape.count; }) { return shape.count; } else { return 0; }
 			}, shot.shape);
 		bulletCount += count * shot.repeatCount;
+		const BulletList::Entry* bullet = bullets_.Find(shot.bulletName);
+		splitCount += count * shot.repeatCount * (bullet ? GetSplitTotal(bullet->data.changes) : 1.0);
 	}
 	ImGui::TextDisabled("撃ち終わるまで %.2f秒 / 弾の合計 %d発", duration, bulletCount);
+	if (splitCount > double(bulletCount)) {
+		ImGui::SameLine();
+		ImGui::TextDisabled("(分裂すると %.0f発)", splitCount);
+	}
 
 	DrawShots(attack);
 
@@ -484,7 +469,7 @@ void AttackEditor::DrawShots([[maybe_unused]] AttackData& attack) {
 	for (int i = 0; i < count; ++i) {
 		ImGui::PushID(i);
 		// ### から後ろだけがIDになるので、形や弾を変えても開いたまま
-		const std::string label = std::format("発射{}: {} / {}###shot", i + 1, ShapeLabel(shots[i].shape), shots[i].bulletName);
+		const std::string label = std::format("発射{}: {} / {}###shot", i + 1, DataFieldInput::TypeLabel(shots[i].shape), shots[i].bulletName);
 		if (ImGui::CollapsingHeader(label.c_str(), ImGuiTreeNodeFlags_DefaultOpen)) {
 			ImGui::Indent();
 			ImGui::BeginDisabled(i == 0);
@@ -546,17 +531,7 @@ void AttackEditor::DrawShot([[maybe_unused]] AttackShot& shot) {
 	}
 
 	// ---- どう出すか ----
-	if (ImGui::BeginCombo("形", ShapeLabel(shot.shape))) {
-		DrawShapeItems(shot.shape);
-		ImGui::EndCombo();
-	}
-	std::visit([](auto& shape) {
-		std::decay_t<decltype(shape)>::Fields(shape, [](const DataField& field, auto& value) {
-			ImGui::PushID(field.key);
-			DrawField(field, value);
-			ImGui::PopID();
-			});
-		}, shot.shape);
+	DataFieldInput::Draw("形", shot.shape);
 
 	// ---- いつ ----
 	EditorUtil::DragFloat("撃ち始める時間(秒)", &shot.startTime, 0.01f, 0.0f, kMaxShotTime);
@@ -599,6 +574,7 @@ void AttackEditor::DrawBullet([[maybe_unused]] BulletList::Entry& entry) {
 
 	if (ImGui::CollapsingHeader("基本", ImGuiTreeNodeFlags_DefaultOpen)) { BulletFields::DrawBasic(entry.data); }
 	if (ImGui::CollapsingHeader("弾の性質", ImGuiTreeNodeFlags_DefaultOpen)) { BulletFields::DrawTraits(entry.data, BulletFields::User::Enemy); }
+	if (ImGui::CollapsingHeader("途中変化", ImGuiTreeNodeFlags_DefaultOpen)) { BulletFields::DrawChanges(entry.data.changes); }
 
 	// 操作が終わったタイミングで履歴に積む(ドラッグ・入力中は積まない)
 	if (!ImGui::IsAnyItemActive()) { bullets_.Commit(entry); }

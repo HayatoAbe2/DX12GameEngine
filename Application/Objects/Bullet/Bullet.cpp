@@ -35,6 +35,11 @@ data_(data), user_(from){
 		launchPos_ = pos;
 	}
 
+	// 途中変化は速度を書き換えるので、速度を使わない動きの弾では使わない
+	if (!data_.traits.move.orbit && !data_.traits.move.boomerang) {
+		changeRunner_.Start(data_.changes, direction);
+	}
+
 	prePos_ = pos;
 }
 
@@ -92,6 +97,7 @@ void Bullet::EmitBody() {
 	}
 
 	// 尾(前回の位置から今の位置までの間に並べて、速い弾でも途切れないように)
+	if (hasTrailPrev_ && Length(pos - trailPrev_) < r * kMinTrailMove) { return; }
 	if (hasTrailPrev_) {
 		Vector3 diff = pos - trailPrev_;
 		float distance = Length(diff);
@@ -200,7 +206,8 @@ void Bullet::RecordHit(const Character* target) {
 	hitRecords_.push_back({ target, interval });
 }
 
-void Bullet::Update(MapCheck* mapCheck, EffectManager* effectManager, DamageAreaManager* damageAreaManager) {
+void Bullet::Update(MapCheck* mapCheck, EffectManager* effectManager, DamageAreaManager* damageAreaManager,
+	const Vector2& playerPosition, std::vector<std::unique_ptr<Bullet>>& splitBullets) {
 	auto& ctx = GameContext::GetInstance();
 
 	// 同じ敵に当たれない時間を進める
@@ -210,7 +217,7 @@ void Bullet::Update(MapCheck* mapCheck, EffectManager* effectManager, DamageArea
 		std::erase_if(hitRecords_, [](const HitRecord& r) { return r.remaining <= 0.0f; });
 	}
 
-	if (!isDead_) {
+	if (!isDead_ && !UpdateChanges(playerPosition, splitBullets)) {
 		Move(mapCheck, effectManager, damageAreaManager);
 
 		lifeTime_--;
@@ -219,6 +226,38 @@ void Bullet::Update(MapCheck* mapCheck, EffectManager* effectManager, DamageArea
 			EmitVanish();
 		}
 	}
+}
+
+bool Bullet::UpdateChanges(const Vector2& playerPosition, std::vector<std::unique_ptr<Bullet>>& splitBullets) {
+	// 狙う相手(プレイヤーの弾は、向きを変えない)
+	std::optional<Vector2> target;
+	if (team_ == Team::Enemy) { target = playerPosition; }
+
+	const SplitChange* split = changeRunner_.Update(GameContext::GetInstance().GetDeltatime(), collider_.center, target, velocity_);
+	if (!split) { return false; }
+	Split(*split, splitBullets);
+	return true;
+}
+
+void Bullet::Split(const SplitChange& split, std::vector<std::unique_ptr<Bullet>>& splitBullets) {
+	const Vector2& front = changeRunner_.GetDirection();
+	const float frontAngle = std::atan2(front.y, front.x);
+	for (int i = 0; i < split.count; ++i) {
+		const float angle = frontAngle + split.GetAngle(i) * std::numbers::pi_v<float> / 180.0f;
+
+		std::unique_ptr<Bullet> bullet(new Bullet(*this)); // コピーは private なので make_unique は使えない
+		BulletData& data = bullet->data_;
+		data.speed = split.speed;
+		data.radius *= split.radiusRate;
+		data.damage *= split.damageRate;
+		if (data.traits.onHitAnything.explode) { data.traits.onHitAnything.explode->damage *= split.damageRate; }
+		bullet->collider_.radius = data.radius;
+		bullet->velocity_ = Vector2{ std::cos(angle), std::sin(angle) } * split.speed;
+		splitBullets.push_back(std::move(bullet));
+	}
+
+	isDead_ = true;
+	EmitVanish();
 }
 
 void Bullet::Hit() {

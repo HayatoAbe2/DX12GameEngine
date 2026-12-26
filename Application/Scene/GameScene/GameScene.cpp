@@ -343,7 +343,7 @@ void GameScene::Update() {
 				attackTester_->Update(ctx.GetDeltatime(), ToXZ(player_->GetTransform().translate), bulletManager_.get());
 
 				// 弾の処理
-				bulletManager_->Update(mapCheck_.get(), effectManager_.get(), damageAreaManager_.get());
+				bulletManager_->Update(mapCheck_.get(), effectManager_.get(), damageAreaManager_.get(), ToXZ(player_->GetTransform().translate));
 
 				// ダメージエリア処理
 				damageAreaManager_->Update(effectManager_.get());

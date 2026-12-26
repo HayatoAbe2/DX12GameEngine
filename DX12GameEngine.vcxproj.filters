@@ -213,6 +213,7 @@
     <ClCompile Include="Application\Objects\Bullet\Bullet.cpp" />
     <ClCompile Include="Application\Objects\Bullet\BulletManager.cpp" />
     <ClCompile Include="Application\Objects\Bullet\BulletParticles.cpp" />
+    <ClCompile Include="Application\Objects\Bullet\BulletChangeRunner.cpp" />
     <ClCompile Include="Application\Effect\EffectManager.cpp" />
     <ClCompile Include="Application\Objects\Character\Enemy\Enemy.cpp" />
     <ClCompile Include="Application\Objects\Character\Enemy\EnemyManager\EnemyManager.cpp" />
@@ -603,6 +604,8 @@
     <ClInclude Include="Application\Objects\Bullet\Bullet.h" />
     <ClInclude Include="Application\Objects\Bullet\BulletManager.h" />
     <ClInclude Include="Application\Objects\Bullet\BulletParticles.h" />
+    <ClInclude Include="Application\Objects\Bullet\BulletChangeRunner.h" />
+    <ClInclude Include="Application\Objects\Bullet\BulletChange.h" />
     <ClInclude Include="Application\Effect\EffectManager.h" />
     <ClInclude Include="Application\Objects\Character\Enemy\Enemy.h" />
     <ClInclude Include="Application\Objects\Character\Enemy\EnemyManager\EnemyManager.h" />
@@ -681,6 +684,7 @@
     <ClInclude Include="Application\Data\PassiveSerializer.h" />
     <ClInclude Include="Application\Data\AttackSerializer.h" />
     <ClInclude Include="Application\Data\DataField.h" />
+    <ClInclude Include="Application\Data\DataFieldJson.h" />
     <ClInclude Include="Application\Objects\Attack\AttackCatalog.h" />
     <ClInclude Include="Application\Objects\Attack\AttackData.h" />
     <ClInclude Include="Application\Objects\Attack\AttackPhase.h" />
@@ -741,6 +745,7 @@
     <ClInclude Include="Editor\EditHistory.h" />
     <ClInclude Include="Editor\EditorFile.h" />
     <ClInclude Include="Editor\EditorUtil.h" />
+    <ClInclude Include="Editor\DataFieldInput.h" />
     <ClInclude Include="Editor\WeaponEditor\WeaponEditor.h" />
     <ClInclude Include="Editor\AttackEditor\AttackEditor.h" />
     <ClInclude Include="Editor\BulletFields\BulletFields.h" />

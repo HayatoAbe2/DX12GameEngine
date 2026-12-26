@@ -1,5 +1,6 @@
 #pragma once
 #include "Rarity.h"
+#include "Objects/Bullet/BulletChange.h"
 #include "Objects/Weapon/Trait/BulletTrait.h"
 #include "GameCommon.h"
 #include <Timer/Timer.h>
@@ -105,6 +106,8 @@ struct BulletData {
 
 	// 属性(弾の性質)
 	BulletTraits traits;
+	// 飛んでいる間に起こる変化
+	std::vector<BulletChange> changes;
 	// 弾の色
 	Vector4 color;
 

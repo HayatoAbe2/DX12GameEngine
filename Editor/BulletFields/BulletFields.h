@@ -17,4 +17,7 @@ namespace BulletFields {
 
 	// 弾の性質(移動・当たったとき)
 	void DrawTraits(BulletData& bullet, User user);
+
+	// 途中変化(飛んでいる間に起こること)の一覧
+	void DrawChanges(std::vector<BulletChange>& changes);
 }

@@ -1,5 +1,6 @@
 #include "Data/WeaponSerializer.h"
-#include "Data/JsonFormat.h"
+#include "Data/DataFieldJson.h"
+#include "Objects/Bullet/BulletChangeRunner.h"
 #include <algorithm>
 #include <cmath>
 #include <format>
@@ -29,6 +30,11 @@ const json* Obj(const json& j, const char* key) {
 	const auto it = j.find(key);
 	return (it != j.end() && it->is_object()) ? &(*it) : nullptr;
 }
+
+// 1フレームの時間(弾の寿命はフレーム数なので、秒に直すときに使う)
+constexpr float kFrameTime = 1.0f / 60.0f;
+// 分裂でこれより増えるなら警告する(1発あたり)
+constexpr double kMaxSplitTotal = 100.0;
 
 // [x, y, z] の配列(無い・形が違うときは既定値)
 Vector3 GetVec3(const json& j, const char* key, const Vector3& defaultValue) {
@@ -155,6 +161,17 @@ BulletData BulletFromJson(const json& j) {
 				o.damage = Get(*v, "damage", 0.5f);
 				t.onHitEnemy.volt = o;
 			}
+		}
+	}
+
+	// 途中変化(知らない種類は読み飛ばす)
+	const auto changes = j.find("changes");
+	if (changes != j.end() && changes->is_array()) {
+		for (const json& c : *changes) {
+			BulletChange change;
+			if (!c.is_object() || !DataFieldJson::Read(c, change.action)) { continue; }
+			change.time = (std::max)(Get(c, "time", change.time), 0.0f);
+			b.changes.push_back(change);
 		}
 	}
 	return b;
@@ -299,6 +316,14 @@ ojson BulletToJson(const BulletData& b) {
 	if (!onHitEnemy.empty()) { traits["onHitEnemy"] = onHitEnemy; }
 
 	if (!traits.empty()) { bullet["traits"] = traits; }
+
+	// 途中変化
+	for (const BulletChange& change : b.changes) {
+		ojson c = ojson::object();
+		c["time"] = FixFloat(change.time);
+		DataFieldJson::Write(c, change.action);
+		bullet["changes"].push_back(std::move(c));
+	}
 	return bullet;
 }
 
@@ -361,16 +386,25 @@ float EstimateRange(const BulletData& b) {
 	if (b.traits.move.orbit) { return b.traits.move.orbit->radius; }
 	if (b.traits.move.boomerang) { return b.traits.move.boomerang->distance; }
 
-	// Bullet::Move と同じく、加速は毎フレーム速度に掛け、1/60秒分進む
+	// Bullet::Update と同じく、途中変化を進めてから、加速を毎フレーム速度に掛けて1/60秒分進む
 	const float rate = (b.traits.move.accel && !b.traits.move.wave) ? b.traits.move.accel->rate : 1.0f;
-	float velocity = b.speed;
-	float position = 0.0f;
+	Vector2 direction{ 1.0f, 0.0f };
+	BulletChangeRunner changeRunner;
+	changeRunner.Start(b.changes, direction);
+	Vector2 velocity = direction * b.speed;
+	Vector2 position{};
+	float range = 0.0f;	// 撃った位置からいちばん離れた距離(曲がって戻ることもあるため)
 	for (int i = 0; i < b.lifeTime; ++i) {
+		// 狙い直しは向きを変えないとみなす。分裂したら、まっすぐ進む弾で見る
+		if (const SplitChange* split = changeRunner.Update(kFrameTime, position, std::nullopt, velocity)) {
+			velocity = changeRunner.GetDirection() * split->speed;
+		}
 		velocity *= rate;
-		position += velocity / 60.0f;
-		if (position >= kMaxRange) { return kMaxRange; }
+		position += velocity * kFrameTime;
+		range = (std::max)(range, Length(position));
+		if (range >= kMaxRange) { return kMaxRange; }
 	}
-	return position;
+	return range;
 }
 
 std::vector<DataIssue> ValidateBullet(const BulletData& b) {
@@ -419,6 +453,17 @@ std::vector<DataIssue> ValidateBullet(const BulletData& b) {
 	if (t.onHitEnemy.piercing && t.onHitEnemy.piercing->hitInterval < 0.0f) { error("貫通弾の同じ敵へのヒット間隔は0以上にしてください"); }
 	if (t.onHitEnemy.burn && t.onHitEnemy.burn->stack <= 0.0f) { warn("炎上の蓄積量が0以下のため、炎上しません"); }
 	if (t.onHitEnemy.freeze && t.onHitEnemy.freeze->stack <= 0.0f) { warn("凍結のスタック数が0以下のため、凍結しません"); }
+
+	// 途中変化
+	if (!b.changes.empty() && (hasOrbit || t.move.boomerang)) { warn("軌道弾・ブーメランは、途中変化が効きません"); }
+	const float lifeSeconds = float(b.lifeTime) * kFrameTime;
+	for (const BulletChange& change : b.changes) {
+		if (change.time >= lifeSeconds) {
+			warn(std::format("{:.2f}秒の途中変化は、弾の寿命({:.2f}秒)が先に切れるため起こりません", change.time, lifeSeconds));
+		}
+	}
+	const double splitTotal = GetSplitTotal(b.changes);
+	if (splitTotal > kMaxSplitTotal) { warn(std::format("分裂で、1発が{:.0f}発まで増えます(重くなることがあります)", splitTotal)); }
 
 	return issues;
 }

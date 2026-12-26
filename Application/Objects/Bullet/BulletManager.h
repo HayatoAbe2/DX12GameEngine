@@ -11,7 +11,7 @@ class EffectManager;
 /// </summary>
 class BulletManager {
 public:
-	void Update(MapCheck* mapCheck, EffectManager* effectManager, DamageAreaManager* damageAreaManager);
+	void Update(MapCheck* mapCheck, EffectManager* effectManager, DamageAreaManager* damageAreaManager, const Vector2& playerPosition);
 	void Draw();
 	void Reset();
 
@@ -28,6 +28,8 @@ public:
 private:
 	// 弾
 	std::vector<std::unique_ptr<Bullet>> bullets_;
+	// 更新中に分裂で増えた弾(全部の更新が終わってから bullets_ に足す)
+	std::vector<std::unique_ptr<Bullet>> splitBullets_;
 	// 全部の弾の光の粒
 	BulletParticles particles_;
 	// 範囲攻撃の追加先(持ち主は GameScene)
