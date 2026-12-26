@@ -20,10 +20,13 @@ public:
 
     void Initialize(std::unique_ptr<Material> material, int numInstance);
     void InitializeGPUParticle();
-    void Emit(const Transform& baseTransform, const Vector3& velocity);
+    // 粒を出す。空きがなければ出さずに false を返す
+    bool Emit(const Transform& baseTransform, const Vector3& velocity);
     // 色・寿命・減速などを個別に決めて出す
-    void Emit(const ParticleEmitParam& param);
+    bool Emit(const ParticleEmitParam& param);
     void Update();
+    // 出ている粒を全部消す
+    void Clear();
     void UpdateEmitterForGPUParticle(float deltatime);
 
     void PreDraw(Camera* camera);
@@ -74,6 +77,8 @@ public:
     const D3D12_GPU_VIRTUAL_ADDRESS GetInstanceCBV()const { return instanceTransformationResource_->GetGPUVirtualAddress(); }
 
     int GetNumInstance() { return int(particles_.size()); }
+    // 描画する粒の数(PreDraw で詰めた、生きている粒だけ)
+    int GetDrawCount() const { return drawCount_; }
     Material* GetMaterial() { return material_.get(); }
 
     const D3D12_RESOURCE_STATES& GetCurrentState() { return resourceStates_; }
@@ -83,7 +88,13 @@ public:
     void SetEmitterData(EmitterSphere* data) { emitterSphereData_ = data; }
     Microsoft::WRL::ComPtr<ID3D12Resource> GetEmitterResource() { return emitterResource_; }
 private:
+    // 空いている粒を探す(なければ nullptr)
+    Particle* FindFree();
+
     std::vector<Particle> particles_;
+    int aliveCount_ = 0;    // 生きている粒の数
+    int nextFree_ = 0;      // 空きを探し始める位置(毎回先頭から探さないように)
+    int drawCount_ = 0;     // 描画する粒の数
 	std::vector<std::unique_ptr<ParticleField>> fields_;
 
     // 使用中のディスクリプタ(SRV/UAV)

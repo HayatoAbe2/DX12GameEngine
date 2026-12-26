@@ -212,6 +212,7 @@
     <ClCompile Include="Engine\Asset\Manager\SpriteManager\SpriteManager.cpp" />
     <ClCompile Include="Application\Objects\Bullet\Bullet.cpp" />
     <ClCompile Include="Application\Objects\Bullet\BulletManager.cpp" />
+    <ClCompile Include="Application\Objects\Bullet\BulletParticles.cpp" />
     <ClCompile Include="Application\Effect\EffectManager.cpp" />
     <ClCompile Include="Application\Objects\Character\Enemy\Enemy.cpp" />
     <ClCompile Include="Application\Objects\Character\Enemy\EnemyManager\EnemyManager.cpp" />
@@ -252,6 +253,9 @@
     <ClCompile Include="Application\Objects\Item\Passive\PassiveCatalog.cpp" />
     <ClCompile Include="Application\Objects\Item\Passive\PassiveText.cpp" />
     <ClCompile Include="Application\Data\PassiveSerializer.cpp" />
+    <ClCompile Include="Application\Data\AttackSerializer.cpp" />
+    <ClCompile Include="Application\Objects\Attack\AttackCatalog.cpp" />
+    <ClCompile Include="Application\Objects\Attack\AttackRunner.cpp" />
     <ClCompile Include="Editor\PassiveEditor\PassiveEditor.cpp" />
     <ClCompile Include="Application\Objects\Item\World\WorldWeapon\WorldWeapon.cpp" />
     <ClCompile Include="Application\Objects\Item\Item.cpp" />
@@ -594,6 +598,7 @@
     <ClInclude Include="Engine\Asset\Manager\SpriteManager\SpriteManager.h" />
     <ClInclude Include="Application\Objects\Bullet\Bullet.h" />
     <ClInclude Include="Application\Objects\Bullet\BulletManager.h" />
+    <ClInclude Include="Application\Objects\Bullet\BulletParticles.h" />
     <ClInclude Include="Application\Effect\EffectManager.h" />
     <ClInclude Include="Application\Objects\Character\Enemy\Enemy.h" />
     <ClInclude Include="Application\Objects\Character\Enemy\EnemyManager\EnemyManager.h" />
@@ -670,6 +675,11 @@
     <ClInclude Include="Application\Objects\Item\Passive\PassiveData.h" />
     <ClInclude Include="Application\Objects\Item\Passive\PassiveText.h" />
     <ClInclude Include="Application\Data\PassiveSerializer.h" />
+    <ClInclude Include="Application\Data\AttackSerializer.h" />
+    <ClInclude Include="Application\Data\DataField.h" />
+    <ClInclude Include="Application\Objects\Attack\AttackCatalog.h" />
+    <ClInclude Include="Application\Objects\Attack\AttackData.h" />
+    <ClInclude Include="Application\Objects\Attack\AttackRunner.h" />
     <ClInclude Include="Editor\PassiveEditor\PassiveEditor.h" />
     <ClInclude Include="Application\Objects\Item\World\Interactable.h" />
     <ClInclude Include="Application\UI\Passive\PassiveUI.h" />

@@ -6,12 +6,10 @@
 
 /// <summary>
 /// 名前変更のとき、その名前を参照している他のデータファイルを探して書き換える
-/// ・敵用の武器名 → Enemies.json の各敵の "weapons"
 /// ・敵の名前     → Resources/Data/Spawn/Enemy/*.json の "spawnRates[].name"
 /// </summary>
 namespace NameReferences {
 
-	constexpr const char* kEnemyFile = "Resources/Data/Enemies/Enemies.json";
 	constexpr const char* kSpawnDir = "Resources/Data/Spawn/Enemy";
 
 	struct Result {
@@ -38,33 +36,6 @@ namespace NameReferences {
 			}
 			return count;
 		}
-	}
-
-	// 敵用の武器名(末尾の _Enemy を除いたもの)を使っている敵を探す。apply が true なら書き換えて保存する
-	inline Result FindOrRenameWeaponUsers(const std::string& oldName, const std::string& newName, bool apply) {
-		Result result;
-		nlohmann::ordered_json root;
-		if (!EditorFile::ReadJson(kEnemyFile, root)) {
-			result.ok = false;
-			result.error = std::string("読めないファイルがあります: ") + kEnemyFile;
-			return result;
-		}
-		if (!root.is_object()) { return result; }
-
-		bool changed = false;
-		for (auto& [enemyName, enemy] : root.items()) {
-			if (!enemy.is_object() || !enemy.contains("weapons")) { continue; }
-			const int n = detail::ReplaceInArray(enemy["weapons"], oldName, apply ? newName : std::string(), nullptr);
-			if (n > 0) {
-				result.locations.push_back("敵「" + enemyName + "」の武器");
-				changed = true;
-			}
-		}
-		if (apply && changed && !EditorFile::WriteJson(kEnemyFile, root)) {
-			result.ok = false;
-			result.error = std::string("書き込めません: ") + kEnemyFile;
-		}
-		return result;
 	}
 
 	// 敵の名前を使っている出現率ファイルを探す。apply が true なら書き換えて保存する

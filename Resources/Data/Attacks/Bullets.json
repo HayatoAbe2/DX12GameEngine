@@ -1,0 +1,90 @@
+{
+    "Spiral": {
+        "damage": 4.0,
+        "radius": 0.4,
+        "speed": 7.0,
+        "lifeTime": 180,
+        "knockback": 0.1,
+        "color": [0.6, 0.15, 0.9, 1.0]
+    },
+    "Aimed": {
+        "damage": 6.0,
+        "radius": 0.6,
+        "speed": 11.0,
+        "lifeTime": 150,
+        "knockback": 0.1,
+        "color": [1.0, 0.35, 0.05, 1.0]
+    },
+    "ThreeWay": {
+        "damage": 4.5,
+        "radius": 0.75,
+        "speed": 5.0,
+        "lifeTime": 300,
+        "knockback": 0.1,
+        "color": [0.78431374, 0.078431375, 0.078431375, 1.0]
+    },
+    "FourWay": {
+        "damage": 5.5,
+        "radius": 1.0,
+        "speed": 10.0,
+        "lifeTime": 120,
+        "knockback": 0.1,
+        "color": [0.78431374, 0.078431375, 0.078431375, 1.0]
+    },
+    "LargeFireball": {
+        "damage": 15.0,
+        "radius": 2.0,
+        "speed": 10.0,
+        "lifeTime": 300,
+        "knockback": 0.5,
+        "color": [0.78431374, 0.078431375, 0.078431375, 1.0],
+        "traits": {
+            "onHitAnything": {
+                "explode": {
+                    "damage": 15.0,
+                    "radius": 4.0
+                }
+            }
+        }
+    },
+    "Blast": {
+        "damage": 12.0,
+        "radius": 0.3,
+        "speed": 10.0,
+        "lifeTime": 60,
+        "knockback": 0.2,
+        "color": [0.78431374, 0.078431375, 0.078431375, 1.0]
+    },
+    "SingleShot": {
+        "damage": 6.0,
+        "radius": 0.5,
+        "speed": 7.5,
+        "lifeTime": 180,
+        "knockback": 0.3,
+        "color": [0.78431374, 0.078431375, 0.078431375, 1.0]
+    },
+    "FastShot": {
+        "damage": 8.5,
+        "radius": 0.3,
+        "speed": 12.0,
+        "lifeTime": 180,
+        "knockback": 0.1,
+        "color": [0.78431374, 0.078431375, 0.078431375, 1.0]
+    },
+    "Fireball": {
+        "damage": 10.0,
+        "radius": 0.8,
+        "speed": 10.0,
+        "lifeTime": 300,
+        "knockback": 0.5,
+        "color": [0.78431374, 0.078431375, 0.078431375, 1.0],
+        "traits": {
+            "onHitAnything": {
+                "explode": {
+                    "damage": 10.0,
+                    "radius": 3.0
+                }
+            }
+        }
+    }
+}

@@ -1,4 +1,5 @@
 #pragma once
+#include <optional>
 
 // 接触ダメージ
 struct ContactDamage {

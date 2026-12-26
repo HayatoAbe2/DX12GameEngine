@@ -1,18 +1,12 @@
 #pragma once
+#include "Data/DataField.h"
 #include "Engine/Math/Vector4/Vector4.h"
 #include <string>
 #include <variant>
 #include <vector>
 
-// 調整できる値1つ分の情報
-struct PassiveField {
-	const char* key;	// jsonの名前(説明文の {名前} にも使う)
-	const char* label;	// エディタの名前
-	float min;
-	float max;
-	float speed;			// エディタでドラッグしたときに動く量
-	bool isRate = false;	// 割合か(説明文では % で出す)
-};
+// 調整できる値1つ分の情報(key は説明文の {名前} にも使う)
+using PassiveField = DataField;
 
 // ------------------------------------------------------------
 // 常時発動

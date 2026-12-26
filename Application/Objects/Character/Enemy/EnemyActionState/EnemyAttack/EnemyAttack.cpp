@@ -14,6 +14,24 @@ void EnemyAttack::Update(Enemy* enemy, Player* player, MapCheck* mapCheck, Bulle
 	constexpr float kMinWindupTime = 0.01f; // 0で割らないように
 	const float attackMotionStart = (std::max)(tuning.attackWindupTime, kMinWindupTime);
 
+	// 攻撃を実行している間(途中で壁越しになっても最後まで続ける)
+	if (enemy->IsRunningAttack()) {
+		const float moveSpeed = enemy->GetStatus().moveSpeed;
+		const float moveRate = enemy->GetAttackMoveRate();
+		transform.scale = { 1,1,1 };
+		FacePlayer(enemy, player, transform);
+		Wander(moveSpeed);
+		velocity_ = Vector3{ moveDirection_.x, 0.0f, moveDirection_.y } * (moveSpeed * moveRate);
+		enemy->SetTransform(transform);
+
+		enemy->UpdateRunningAttack(ToXZ(player->GetTransform().translate), bulletManager);
+		if (!enemy->IsRunningAttack()) {
+			// 終わったら元の速さで動く
+			velocity_ = Vector3{ moveDirection_.x, 0.0f, moveDirection_.y } * moveSpeed;
+		}
+		return;
+	}
+
 	float remain = attackTimer.GetRemaining();
 
 	// 攻撃の予備動作に入る前に、壁越しになっていたら攻撃をやめて迂回する
@@ -45,28 +63,12 @@ void EnemyAttack::Update(Enemy* enemy, Player* player, MapCheck* mapCheck, Bulle
 		transform.scale = { sizeEase,sizeEase,sizeEase };
 
 		Vector3 direction = Normalize(velocity_);
-		EnemyStatus status = enemy->GetStatus();
-		velocity_.x = direction.x * status.moveSpeed * (1.0f - enemy->GetCurrentWeapon()->GetData().stats.weight);
-		velocity_.z = direction.z * status.moveSpeed * (1.0f - enemy->GetCurrentWeapon()->GetData().stats.weight);
+		const float moveSpeed = enemy->GetStatus().moveSpeed * enemy->GetAttackMoveRate();
+		velocity_.x = direction.x * moveSpeed;
+		velocity_.z = direction.z * moveSpeed;
 	} else {
-		// 攻撃の向き
-		Vector2 attackDirection = ToXZ(Normalize(player->GetTransform().translate - transform.translate));
-		transform.rotate = { 0,-std::atan2(attackDirection.y, attackDirection.x) + std::numbers::pi_v<float> / 2.0f,0 };
-		enemy->SetAttackDir(attackDirection);
-		enemy->SetAttackTarget(ToXZ(player->GetTransform().translate));
-
-		if (rotateTimer_.GetState() != TimerState::Running) {
-			// 方向転換の間隔
-			rotateTimer_.Start(RunRandom::Get().Float(RandomStream::AI, tuning.attackMoveIntervalMin, tuning.attackMoveIntervalMax));
-
-			// 移動
-			Vector2 direction = Normalize(Vector2{ RunRandom::Get().Float(RandomStream::AI, -1,1), RunRandom::Get().Float(RandomStream::AI, -1,1) });
-			EnemyStatus status = enemy->GetStatus();
-			velocity_.x = direction.x * status.moveSpeed;
-			velocity_.z = direction.y * status.moveSpeed;
-		}
-
-		rotateTimer_.Update();
+		FacePlayer(enemy, player, transform);
+		Wander(enemy->GetStatus().moveSpeed);
 	}
 
 	// 弾が出るタイミングに合わせて、攻撃アニメーションを先に再生し始める
@@ -74,12 +76,33 @@ void EnemyAttack::Update(Enemy* enemy, Player* player, MapCheck* mapCheck, Bulle
 
 	// 攻撃タイマー
 	if (attackTimer.GetState() == TimerState::Finished || enemy->IsAttacking()) {
-		enemy->Attack(bulletManager);
+		enemy->Attack();
 	} else {
 		attackTimer.Update();
 	}
 
 	enemy->SetTransform(transform);
+}
+
+void EnemyAttack::FacePlayer(Enemy* enemy, Player* player, Transform& transform) {
+	const Vector2 attackDirection = ToXZ(Normalize(player->GetTransform().translate - transform.translate));
+	transform.rotate = { 0,-std::atan2(attackDirection.y, attackDirection.x) + std::numbers::pi_v<float> / 2.0f,0 };
+	enemy->SetAttackDir(attackDirection);
+	enemy->SetAttackTarget(ToXZ(player->GetTransform().translate));
+}
+
+void EnemyAttack::Wander(float moveSpeed) {
+	if (rotateTimer_.GetState() != TimerState::Running) {
+		// 方向転換の間隔
+		const EnemyTuning& tuning = EnemyTuning::Get();
+		rotateTimer_.Start(RunRandom::Get().Float(RandomStream::AI, tuning.attackMoveIntervalMin, tuning.attackMoveIntervalMax));
+
+		// 移動
+		moveDirection_ = Normalize(Vector2{ RunRandom::Get().Float(RandomStream::AI, -1,1), RunRandom::Get().Float(RandomStream::AI, -1,1) });
+		velocity_.x = moveDirection_.x * moveSpeed;
+		velocity_.z = moveDirection_.y * moveSpeed;
+	}
+	rotateTimer_.Update();
 }
 
 // EaseInBackの数値調整版

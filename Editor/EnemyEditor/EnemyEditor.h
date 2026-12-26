@@ -6,20 +6,14 @@
 #include "Objects/Character/Enemy/EnemyData.h"
 #include "Editor/EditHistory.h"
 
-struct WeaponData;
-
 /// <summary>
 /// 敵エディタ(ImGui)。Resources/Data/Enemies/Enemies.json を編集して保存する
 /// </summary>
 class EnemyEditor {
 public:
-	// 敵用武器の名前からデータを引く(無ければ nullptr)
-	using WeaponLookup = std::function<const WeaponData*(const std::string&)>;
-
 	EnemyEditor();
 
-	// enemyWeaponNames: 選べる敵用の武器名(WeaponManager::GetEnemyAttackNames)
-	void Draw(const std::vector<std::string>& enemyWeaponNames, const WeaponLookup& findWeapon);
+	void Draw();
 
 	// 保存・削除した後に呼ばれる(ゲームの敵データの再読み込み用)
 	void SetOnApplied(std::function<void()> onApplied) { onApplied_ = std::move(onApplied); }
@@ -40,7 +34,7 @@ private:
 	Entry* Selected();
 
 	void DrawList();
-	void DrawEditor(Entry& entry, const std::vector<std::string>& weaponNames, const WeaponLookup& findWeapon);
+	void DrawEditor(Entry& entry);
 	void DrawPopups();
 
 	void AddNew(const std::string& key);

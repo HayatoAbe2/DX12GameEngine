@@ -7,14 +7,6 @@
 #include <array>
 
 /// <summary>
-/// 武器を切り替えるまでの攻撃回数
-/// </summary>
-struct WeaponSwitch {
-	int minAttacks = 1;
-	int maxAttacks = 1;
-};
-
-/// <summary>
 /// 敵が使うアニメーション
 /// </summary>
 enum class EnemyAnimations {
@@ -38,9 +30,8 @@ struct EnemyData {
 	// ステータス
 	EnemyStatus status;
 
-	// 武器
-	std::vector<std::string> weapons;
-	WeaponSwitch weaponSwitch;   // 武器切り替えまでの回数
+	// 攻撃(Attacks.json の名前)。上から順に使い、最後まで使ったら最初に戻る
+	std::vector<std::string> attacks;
 
 	// 一度の出現数幅
 	int minSpawnCount = 1;

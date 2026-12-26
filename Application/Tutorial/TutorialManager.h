@@ -5,7 +5,6 @@ class Player;
 class EnemyManager;
 class EffectManager;
 class ItemManager;
-class WeaponManager;
 class Weapon;
 
 // チュートリアルの段階(この順に進む)
@@ -33,7 +32,7 @@ public:
 	void Enter(bool isTutorialRoom, Player* player, EnemyManager* enemyManager);
 	// 部屋のアイテム・敵を読み込んだ後に呼ぶ(床に武器を2本置き、ダミーの敵を出す)
 	// 読み込みで落ちているアイテム・敵は消えるので、その後に置く
-	void PlaceRoomObjects(ItemManager* itemManager, EnemyManager* enemyManager, WeaponManager* weaponManager);
+	void PlaceRoomObjects(ItemManager* itemManager, EnemyManager* enemyManager);
 	// 段階の進み具合を見る(遊んでいる間、毎フレーム呼ぶ)
 	void Update(Player* player, EnemyManager* enemyManager, EffectManager* effectManager, float deltaTime);
 	// 今の段階を終わったことにする(デバッグ用)

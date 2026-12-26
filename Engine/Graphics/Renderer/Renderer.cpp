@@ -288,6 +288,8 @@ void Renderer::DrawParticles(ParticleSystem* particleSys, BlendMode blendMode) {
 	if (!IsScenePass()) { return; }
 
 	particleSys->PreDraw(camera_);
+	const UINT drawCount = UINT(particleSys->GetDrawCount());
+	if (drawCount == 0) { return; } // 1つも出ていないとき
 
 	Material* material = particleSys->GetMaterial();
 	// マテリアル更新
@@ -315,14 +317,14 @@ void Renderer::DrawParticles(ParticleSystem* particleSys, BlendMode blendMode) {
 	// インスタンス用SRVの設定
 	cmdList->SetGraphicsRootDescriptorTable(3, particleSys->GetParticleSRVHandle());
 	// ドローコール
-	cmdList->DrawIndexedInstanced(indexCountPerInstance, particleSys->GetNumInstance(), 0, 0, 0);
+	cmdList->DrawIndexedInstanced(indexCountPerInstance, drawCount, 0, 0, 0);
 
 	// パーティクルの上にアウトラインが出ないよう、マスクに覆われている印を付ける
 	if (ShouldMarkOutlineCover()) {
 		// ルートシグネチャ、CBV、頂点バッファ、SRVはそのまま。マスクへの描画先とPSOだけ差し替えて同じパーティクルを描画
 		dxContext_->BeginPass(RenderPass::OutlineMask);
 		cmdList->SetPipelineState(dxContext_->GetShaderLibrary()->GetPSO(particleMaskEraseShader_, CoverBlendMode(blendMode)));
-		cmdList->DrawIndexedInstanced(indexCountPerInstance, particleSys->GetNumInstance(), 0, 0, 0);
+		cmdList->DrawIndexedInstanced(indexCountPerInstance, drawCount, 0, 0, 0);
 		dxContext_->BeginPass(RenderPass::Scene);
 	}
 }

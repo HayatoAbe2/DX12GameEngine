@@ -6,27 +6,27 @@ void BulletManager::Update(MapCheck* mapCheck, EffectManager* effectManager, Dam
 	for (const auto& bullet : bullets_) {
 			bullet->Update(mapCheck, effectManager, damageAreaManager);
 	}
-	bullets_.erase(
-		std::remove_if(bullets_.begin(), bullets_.end(),
-			[](const std::unique_ptr<Bullet>& bullet) {
-				return bullet->CanErase();
-			}
-		),
-		bullets_.end()
-	);
+	// 消えた弾を取り除く(飛び散りなどの粒は particles_ に残る)
+	std::erase_if(bullets_, [](const std::unique_ptr<Bullet>& bullet) { return bullet->IsDead(); });
 }
 
-void BulletManager::Draw(Camera* camera) {
+void BulletManager::Draw() {
+	particles_.Update();
 	for (const auto& bullet : bullets_) {
-		bullet->Draw(camera);
+		if (!bullet->IsDead()) {
+			bullet->EmitBody();
+		}
 	}
+	particles_.Draw();
 }
 
 void BulletManager::Reset() {
 	bullets_.clear();
+	particles_.Clear();
 }
 
 void BulletManager::AddBullet(std::unique_ptr<Bullet> newBullet) {
+	newBullet->OnAdded(&particles_);
 	bullets_.push_back(std::move(newBullet));
 }
 

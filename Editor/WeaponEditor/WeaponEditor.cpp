@@ -1,7 +1,6 @@
 #include "WeaponEditor.h"
 #include "Data/WeaponSerializer.h"
 #include "Editor/EditorFile.h"
-#include "Editor/NameReferences.h"
 #include "Objects/Weapon/Weapon.h"
 #include "Objects/Character/Status/Burn/BurnTuning.h"
 #include "Objects/Character/Status/Freeze/FreezeTuning.h"
@@ -24,7 +23,6 @@
 namespace {
 	constexpr const char* kWeaponDir = "Resources/Data/Weapons";
 	constexpr const char* kModelDir = "Resources/Models/Weapons";
-	constexpr const char* kEnemySuffix = "_Enemy";
 
 	// モデルのプレビュー
 	constexpr uint32_t kPreviewTextureSize = 256;			// レンダーテクスチャの大きさ(px)
@@ -55,10 +53,6 @@ WeaponEditor::~WeaponEditor() = default;
 
 std::string WeaponEditor::Snapshot(const WeaponData& weapon) {
 	return WeaponSerializer::ToJson(weapon).dump();
-}
-
-std::string WeaponEditor::MakeKey(const std::string& name, bool isEnemy) {
-	return isEnemy ? name + kEnemySuffix : name;
 }
 
 bool WeaponEditor::GetEditingModelOffset(std::string& name, WeaponModelOffset& offset) const {
@@ -103,13 +97,7 @@ void WeaponEditor::Scan() {
 void WeaponEditor::SortEntries() {
 	const std::string selectedKey = Selected() ? Selected()->key : std::string();
 
-	// プレイヤー用 → 敵用、その中は名前順
-	std::stable_sort(entries_.begin(), entries_.end(), [](const Entry& a, const Entry& b) {
-		const bool ea = WeaponSerializer::IsEnemyWeapon(a.key);
-		const bool eb = WeaponSerializer::IsEnemyWeapon(b.key);
-		if (ea != eb) { return !ea; }
-		return a.key < b.key;
-	});
+	std::stable_sort(entries_.begin(), entries_.end(), [](const Entry& a, const Entry& b) { return a.key < b.key; });
 
 	selected_ = -1;
 	for (int i = 0; i < int(entries_.size()); ++i) {
@@ -117,12 +105,9 @@ void WeaponEditor::SortEntries() {
 	}
 }
 
-std::string WeaponEditor::CheckNewKey(const std::string& key, bool isEnemy) const {
-	const std::string name = isEnemy && WeaponSerializer::IsEnemyWeapon(key)
-		? key.substr(0, key.size() - std::string(kEnemySuffix).size()) : key;
-	if (name.empty()) { return "名前を入力してください"; }
-	if (!IsValidName(name)) { return "名前には英数字と _ だけが使えます"; }
-	if (!isEnemy && WeaponSerializer::IsEnemyWeapon(key)) { return "末尾が _Enemy の名前は敵用になります(敵用にチェックしてください)"; }
+std::string WeaponEditor::CheckNewKey(const std::string& key) const {
+	if (key.empty()) { return "名前を入力してください"; }
+	if (!IsValidName(key)) { return "名前には英数字と _ だけが使えます"; }
 	for (const auto& e : entries_) {
 		if (e.key == key) { return "同じ名前の武器があります"; }
 	}
@@ -147,14 +132,11 @@ void WeaponEditor::Duplicate() {
 	const Entry* source = Selected();
 	if (!source) { return; }
 
-	const bool isEnemy = WeaponSerializer::IsEnemyWeapon(source->key);
-	const std::string base = isEnemy ? source->key.substr(0, source->key.size() - std::string(kEnemySuffix).size()) : source->key;
-
 	// 空いている名前を探す
 	std::string key;
 	for (int n = 1; n < 1000; ++n) {
-		key = MakeKey(base + "_Copy" + (n > 1 ? std::to_string(n) : ""), isEnemy);
-		if (CheckNewKey(key, isEnemy).empty()) { break; }
+		key = source->key + "_Copy" + (n > 1 ? std::to_string(n) : "");
+		if (CheckNewKey(key).empty()) { break; }
 	}
 
 	Entry entry;
@@ -195,14 +177,11 @@ void WeaponEditor::DeleteSelected() {
 	selected_ = -1;
 }
 
-bool WeaponEditor::Rename(const std::string& newKey, bool updateRefs) {
+bool WeaponEditor::Rename(const std::string& newKey) {
 	Entry* entry = Selected();
 	if (!entry) { return false; }
 
 	const std::string oldKey = entry->key;
-	const bool isEnemy = WeaponSerializer::IsEnemyWeapon(oldKey);
-	const size_t suffixSize = std::string(kEnemySuffix).size();
-	const auto baseOf = [&](const std::string& key) { return isEnemy ? key.substr(0, key.size() - suffixSize) : key; };
 
 	// まだファイルに無いなら、メモリ上の名前と保存先を変えるだけ
 	if (entry->isNew) {
@@ -230,13 +209,6 @@ bool WeaponEditor::Rename(const std::string& newKey, bool updateRefs) {
 		return false;
 	}
 
-	// 先に参照元(敵の武器設定)を書き換える。失敗したら何も変わらない
-	const bool rewriteRefs = isEnemy && updateRefs;
-	if (rewriteRefs) {
-		const NameReferences::Result r = NameReferences::FindOrRenameWeaponUsers(baseOf(oldKey), baseOf(newKey), true);
-		if (!r.ok) { status_ = "名前を変えられませんでした: " + r.error; return false; }
-	}
-
 	// キーの位置は保ったまま、編集中の内容で差し替える(未保存の変更も一緒に保存される)
 	WeaponData data = entry->data;
 	data.name = newKey;
@@ -246,7 +218,6 @@ bool WeaponEditor::Rename(const std::string& newKey, bool updateRefs) {
 	}
 
 	if (!EditorFile::WriteJson(newPath, rebuilt)) {
-		if (rewriteRefs) { NameReferences::FindOrRenameWeaponUsers(baseOf(newKey), baseOf(oldKey), true); }
 		status_ = "名前を変えられませんでした(書き込めません): " + newPath;
 		return false;
 	}
@@ -344,49 +315,40 @@ void WeaponEditor::DrawList() {
 	if (EditorUtil::ReloadButton(anyDirty, openReloadPopup_)) { Scan(); }
 	ImGui::Separator();
 
-	for (int group = 0; group < 2; ++group) {
-		ImGui::SeparatorText(group == 0 ? "プレイヤー用" : "敵用");
-		for (int i = 0; i < int(entries_.size()); ++i) {
-			const Entry& e = entries_[i];
-			if (WeaponSerializer::IsEnemyWeapon(e.key) != (group == 1)) { continue; }
-
-			const std::string label = EditorUtil::DirtyLabel(e.key, e.history.dirty || e.isNew);
-			if (ImGui::Selectable(label.c_str(), selected_ == i)) { selected_ = i; }
-		}
+	for (int i = 0; i < int(entries_.size()); ++i) {
+		const Entry& e = entries_[i];
+		const std::string label = EditorUtil::DirtyLabel(e.key, e.history.dirty || e.isNew);
+		if (ImGui::Selectable(label.c_str(), selected_ == i)) { selected_ = i; }
 	}
 #endif
 }
 
 void WeaponEditor::DrawPopups() {
 #ifdef USE_IMGUI
-	if (openNewPopup_) { ImGui::OpenPopup("新規武器"); openNewPopup_ = false; newName_.clear(); newIsEnemy_ = false; }
+	if (openNewPopup_) { ImGui::OpenPopup("新規武器"); openNewPopup_ = false; newName_.clear(); }
 	if (openDeletePopup_) { ImGui::OpenPopup("武器を削除"); openDeletePopup_ = false; }
 	if (openRenamePopup_) {
 		ImGui::OpenPopup("武器の名前変更");
 		openRenamePopup_ = false;
-		renameUpdateRefs_ = true;
 		renameName_.clear();
 		if (const Entry* e = Selected()) {
-			renameName_ = WeaponSerializer::IsEnemyWeapon(e->key)
-				? e->key.substr(0, e->key.size() - std::string(kEnemySuffix).size()) : e->key;
+			renameName_ = e->key;
 		}
 	}
 
 	if (ImGui::BeginPopupModal("新規武器", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
 		ImGui::InputText("名前", &newName_);
-		ImGui::Checkbox("敵用(名前の末尾に _Enemy を付けます)", &newIsEnemy_);
 
-		const std::string key = MakeKey(newName_, newIsEnemy_);
-		const std::string problem = CheckNewKey(key, newIsEnemy_);
+		const std::string problem = CheckNewKey(newName_);
 		if (problem.empty()) {
-			ImGui::TextDisabled("保存先: %s/%s.json", kWeaponDir, key.c_str());
+			ImGui::TextDisabled("保存先: %s/%s.json", kWeaponDir, newName_.c_str());
 		} else {
 			ImGui::TextColored(EditorUtil::kErrorColor, "%s", problem.c_str());
 		}
 
 		ImGui::BeginDisabled(!problem.empty());
 		if (ImGui::Button("作成")) {
-			AddNew(key);
+			AddNew(newName_);
 			ImGui::CloseCurrentPopup();
 		}
 		ImGui::EndDisabled();
@@ -397,40 +359,25 @@ void WeaponEditor::DrawPopups() {
 
 	if (ImGui::BeginPopupModal("武器の名前変更", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
 		if (const Entry* e = Selected()) {
-			const bool isEnemy = WeaponSerializer::IsEnemyWeapon(e->key);
-			const std::string newKey = MakeKey(renameName_, isEnemy);
-			std::string problem = (newKey == e->key) ? "今と同じ名前です" : CheckNewKey(newKey, isEnemy);
+			const std::string newKey = renameName_;
+			std::string problem = (newKey == e->key) ? "今と同じ名前です" : CheckNewKey(newKey);
 
 			ImGui::Text("「%s」の新しい名前", e->key.c_str());
 			ImGui::InputText("名前", &renameName_);
-			if (isEnemy) { ImGui::TextDisabled("敵用なので、末尾に _Enemy が付きます: %s", newKey.c_str()); }
 
 			if (!problem.empty()) {
 				ImGui::TextColored(EditorUtil::kErrorColor, "%s", problem.c_str());
 			}
 
-			// この武器を使っている敵
-			if (isEnemy) {
-				const std::string base = e->key.substr(0, e->key.size() - std::string(kEnemySuffix).size());
-				const NameReferences::Result users = NameReferences::FindOrRenameWeaponUsers(base, std::string(), false);
-				if (!users.locations.empty()) {
-					ImGui::Checkbox("敵の武器設定(Enemies.json)も新しい名前に書き換える", &renameUpdateRefs_);
-					for (const std::string& location : users.locations) { ImGui::BulletText("%s", location.c_str()); }
-					if (!renameUpdateRefs_) {
-						ImGui::TextColored(EditorUtil::kWarnColor, "書き換えないと、これらの敵は武器が見つからなくなります");
-					}
-				}
-			} else {
-				ImGui::TextColored(EditorUtil::kWarnColor,
-					"コード側(WeaponManager.h の武器名の一覧など)が名前で呼んでいる武器は、\n名前を変えると見つからなくなります。");
-			}
+			ImGui::TextColored(EditorUtil::kWarnColor,
+				"コード側(WeaponManager.h の武器名の一覧など)が名前で呼んでいる武器は、\n名前を変えると見つからなくなります。");
 			if (!e->isNew) {
 				ImGui::TextDisabled("編集中の内容も一緒に保存され、ゲームのデータが再読み込みされます。");
 			}
 
 			ImGui::BeginDisabled(!problem.empty());
 			if (ImGui::Button("変更する")) {
-				Rename(newKey, renameUpdateRefs_);
+				Rename(newKey);
 				ImGui::CloseCurrentPopup();
 			}
 			ImGui::EndDisabled();
@@ -461,7 +408,6 @@ void WeaponEditor::DrawPopups() {
 void WeaponEditor::DrawEditor(Entry& entry) {
 #ifdef USE_IMGUI
 	WeaponData& w = entry.data;
-	const bool isEnemy = WeaponSerializer::IsEnemyWeapon(entry.key);
 
 	// Ctrl+Z / Ctrl+Y(文字入力中は除く)
 	if (ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) && !ImGui::IsAnyItemActive()) {
@@ -496,15 +442,12 @@ void WeaponEditor::DrawEditor(Entry& entry) {
 	// ---- テスト用:この武器をプレイヤーの足元に出す ----
 	if (onSpawn_) {
 		const bool needSave = entry.history.dirty || entry.isNew;
-		ImGui::BeginDisabled(hasError || isEnemy);
+		ImGui::BeginDisabled(hasError);
 		if (ImGui::Button(needSave ? "保存してプレイヤーの足元に出す" : "プレイヤーの足元に出す")) {
 			// 保存すると武器データが再読み込みされ、編集した内容で出る
 			if (!needSave || Save(entry)) { onSpawn_(entry.key); }
 		}
 		ImGui::EndDisabled();
-		if (isEnemy && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
-			ImGui::SetTooltip("敵用の武器は拾えません。敵エディタで、この武器を持つ敵を出してください");
-		}
 	}
 
 	EditorUtil::Status(status_);
@@ -545,10 +488,8 @@ void WeaponEditor::DrawEditor(Entry& entry) {
 		if (ImGui::Combo("レア度", &rarity, kRarityNames, 4)) { w.rarity = Rarity(rarity + 1); }
 
 		// 説明文(拾う前の概要に表示)
-		if (!isEnemy) {
-			ImGui::InputText("表示名", &w.displayName);
-			ImGui::InputTextMultiline("説明", &w.description, ImVec2(0.0f, ImGui::GetTextLineHeight() * 3.5f));
-		}
+		ImGui::InputText("表示名", &w.displayName);
+		ImGui::InputTextMultiline("説明", &w.description, ImVec2(0.0f, ImGui::GetTextLineHeight() * 3.5f));
 
 		EditorUtil::DragFloat("重さ(射撃中の減速)", &w.stats.weight, 0.01f, 0.0f, 1.0f);
 		EditorUtil::DragFloat("クールタイム(秒)", &w.stats.shootCoolTime, 0.01f, 0.0f, 30.0f);
@@ -558,10 +499,8 @@ void WeaponEditor::DrawEditor(Entry& entry) {
 		} else {
 			EditorUtil::DragFloat("ブレ(撃つ向きの左右のずれ ±度)", &w.stats.spread, 0.1f, 0.0f, 90.0f, "%.1f");
 		}
-		if (!isEnemy) {
-			EditorUtil::DragFloat("最大チャージ(弾数)", &w.stats.maxCharge, 0.1f, 0.0f, 100.0f, "%.1f");
-			EditorUtil::DragFloat("1発分のチャージ時間(秒)", &w.stats.chargeTime, 0.01f, 0.0f, 30.0f);
-		}
+		EditorUtil::DragFloat("最大チャージ(弾数)", &w.stats.maxCharge, 0.1f, 0.0f, 100.0f, "%.1f");
+		EditorUtil::DragFloat("1発分のチャージ時間(秒)", &w.stats.chargeTime, 0.01f, 0.0f, 30.0f);
 	}
 
 	// ---- 弾 ----
@@ -820,7 +759,7 @@ void WeaponEditor::DrawPreview(const WeaponData& w) {
 		return;
 	}
 
-	const float range = WeaponSerializer::EstimateRange(w);
+	const float range = WeaponSerializer::EstimateRange(w.bullet);
 	if (range >= WeaponSerializer::kMaxRange) {
 		ImGui::Text("射程: 壁に当たるまで");
 	} else {
@@ -838,9 +777,7 @@ void WeaponEditor::DrawPreview(const WeaponData& w) {
 	if (w.traits.burst) {
 		ImGui::Text("バーストの所要時間: %.2f秒", float((std::max)(w.traits.burst->count - 1, 0)) * w.traits.burst->interval);
 	}
-	if (!WeaponSerializer::IsEnemyWeapon(w.name)) {
-		ImGui::Text("連射: 満タン %.1f発 / 1発回復 %.2f秒", w.stats.maxCharge, w.stats.chargeTime);
-	}
+	ImGui::Text("連射: 満タン %.1f発 / 1発回復 %.2f秒", w.stats.maxCharge, w.stats.chargeTime);
 
 	// 真上から見た射撃の広がり(上が前方)
 	const ImVec2 size(260.0f, 170.0f);

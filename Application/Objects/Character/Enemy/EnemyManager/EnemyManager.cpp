@@ -4,7 +4,7 @@
 #include <cmath>
 #include "GameCommon.h"
 #include "Objects/Character/Enemy/EnemyStatus.h"
-#include "Objects/Weapon/WeaponManager/WeaponManager.h"
+#include "Objects/Attack/AttackCatalog.h"
 #include "Objects/Bullet/BulletManager.h"
 #include "Map/MapCheck.h"
 #include "Engine/Scene/BaseScene/BaseScene.h"
@@ -33,7 +33,7 @@ std::vector<std::string> EnemyManager::GetEnemyNames() const {
 void EnemyManager::Update(MapCheck* mapCheck, Player* player, BulletManager* bulletManager, ItemManager* itemManager) {
 	// すぐ出現させる予約(デバッグ用)
 	for (const auto& request : spawnRequests_) {
-		std::vector<std::unique_ptr<Enemy>> enemies = MakeEnemies(request.pos, request.weaponManager, request.name);
+		std::vector<std::unique_ptr<Enemy>> enemies = MakeEnemies(request.pos, request.name);
 		for (auto& enemy : enemies) { enemy->SetPractice(request.isPractice); }
 		Spawn(std::move(enemies));
 	}
@@ -121,12 +121,12 @@ void EnemyManager::Spawn(std::vector<std::unique_ptr<Enemy>> enemy) {
 	}
 }
 
-void EnemyManager::RequestSpawn(Vector3 pos, WeaponManager* weaponManager, const std::string& name, bool isPractice) {
-	spawnRequests_.push_back({ pos, weaponManager, name, isPractice });
+void EnemyManager::RequestSpawn(Vector3 pos, const std::string& name, bool isPractice) {
+	spawnRequests_.push_back({ pos, name, isPractice });
 }
 
-void EnemyManager::CreateEnemy(Vector3 pos, WeaponManager* weaponManager, const std::string& name, const DifficultyLevel& difficulty) {
-	std::vector<std::unique_ptr<Enemy>> enemies = MakeEnemies(pos, weaponManager, name, difficulty);
+void EnemyManager::CreateEnemy(Vector3 pos, const std::string& name, const DifficultyLevel& difficulty) {
+	std::vector<std::unique_ptr<Enemy>> enemies = MakeEnemies(pos, name, difficulty);
 
 	// 部屋の種類で格を決める(状態異常の発動に必要な量が変わる)
 	EnemyRank rank = EnemyRank::Normal;
@@ -142,7 +142,7 @@ void EnemyManager::CreateEnemy(Vector3 pos, WeaponManager* weaponManager, const 
 	inactiveEnemies_.push_back(std::move(enemies));
 }
 
-std::vector<std::unique_ptr<Enemy>> EnemyManager::MakeEnemies(Vector3 pos, WeaponManager* weaponManager, const std::string& name, const DifficultyLevel& difficulty) {
+std::vector<std::unique_ptr<Enemy>> EnemyManager::MakeEnemies(Vector3 pos, const std::string& name, const DifficultyLevel& difficulty) {
 	std::vector<std::unique_ptr<Enemy>> enemies;
 
 	auto it = enemyDataMap_.find(name);
@@ -196,18 +196,14 @@ std::vector<std::unique_ptr<Enemy>> EnemyManager::MakeEnemies(Vector3 pos, Weapo
 			shadow->SetTranslate(spawnPos);
 		}
 
-		// 武器割り当て
-		std::vector<std::unique_ptr<Weapon>> weapons;
-		for (auto& weaponName : data.weapons) {
-			std::unique_ptr<Weapon> weapon;
-			weapon = weaponManager->GetEnemyAttack(weaponName);
-			if (weapon) {
-				weapon->ScaleDamage(difficulty.damageRate); // 難易度で攻撃力を変える
-				weapons.push_back(std::move(weapon));
-			}
-		}
-		enemies.push_back(std::make_unique<Enemy>(std::move(model), std::move(shadow), spawnPos, status, std::move(weapons), data.weaponSwitch, enemyAnimations,
+		enemies.push_back(std::make_unique<Enemy>(std::move(model), std::move(shadow), spawnPos, status, enemyAnimations,
 			data.animations[static_cast<int>(EnemyAnimations::Attack)].fireTime));
+		// 攻撃割り当て
+		std::vector<std::shared_ptr<const AttackData>> attacks;
+		for (const std::string& attackName : data.attacks) {
+			if (auto attack = AttackCatalog::Find(attackName)) { attacks.push_back(std::move(attack)); }
+		}
+		enemies.back()->SetAttacks(std::move(attacks), difficulty.damageRate);
 		enemies.back()->SetLogName(name);
 		enemies.back()->SetMoneyRate(difficulty.moneyRate);
 	}
@@ -221,7 +217,7 @@ void EnemyManager::Reset() {
 	isSpawned_.clear();
 }
 
-void EnemyManager::Load(WeaponManager* weaponManager, RandomSettings* random) {
+void EnemyManager::Load(RandomSettings* random) {
 	LoadEnemyData();
 
 	isSpawned_.clear();
@@ -295,7 +291,7 @@ void EnemyManager::Load(WeaponManager* weaponManager, RandomSettings* random) {
 		const std::string enemyName = plan.planned ? plan.enemies[i] : random->SelectEnemy(floorManager_->GetCurrentDepth(), floorManager_->GetCurrentType());
 
 		// 部屋の難易度(通常の戦闘部屋以外は等倍)
-		CreateEnemy({ spawnPos.x, 0, spawnPos.y }, weaponManager, enemyName, floorManager_->GetConfig().DifficultyOf(plan.difficulty));
+		CreateEnemy({ spawnPos.x, 0, spawnPos.y }, enemyName, floorManager_->GetConfig().DifficultyOf(plan.difficulty));
 
 	}
 }
@@ -329,6 +325,9 @@ std::vector<Enemy*> EnemyManager::GetEnemies() {
 }
 
 void EnemyManager::LoadEnemyData() {
+	// 敵が使う攻撃も一緒に読み直す
+	AttackCatalog::Reload();
+
 	const std::string path = "Resources/Data/Enemies/Enemies.json";
 	std::ifstream file(path);
 	if (!file.is_open()) { return; }

@@ -51,9 +51,8 @@ void EnemyApproach::StartAttack(Enemy* enemy, Player* player) {
 	enemy->SetState(std::make_unique<EnemyAttack>());
 	enemy->ResetAttackAnimation();
 
-	Weapon* weapon = enemy->GetCurrentWeapon();
-	if (weapon) {
-		enemy->GetAttackTimer().Start(weapon->GetData().stats.shootCoolTime);
+	if (enemy->CanAttack()) {
+		enemy->GetAttackTimer().Start(enemy->GetFirstAttackWait());
 	}
 
 	// 攻撃の向き

@@ -1,6 +1,7 @@
 #include "EnemyEditor.h"
 #include "Data/EnemySerializer.h"
 #include "Data/WeaponSerializer.h"
+#include "Objects/Attack/AttackCatalog.h"
 #include "Editor/EditorFile.h"
 #include "Editor/ModelAnimationNames.h"
 #include "Editor/NameReferences.h"
@@ -26,7 +27,32 @@ namespace {
 		});
 	}
 
+	// 攻撃の射程の目安(いちばん遠くまで届く発射。範囲攻撃は相手の足元に置くので届かないことはない)
+	float EstimateRange(const AttackData& attack) {
+		float range = 0.0f;
+		for (const AttackShot& shot : attack.shots) {
+			if (std::holds_alternative<AreaShape>(shot.shape)) { return WeaponSerializer::kMaxRange; }
+			range = (std::max)(range, WeaponSerializer::EstimateRange(shot.bullet));
+		}
+		return range;
+	}
+
 #ifdef USE_IMGUI
+	// 攻撃の目安(表示名・1発のダメージ・射程)
+	void DrawAttackSummary(const AttackData& attack) {
+		if (attack.shots.empty()) { return; }
+		float minDamage = attack.shots.front().bullet.damage;
+		float maxDamage = minDamage;
+		for (const AttackShot& shot : attack.shots) {
+			minDamage = (std::min)(minDamage, shot.bullet.damage);
+			maxDamage = (std::max)(maxDamage, shot.bullet.damage);
+		}
+		const std::string damage = minDamage == maxDamage ? std::format("{:.1f}", minDamage) : std::format("{:.1f}〜{:.1f}", minDamage, maxDamage);
+		const float range = EstimateRange(attack);
+		const std::string rangeText = range >= WeaponSerializer::kMaxRange ? "制限なし" : std::format("{:.1f}", range);
+		ImGui::TextDisabled("    %s / ダメージ %s / 射程 %s", attack.name.c_str(), damage.c_str(), rangeText.c_str());
+	}
+
 	// 「番号: 名前」の表示
 	std::string DescribeAnimation(const std::vector<std::string>& names, int index) {
 		if (index < 0) { return "(なし)"; }
@@ -306,7 +332,7 @@ void EnemyEditor::Redo(Entry& entry) {
 // 画面
 // ----------------------------------------------------------------
 
-void EnemyEditor::Draw(const std::vector<std::string>& enemyWeaponNames, const WeaponLookup& findWeapon) {
+void EnemyEditor::Draw() {
 #ifdef USE_IMGUI
 	EditorUtil::Window window("敵エディタ", ImVec2(860.0f, 640.0f));
 	if (!window) { return; }
@@ -319,7 +345,7 @@ void EnemyEditor::Draw(const std::vector<std::string>& enemyWeaponNames, const W
 
 	ImGui::BeginChild("editor", ImVec2(0.0f, 0.0f));
 	if (Entry* entry = Selected()) {
-		DrawEditor(*entry, enemyWeaponNames, findWeapon);
+		DrawEditor(*entry);
 	} else {
 		ImGui::TextDisabled("左の一覧から敵を選んでください");
 	}
@@ -435,7 +461,7 @@ void EnemyEditor::DrawPopups() {
 #endif
 }
 
-void EnemyEditor::DrawEditor(Entry& entry, const std::vector<std::string>& weaponNames, const WeaponLookup& findWeapon) {
+void EnemyEditor::DrawEditor(Entry& entry) {
 #ifdef USE_IMGUI
 	EnemyData& d = entry.data;
 	EnemyStatus& s = d.status;
@@ -450,27 +476,26 @@ void EnemyEditor::DrawEditor(Entry& entry, const std::vector<std::string>& weapo
 		}
 	}
 
-	// ---- 検証(敵単体 + 武器との照合) ----
+	// ---- 検証(敵単体 + 攻撃との照合) ----
 	std::vector<DataIssue> issues = EnemySerializer::Validate(d);
-	for (const std::string& weaponName : d.weapons) {
-		const bool known = std::find(weaponNames.begin(), weaponNames.end(), weaponName) != weaponNames.end();
-		if (!known) {
-			issues.push_back({ true, std::format("武器「{}」が見つかりません", weaponName) });
+	const std::vector<std::string> attackNames = AttackCatalog::GetNames();
+	for (const std::string& attackName : d.attacks) {
+		const std::shared_ptr<const AttackData> attack = AttackCatalog::Find(attackName);
+		if (!attack) {
+			issues.push_back({ true, std::format("攻撃「{}」が見つかりません", attackName) });
 			continue;
 		}
-		const WeaponData* weapon = findWeapon ? findWeapon(weaponName) : nullptr;
-		if (weapon && s.attackRadius > 0.0f) {
-			const float range = WeaponSerializer::EstimateRange(*weapon);
-			if (range < s.attackRadius) {
-				issues.push_back({ false, std::format("武器「{}」の射程(目安 {:.1f})が攻撃範囲({:.1f})より短く、届きません", weaponName, range, s.attackRadius) });
-			}
+		const float range = EstimateRange(*attack);
+		if (s.attackRadius > 0.0f && range < s.attackRadius) {
+			issues.push_back({ false, std::format("攻撃「{}」の射程(目安 {:.1f})が攻撃範囲({:.1f})より短く、届きません", attackName, range, s.attackRadius) });
 		}
 	}
-	if (!d.weapons.empty() && s.attackRadius <= 0.0f) {
-		issues.push_back({ false, "攻撃範囲が0以下のため、武器を持っていても攻撃しません" });
+	const bool hasAttack = !d.attacks.empty();
+	if (hasAttack && s.attackRadius <= 0.0f) {
+		issues.push_back({ false, "攻撃範囲が0以下のため、攻撃を設定しても攻撃しません" });
 	}
-	if (d.weapons.empty() && s.attackRadius > 0.0f) {
-		issues.push_back({ false, "武器が無いため、攻撃範囲に入っても攻撃しません" });
+	if (!hasAttack && s.attackRadius > 0.0f) {
+		issues.push_back({ false, "攻撃が無いため、攻撃範囲に入っても攻撃しません" });
 	}
 	// アニメーションの番号がモデルの中にあるか(名前を読めたモデルだけ)
 	{
@@ -578,68 +603,47 @@ void EnemyEditor::DrawEditor(Entry& entry, const std::vector<std::string>& weapo
 			EditorUtil::DragInt("最小", &d.minSpawnCount, 0.1f, 1, 100);
 			EditorUtil::DragInt("最大", &d.maxSpawnCount, 0.1f, 1, 100);
 		}
+	}
 
-		// 武器
-		ImGui::SeparatorText("武器");
-		{
-			int removeIndex = -1;
-			int swapIndex = -1;   // swapIndex と swapIndex+1 を入れ替える
-
-			for (int i = 0; i < int(d.weapons.size()); ++i) {
-				ImGui::PushID(i);
-				std::string& current = d.weapons[i];
-
-				ImGui::SetNextItemWidth(220.0f);
-				if (ImGui::BeginCombo("##weapon", current.empty() ? "(未選択)" : current.c_str())) {
-					for (const std::string& name : weaponNames) {
-						const bool selected = (name == current);
-						if (ImGui::Selectable(name.c_str(), selected)) { current = name; }
-						if (selected) { ImGui::SetItemDefaultFocus(); }
-					}
-					ImGui::EndCombo();
+	// ===== 攻撃 =====
+	if (ImGui::CollapsingHeader("攻撃(上から順に使う)", ImGuiTreeNodeFlags_DefaultOpen)) {
+		int removeIndex = -1;
+		int swapIndex = -1;   // swapIndex と swapIndex+1 を入れ替える
+		const int count = int(d.attacks.size());
+		ImGui::PushID("attacks"); // ほかの一覧のボタンとIDが重ならないように
+		for (int i = 0; i < count; ++i) {
+			ImGui::PushID(i);
+			std::string& current = d.attacks[i];
+			ImGui::SetNextItemWidth(220.0f);
+			if (ImGui::BeginCombo("##attack", current.c_str())) {
+				for (const std::string& name : attackNames) {
+					const bool selected = (name == current);
+					if (ImGui::Selectable(name.c_str(), selected)) { current = name; }
+					if (selected) { ImGui::SetItemDefaultFocus(); }
 				}
-				ImGui::SameLine();
-				ImGui::BeginDisabled(i == 0);
-				if (ImGui::ArrowButton("##up", ImGuiDir_Up)) { swapIndex = i - 1; }
-				ImGui::EndDisabled();
-				ImGui::SameLine();
-				ImGui::BeginDisabled(i + 1 >= int(d.weapons.size()));
-				if (ImGui::ArrowButton("##down", ImGuiDir_Down)) { swapIndex = i; }
-				ImGui::EndDisabled();
-				ImGui::SameLine();
-				if (ImGui::Button("削除")) { removeIndex = i; }
-
-				// 武器の目安
-				if (const WeaponData* weapon = findWeapon ? findWeapon(current) : nullptr) {
-					const float range = WeaponSerializer::EstimateRange(*weapon);
-					if (range >= WeaponSerializer::kMaxRange) {
-						ImGui::TextDisabled("    射程: 壁まで / ダメージ %.1f", weapon->bullet.damage);
-					} else {
-						ImGui::TextDisabled("    射程: %.1f / ダメージ %.1f", range, weapon->bullet.damage);
-					}
-				}
-				ImGui::PopID();
+				ImGui::EndCombo();
 			}
-
-			if (removeIndex >= 0) { d.weapons.erase(d.weapons.begin() + removeIndex); }
-			if (swapIndex >= 0) { std::swap(d.weapons[swapIndex], d.weapons[swapIndex + 1]); }
-
-			ImGui::BeginDisabled(weaponNames.empty());
-			if (ImGui::Button("武器を追加")) { d.weapons.push_back(weaponNames.front()); }
+			ImGui::SameLine();
+			ImGui::BeginDisabled(i == 0);
+			if (ImGui::ArrowButton("##attackUp", ImGuiDir_Up)) { swapIndex = i - 1; }
 			ImGui::EndDisabled();
-
-			// 武器が2つ以上のとき: 何回攻撃したら次の武器に切り替えるか(上から順に繰り返す)
-			if (d.weapons.size() > 1) {
-				ImGui::SeparatorText("武器の切り替え");
-				EditorUtil::DragInt("最小回数", &d.weaponSwitch.minAttacks, 0.1f, 1, 100);
-				EditorUtil::DragInt("最大回数", &d.weaponSwitch.maxAttacks, 0.1f, 1, 100);
-				if (d.weaponSwitch.minAttacks == d.weaponSwitch.maxAttacks) {
-					ImGui::TextDisabled("%d回攻撃するごとに、次の武器へ切り替えます", d.weaponSwitch.minAttacks);
-				} else {
-					ImGui::TextDisabled("%d〜%d回の間でランダムに決めて、次の武器へ切り替えます", d.weaponSwitch.minAttacks, d.weaponSwitch.maxAttacks);
-				}
-			}
+			ImGui::SameLine();
+			ImGui::BeginDisabled(i + 1 >= count);
+			if (ImGui::ArrowButton("##attackDown", ImGuiDir_Down)) { swapIndex = i; }
+			ImGui::EndDisabled();
+			ImGui::SameLine();
+			if (ImGui::Button("削除")) { removeIndex = i; }
+			if (const auto attack = AttackCatalog::Find(current)) { DrawAttackSummary(*attack); }
+			ImGui::PopID();
 		}
+		ImGui::PopID();
+		if (removeIndex >= 0) { d.attacks.erase(d.attacks.begin() + removeIndex); }
+		if (swapIndex >= 0) { std::swap(d.attacks[swapIndex], d.attacks[swapIndex + 1]); }
+
+		ImGui::BeginDisabled(attackNames.empty());
+		if (ImGui::Button("攻撃を追加")) { d.attacks.push_back(attackNames.front()); }
+		ImGui::EndDisabled();
+		ImGui::TextDisabled("同じ攻撃を続けて使わせたいときは、続けて並べます");
 	}
 
 	// 操作が終わったタイミングで履歴に積む(ドラッグ・入力中は積まない)

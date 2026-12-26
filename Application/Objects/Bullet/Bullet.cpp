@@ -1,4 +1,5 @@
 #include "Bullet.h"
+#include "BulletParticles.h"
 #include "GameCommon.h"
 #include "Objects/Character/Enemy/Enemy.h"
 #include "Map/MapCheck.h"
@@ -9,13 +10,10 @@
 
 Bullet::Bullet(const Vector2& pos, const Vector2& direction, const BulletData& data, Character* from) :
 data_(data), user_(from){
-	auto& ctx = GameContext::GetInstance();
-
 	if (from) {
 		team_ = from->GetTeam();
 		data_.owner = from->GetLogName(); // ログ用
 	}
-	auto& asset = ctx.Asset();
 
 	collider_.center = pos;
 	collider_.radius = data_.radius;
@@ -37,19 +35,11 @@ data_(data), user_(from){
 		launchPos_ = pos;
 	}
 
-
 	prePos_ = pos;
+}
 
-	// パーティクル(色は1粒ずつ決めるので、マテリアルは白)
-	auto texture = asset.LoadTexture("Resources/Particle/Fire/circle.png");
-	particle_ = asset.CreateParticleSystem(asset.CreateMaterial(texture), kBodyParticleNum);
-	particle_->SetLifeTime(kTrailLifeTime);
-	particle_->SetColor({ 1,1,1,1 });
-
-	hitParticle_ = asset.CreateParticleSystem(asset.CreateMaterial(texture), kHitParticleNum);
-	hitParticle_->SetLifeTime(kSplashMaxLifeTime);
-	hitParticle_->SetColor({ 1,1,1,1 });
-
+void Bullet::OnAdded(BulletParticles* particles) {
+	particles_ = particles;
 	EmitMuzzleFlash();
 }
 
@@ -90,7 +80,7 @@ void Bullet::EmitBody() {
 		p.transform = { Vector3{ r, r, r } * kGlowScale, {}, pos };
 		p.color = { color.x, color.y, color.z, 0.8f };
 		p.lifeTime = 1;
-		particle_->Emit(p);
+		particles_->Emit(p);
 	}
 	// 中心の明るい玉
 	{
@@ -98,7 +88,7 @@ void Bullet::EmitBody() {
 		p.transform = { Vector3{ r, r, r } * kCoreScale, {}, pos };
 		p.color = MixWhite(color, kCoreWhiteness);
 		p.lifeTime = 1;
-		particle_->Emit(p);
+		particles_->Emit(p);
 	}
 
 	// 尾(前回の位置から今の位置までの間に並べて、速い弾でも途切れないように)
@@ -113,7 +103,7 @@ void Bullet::EmitBody() {
 			p.color = { color.x, color.y, color.z, 0.7f };
 			p.lifeTime = kTrailLifeTime;
 			p.endScale = 0.15f;
-			particle_->Emit(p);
+			particles_->Emit(p);
 		}
 	}
 	trailPrev_ = pos;
@@ -144,7 +134,7 @@ void Bullet::EmitSplash(int count, float power) {
 		p.color = MixWhite(color, ctx.RandomFloat(0.2f, 0.6f));
 		p.lifeTime = ctx.RandomInt(12, kSplashMaxLifeTime - 2);
 		p.endScale = 0.1f;
-		hitParticle_->Emit(p);
+		particles_->Emit(p);
 	}
 
 	// 当たった瞬間の光
@@ -154,7 +144,7 @@ void Bullet::EmitSplash(int count, float power) {
 	flash.color = MixWhite(color, 0.5f);
 	flash.lifeTime = 6;
 	flash.endScale = 1.6f;
-	hitParticle_->Emit(flash);
+	particles_->Emit(flash);
 }
 
 void Bullet::EmitMuzzleFlash() {
@@ -167,7 +157,7 @@ void Bullet::EmitMuzzleFlash() {
 	p.color = { c.x + (1.0f - c.x) * 0.6f, c.y + (1.0f - c.y) * 0.6f, c.z + (1.0f - c.z) * 0.6f, 0.6f };
 	p.lifeTime = 4;
 	p.endScale = 0.4f;
-	hitParticle_->Emit(p);
+	particles_->Emit(p);
 }
 
 void Bullet::EmitVanish() {
@@ -178,7 +168,7 @@ void Bullet::EmitVanish() {
 	p.color = { data_.color.x, data_.color.y, data_.color.z, 0.6f };
 	p.lifeTime = 8;
 	p.endScale = 1.8f;
-	hitParticle_->Emit(p);
+	particles_->Emit(p);
 }
 
 bool Bullet::CanHit(const Character* target) const {
@@ -229,28 +219,6 @@ void Bullet::Update(MapCheck* mapCheck, EffectManager* effectManager, DamageArea
 			EmitVanish();
 		}
 	}
-
-	if (isDead_) {
-		eraseWait_--;
-		if (eraseWait_ <= 0) {
-			canErase_ = true;
-		}
-	}
-}
-
-void Bullet::Draw(Camera* camera) {
-	auto& ctx = GameContext::GetInstance();
-	auto& render = ctx.Render();
-
-	// パーティクル
-	particle_->Update();
-	hitParticle_->Update();
-	if (!isDead_) {
-		EmitBody();
-	}
-
-	render.DrawParticle(particle_.get(), BlendMode::Add);
-	render.DrawParticle(hitParticle_.get(), BlendMode::Add);
 }
 
 void Bullet::Hit() {

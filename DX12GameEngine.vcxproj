@@ -195,6 +195,7 @@ if exist "$(WindowsSdkDir)bin\$(WindowsSdkVersion)\x64\dxil.dll" copy "$(Windows
     <ClCompile Include="Engine\Asset\Manager\AnimationManager\AnimationManager.cpp" />
     <ClCompile Include="Application\Objects\Bullet\Bullet.cpp" />
     <ClCompile Include="Application\Objects\Bullet\BulletManager.cpp" />
+    <ClCompile Include="Application\Objects\Bullet\BulletParticles.cpp" />
     <ClCompile Include="Application\CollisionSystem\CollisionChecker\CollisionChecker.cpp" />
     <ClCompile Include="Application\Effect\EffectManager.cpp" />
     <ClCompile Include="Application\Objects\Character\Enemy\Enemy.cpp" />
@@ -309,6 +310,9 @@ if exist "$(WindowsSdkDir)bin\$(WindowsSdkVersion)\x64\dxil.dll" copy "$(Windows
     <ClCompile Include="Application\Objects\Item\Passive\PassiveCatalog.cpp" />
     <ClCompile Include="Application\Objects\Item\Passive\PassiveText.cpp" />
     <ClCompile Include="Application\Data\PassiveSerializer.cpp" />
+    <ClCompile Include="Application\Data\AttackSerializer.cpp" />
+    <ClCompile Include="Application\Objects\Attack\AttackCatalog.cpp" />
+    <ClCompile Include="Application\Objects\Attack\AttackRunner.cpp" />
     <ClCompile Include="Editor\PassiveEditor\PassiveEditor.cpp" />
     <ClCompile Include="Application\UI\Money\MoneyUI.cpp" />
     <ClCompile Include="Application\UI\NextRoom\NextRoomUI.cpp" />
@@ -559,6 +563,11 @@ if exist "$(WindowsSdkDir)bin\$(WindowsSdkVersion)\x64\dxil.dll" copy "$(Windows
     <ClInclude Include="Application\Objects\Item\Passive\PassiveData.h" />
     <ClInclude Include="Application\Objects\Item\Passive\PassiveText.h" />
     <ClInclude Include="Application\Data\PassiveSerializer.h" />
+    <ClInclude Include="Application\Data\AttackSerializer.h" />
+    <ClInclude Include="Application\Data\DataField.h" />
+    <ClInclude Include="Application\Objects\Attack\AttackCatalog.h" />
+    <ClInclude Include="Application\Objects\Attack\AttackData.h" />
+    <ClInclude Include="Application\Objects\Attack\AttackRunner.h" />
     <ClInclude Include="Editor\PassiveEditor\PassiveEditor.h" />
     <ClInclude Include="Application\Objects\Weapon\ShooterInfo\ShooterInfo.h" />
     <ClInclude Include="Application\Objects\Weapon\Trait\BulletTrait.h" />
@@ -594,6 +603,7 @@ if exist "$(WindowsSdkDir)bin\$(WindowsSdkVersion)\x64\dxil.dll" copy "$(Windows
     <ClInclude Include="Engine\Asset\Resource\Animation.h" />
     <ClInclude Include="Application\Objects\Bullet\Bullet.h" />
     <ClInclude Include="Application\Objects\Bullet\BulletManager.h" />
+    <ClInclude Include="Application\Objects\Bullet\BulletParticles.h" />
     <ClInclude Include="Application\CollisionSystem\CollisionChecker\CollisionChecker.h" />
     <ClInclude Include="Application\Effect\EffectManager.h" />
     <ClInclude Include="Application\Objects\Character\Enemy\Enemy.h" />

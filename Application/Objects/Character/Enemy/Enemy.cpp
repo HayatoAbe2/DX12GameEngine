@@ -19,7 +19,7 @@ namespace {
 	constexpr Vector4 kHitColor = { 1.0f, 0.2f, 0.2f, 1.0f };	// 被弾したときの色
 }
 
-Enemy::Enemy(std::unique_ptr<Model> model, std::unique_ptr<Model> shadowModel, Vector3 pos, EnemyStatus status, std::vector<std::unique_ptr<Weapon>> rWeapons, WeaponSwitch weaponSwitch, EnemyAnimator::Animations animations, float attackFireTime) {
+Enemy::Enemy(std::unique_ptr<Model> model, std::unique_ptr<Model> shadowModel, Vector3 pos, EnemyStatus status, EnemyAnimator::Animations animations, float attackFireTime) {
 	status_ = status;
 	maxHp_ = status_.hp;
 	hp_ = status_.hp;
@@ -35,17 +35,6 @@ Enemy::Enemy(std::unique_ptr<Model> model, std::unique_ptr<Model> shadowModel, V
 	auto matData = shadowModel_->GetMaterial(0)->GetData();
 	matData.color = { 0,0,0,1 };
 	shadowModel_->GetMaterial(0)->SetData(matData);
-
-	weapons_ = std::move(rWeapons);
-	if (!weapons_.empty()) {
-		currentWeapon_ = weapons_[0].get();
-	}
-
-	// 武器切り替えまでの攻撃回数
-	weaponSwitch_ = weaponSwitch;
-	weaponSwitch_.minAttacks = max(1, weaponSwitch_.minAttacks);
-	weaponSwitch_.maxAttacks = max(weaponSwitch_.minAttacks, weaponSwitch_.maxAttacks);
-	remainingAttacks_ = RollAttackCount();
 
 	// アニメーション(モデルと影の両方に設定する)
 	animator_.Initialize(animations, [this](const std::shared_ptr<Animation>& animation, bool blend, float startTime) {
@@ -154,11 +143,6 @@ void Enemy::Update(MapCheck* mapCheck, Player* player, BulletManager* bulletMana
 
 	transform_.translate.x = pos.x;
 	transform_.translate.z = pos.y;
-
-	if (currentWeapon_) {
-		currentWeapon_->SetTarget(attackTarget_); // バーストの2発目以降もプレイヤーの位置に置く
-		currentWeapon_->Update(transform_.translate, attackDir_, bulletManager, this);
-	}
 }
 
 StatusTarget Enemy::GetStatusTarget() const {
@@ -196,29 +180,44 @@ void Enemy::DrawStatusUI() {
 	Character::DrawStatusUI();
 }
 
-int Enemy::RollAttackCount() const {
-	if (weaponSwitch_.minAttacks == weaponSwitch_.maxAttacks) { return weaponSwitch_.minAttacks; }
-	return RunRandom::Get().Int(RandomStream::AI, weaponSwitch_.minAttacks, weaponSwitch_.maxAttacks);
+void Enemy::SetAttacks(std::vector<std::shared_ptr<const AttackData>> attacks, float damageRate) {
+	attacks_ = std::move(attacks);
+	attackIndex_ = 0;
+	attackDamageRate_ = damageRate;
 }
 
-void Enemy::Attack(BulletManager* bulletManager) {
-	// 武器なし/クールタイム中
-	if (!currentWeapon_ || attackCoolTimer_.GetState() == TimerState::Running) {
+float Enemy::GetFirstAttackWait() const {
+	return CanAttack() ? attacks_[attackIndex_]->waitTime : 0.0f;
+}
+
+float Enemy::GetAttackMoveRate() const {
+	return CanAttack() ? attacks_[attackIndex_]->moveSpeedRate : 1.0f;
+}
+
+void Enemy::UpdateRunningAttack(const Vector2& target, BulletManager* bulletManager) {
+	if (!attackRunner_.IsRunning()) { return; }
+
+	attackRunner_.Update(GameContext::GetInstance().GetDeltatime(), { this, target, bulletManager });
+
+	if (attackRunner_.IsRunning()) {
+		// 長い攻撃の間は、攻撃アニメーションを繰り返す
+		if (animator_.GetCurrent() == EnemyAnimations::Idle) { animator_.PlayAttack(0.0f); }
 		return;
 	}
 
-	// 武器が複数あるなら、規定回数攻撃したら切り替え
-	if (weapons_.size() > 1 && remainingAttacks_ <= 0) {
-		weaponIndex_ = (weaponIndex_ + 1) % int(weapons_.size());
-		currentWeapon_ = weapons_[weaponIndex_].get();
-		remainingAttacks_ = RollAttackCount();
-	}
-	--remainingAttacks_;
+	// 終わったので次の攻撃へ
+	attackCoolTimer_.Start(attacks_[attackIndex_]->waitTime);
+	attackIndex_ = (attackIndex_ + 1) % attacks_.size();
+}
 
-	// 攻撃してクールタイム設定
-	currentWeapon_->SetTarget(attackTarget_);
-	float time = currentWeapon_->Trigger(model_->GetTransform().translate, attackDir_, bulletManager, this);
-	attackCoolTimer_.Start(time);
+void Enemy::Attack() {
+	// 攻撃の手段なし/クールタイム中
+	if (!CanAttack() || attackCoolTimer_.GetState() == TimerState::Running) {
+		return;
+	}
+
+	// 攻撃を始める(次の更新から UpdateRunningAttack で進む)
+	attackRunner_.Start(attacks_[attackIndex_], attackDir_, attackTarget_, attackDamageRate_);
 
 	// 攻撃アニメーション
 	if (!attackAnimationStarted_ || animator_.GetCurrent() != EnemyAnimations::Attack) {
@@ -230,7 +229,7 @@ void Enemy::Attack(BulletManager* bulletManager) {
 }
 
 void Enemy::UpdateAttackAnimation() {
-	if (attackAnimationStarted_ || !currentWeapon_ || !animator_.HasAttackFireTime()) { return; }
+	if (attackAnimationStarted_ || !CanAttack() || !animator_.HasAttackFireTime()) { return; }
 
 	// 次の弾が出るまでの時間
 	float timeUntilFire = 0.0f;
@@ -308,6 +307,7 @@ void Enemy::StartDeath() {
 
 	// 攻撃を止めて、その場で死亡アニメーションを再生する
 	attackCoolTimer_.Reset();
+	attackRunner_.Stop();
 	isAttacking_ = false;
 	velocity_ = { 0.0f, 0.0f, 0.0f };
 	animator_.Play(EnemyAnimations::Dead);

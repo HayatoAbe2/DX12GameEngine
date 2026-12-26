@@ -1,5 +1,4 @@
 #pragma once
-#include "Objects/Weapon/Weapon.h"
 #include "EnemyStatus.h"
 #include "EnemyData.h"
 #include "Objects/Bullet/BulletManager.h"
@@ -8,6 +7,7 @@
 #include "Objects/Character/Enemy/EnemyActionState/EnemyActionState.h"
 #include "Objects/Character/Character.h"
 #include "Objects/Character/Enemy/EnemyAnimator.h"
+#include "Objects/Attack/AttackRunner.h"
 
 
 class Player;
@@ -27,7 +27,6 @@ public:
 	virtual ~Enemy() = default;
 	Enemy(std::unique_ptr<Model> model, std::unique_ptr<Model> shadow,
 		Vector3 pos, EnemyStatus status,
-		std::vector<std::unique_ptr<Weapon>> rWeapons, WeaponSwitch weaponSwitch = {},
 		EnemyAnimator::Animations animations = {},
 		float attackFireTime = -1.0f); // 攻撃アニメーションの、弾に合わせる時間(アニメーション内の秒。負なら合わせない)
 
@@ -52,7 +51,20 @@ public:
 	void Hit(float damage, const Vector2& from, const float knockback);
 
 	// 敵ごとの関数
-	void Attack(BulletManager* bulletManager);
+	void Attack();
+
+	// 使う攻撃を決める(上から順に使う)。damageRate: ダメージの倍率(難易度用)
+	void SetAttacks(std::vector<std::shared_ptr<const AttackData>> attacks, float damageRate);
+	// 攻撃を実行している間 true
+	bool IsRunningAttack() const { return attackRunner_.IsRunning(); }
+	// 実行中の攻撃を進める。終わったら次の攻撃までの待ち時間に入る
+	void UpdateRunningAttack(const Vector2& target, BulletManager* bulletManager);
+	// 攻撃の手段を持っているか
+	bool CanAttack() const { return !attacks_.empty(); }
+	// 攻撃状態に入ってから、最初に撃つまでの時間(秒)
+	float GetFirstAttackWait() const;
+	// 予備動作中・攻撃中の移動速度(通常の何倍か)
+	float GetAttackMoveRate() const;
 
 	// 攻撃状態の間、毎フレーム呼ぶ。弾が出るタイミングに合わせて攻撃アニメーションを先に再生し始める
 	void UpdateAttackAnimation();
@@ -81,7 +93,6 @@ public:
 	void SetAttackTarget(const Vector2& target) { attackTarget_ = target; }
 	void SetState(std::unique_ptr<EnemyActionState> state) { nextState_ = std::move(state); }
 	bool IsAttacking() const { return isAttacking_; }
-	Weapon* GetCurrentWeapon() { return currentWeapon_; }
 	Timer& GetAttackTimer() { return attackCoolTimer_; }
 
 	// 格(状態異常の発動に必要な量が変わる)
@@ -103,15 +114,11 @@ private:
 	static constexpr float kAnimationBlendTime = 0.1f;   // アニメーションの切り替えにかける時間
 	void StartDeath();
 
-	// 武器
-	std::vector<std::unique_ptr<Weapon>> weapons_; // 複数ある場合
-	Weapon* currentWeapon_ = nullptr;
-
-	// 複数の武器の切り替え(一定回数攻撃したら次の武器へ)
-	WeaponSwitch weaponSwitch_;
-	int weaponIndex_ = 0;
-	int remainingAttacks_ = 1;   // 今の武器で、あと何回攻撃するか
-	int RollAttackCount() const;
+	// 攻撃(順番に使う)
+	std::vector<std::shared_ptr<const AttackData>> attacks_;
+	size_t attackIndex_ = 0;	// 次に使う攻撃(実行中はその攻撃)
+	float attackDamageRate_ = 1.0f;
+	AttackRunner attackRunner_;
 
 	// 射撃クールダウン
 	Timer attackCoolTimer_;

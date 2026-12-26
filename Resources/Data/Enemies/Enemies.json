@@ -23,8 +23,8 @@
         "stunResist": 0.0,
         "canFly": true,
         "attackRadius": 9.0,
-        "weapons": [
-            "Pistol"
+        "attacks": [
+            "SingleShot"
         ],
         "spawnCount": {
             "min": 1,
@@ -54,7 +54,7 @@
         "stunResist": 2.0,
         "canFly": false,
         "attackRadius": 9.0,
-        "weapons": [
+        "attacks": [
             "ThreeWay"
         ],
         "spawnCount": {
@@ -87,7 +87,7 @@
                 "damage": 6.0
             }
         },
-        "weapons": [],
+        "attacks": [],
         "spawnCount": {
             "min": 1,
             "max": 1
@@ -117,16 +117,13 @@
         "stunResist": 30.0,
         "canFly": true,
         "attackRadius": 9.0,
-        "weapons": [
+        "attacks": [
             "ThreeWay",
             "FourWay",
             "LargeFireball",
-            "Blast"
+            "Blast",
+            "Spiral"
         ],
-        "weaponSwitch": {
-            "min": 1,
-            "max": 1
-        },
         "spawnCount": {
             "min": 1,
             "max": 1
@@ -156,15 +153,11 @@
         "stunResist": 30.0,
         "canFly": true,
         "attackRadius": 9.0,
-        "weapons": [
+        "attacks": [
             "FourWay",
-            "AssaultRifle",
+            "FastShot",
             "Blast"
         ],
-        "weaponSwitch": {
-            "min": 1,
-            "max": 1
-        },
         "spawnCount": {
             "min": 1,
             "max": 1
@@ -195,7 +188,7 @@
                 "damage": 6.0
             }
         },
-        "weapons": [],
+        "attacks": [],
         "spawnCount": {
             "min": 2,
             "max": 4
@@ -210,7 +203,7 @@
         "stunResist": 0.0,
         "canFly": false,
         "attackRadius": -1.0,
-        "weapons": [],
+        "attacks": [],
         "spawnCount": {
             "min": 1,
             "max": 1

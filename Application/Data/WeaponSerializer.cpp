@@ -54,9 +54,118 @@ ojson Vec3(const Vector3& v) { return ojson::array({ FixFloat(v.x), FixFloat(v.y
 
 namespace WeaponSerializer {
 
-bool IsEnemyWeapon(const std::string& name) {
-	constexpr std::string_view suffix = "_Enemy";
-	return name.size() > suffix.size() && name.compare(name.size() - suffix.size(), suffix.size(), suffix) == 0;
+BulletData BulletFromJson(const json& j) {
+	BulletData b{};
+
+	// 既定値
+	b.damage = 1.0f;
+	b.radius = 0.3f;
+	b.speed = 10.0f;
+	b.lifeTime = 60;
+	b.knockback = 0.2f;
+	b.color = { 1.0f, 1.0f, 1.0f, 1.0f };
+
+	if (!j.is_object()) { return b; }
+
+	b.damage = Get(j, "damage", b.damage);
+	b.radius = Get(j, "radius", b.radius);
+	b.speed = Get(j, "speed", b.speed);
+	b.lifeTime = Get(j, "lifeTime", b.lifeTime);
+	b.knockback = Get(j, "knockback", b.knockback);
+
+	const auto color = j.find("color");
+	if (color != j.end() && color->is_array() && color->size() >= 3) {
+		try {
+			b.color.x = (*color)[0].get<float>();
+			b.color.y = (*color)[1].get<float>();
+			b.color.z = (*color)[2].get<float>();
+			b.color.w = color->size() >= 4 ? (*color)[3].get<float>() : 1.0f;
+		} catch (...) {}
+	}
+
+	// 弾の性質
+	if (const json* traits = Obj(j, "traits")) {
+		auto& t = b.traits;
+
+		if (const json* move = Obj(*traits, "move")) {
+			if (const json* v = Obj(*move, "orbit")) {
+				Orbit o{};
+				o.radius = Get(*v, "radius", 3.0f);
+				o.speed = Get(*v, "speed", 2.0f);
+				t.move.orbit = o;
+			}
+			if (const json* v = Obj(*move, "wave")) {
+				Wave o{};
+				o.amplitude = Get(*v, "amplitude", 1.0f);
+				o.speed = Get(*v, "speed", 1.0f);
+				o.maxAngle = Get(*v, "maxAngle", 30.0f);
+				t.move.wave = o;
+			}
+			if (const json* v = Obj(*move, "accel")) {
+				Accel o{};
+				o.rate = Get(*v, "rate", 1.02f);
+				t.move.accel = o;
+			}
+			if (const json* v = Obj(*move, "boomerang")) {
+				Boomerang o{};
+				o.distance = Get(*v, "distance", 8.0f);
+				o.returnSpeed = Get(*v, "returnSpeed", 15.0f);
+				t.move.boomerang = o;
+			}
+		}
+
+		if (const json* any = Obj(*traits, "onHitAnything")) {
+			if (const json* v = Obj(*any, "explode")) {
+				Explode o{};
+				o.radius = Get(*v, "radius", 3.0f);
+				// 未指定なら弾のダメージをそのまま使う
+				o.damage = Get(*v, "damage", b.damage);
+				t.onHitAnything.explode = o;
+			}
+		}
+
+		if (const json* wall = Obj(*traits, "onHitWall")) {
+			if (const json* v = Obj(*wall, "ricochet")) {
+				Ricochet o{};
+				o.count = Get(*v, "count", 1);
+				o.onHitEnemy = Get(*v, "onHitEnemy", false);
+				o.toEnemy = Get(*v, "toEnemy", false);
+				t.onHitWall.ricochet = o;
+			}
+		}
+
+		if (const json* enemy = Obj(*traits, "onHitEnemy")) {
+			if (const json* v = Obj(*enemy, "piercing")) {
+				Piercing o{};
+				o.count = Get(*v, "count", 1);
+				o.hitInterval = Get(*v, "hitInterval", o.hitInterval);
+				t.onHitEnemy.piercing = o;
+			}
+			if (const json* v = Obj(*enemy, "slow")) {
+				Slow o{};
+				o.rate = Get(*v, "rate", 50.0f);
+				o.time = Get(*v, "time", 2.0f);
+				t.onHitEnemy.slow = o;
+			}
+			if (const json* v = Obj(*enemy, "burn")) {
+				Burn o{};
+				o.stack = Get(*v, "stack", 20.0f);
+				t.onHitEnemy.burn = o;
+			}
+			if (const json* v = Obj(*enemy, "freeze")) {
+				Freeze o{};
+				o.stack = Get(*v, "stack", 1.0f);
+				t.onHitEnemy.freeze = o;
+			}
+			if (const json* v = Obj(*enemy, "volt")) {
+				Volt o{};
+				o.range = Get(*v, "range", 3.0f);
+				o.damage = Get(*v, "damage", 0.5f);
+				t.onHitEnemy.volt = o;
+			}
+		}
+	}
+	return b;
 }
 
 WeaponData FromJson(const std::string& name, const json& j) {
@@ -66,12 +175,7 @@ WeaponData FromJson(const std::string& name, const json& j) {
 	// 既定値
 	w.rarity = Rarity::Common;
 	w.stats = { 0.5f, 0.5f, 1.0f, 1.0f };
-	w.bullet.damage = 1.0f;
-	w.bullet.radius = 0.3f;
-	w.bullet.speed = 10.0f;
-	w.bullet.lifeTime = 60;
-	w.bullet.knockback = 0.2f;
-	w.bullet.color = { 1.0f, 1.0f, 1.0f, 1.0f };
+	w.bullet = BulletFromJson(json::object());
 
 	if (!j.is_object()) { return w; }
 
@@ -98,106 +202,7 @@ WeaponData FromJson(const std::string& name, const json& j) {
 	w.stats.spread = Get(j, "spread", w.stats.spread);
 
 	// 弾
-	if (const json* bullet = Obj(j, "bullet")) {
-		w.bullet.damage = Get(*bullet, "damage", w.bullet.damage);
-		w.bullet.radius = Get(*bullet, "radius", w.bullet.radius);
-		w.bullet.speed = Get(*bullet, "speed", w.bullet.speed);
-		w.bullet.lifeTime = Get(*bullet, "lifeTime", w.bullet.lifeTime);
-		w.bullet.knockback = Get(*bullet, "knockback", w.bullet.knockback);
-
-		const auto color = bullet->find("color");
-		if (color != bullet->end() && color->is_array() && color->size() >= 3) {
-			try {
-				w.bullet.color.x = (*color)[0].get<float>();
-				w.bullet.color.y = (*color)[1].get<float>();
-				w.bullet.color.z = (*color)[2].get<float>();
-				w.bullet.color.w = color->size() >= 4 ? (*color)[3].get<float>() : 1.0f;
-			} catch (...) {}
-		}
-
-		// 弾の性質
-		if (const json* traits = Obj(*bullet, "traits")) {
-			auto& t = w.bullet.traits;
-
-			if (const json* move = Obj(*traits, "move")) {
-				if (const json* v = Obj(*move, "orbit")) {
-					Orbit o{};
-					o.radius = Get(*v, "radius", 3.0f);
-					o.speed = Get(*v, "speed", 2.0f);
-					t.move.orbit = o;
-				}
-				if (const json* v = Obj(*move, "wave")) {
-					Wave o{};
-					o.amplitude = Get(*v, "amplitude", 1.0f);
-					o.speed = Get(*v, "speed", 1.0f);
-					o.maxAngle = Get(*v, "maxAngle", 30.0f);
-					t.move.wave = o;
-				}
-				if (const json* v = Obj(*move, "accel")) {
-					Accel o{};
-					o.rate = Get(*v, "rate", 1.02f);
-					t.move.accel = o;
-				}
-				if (const json* v = Obj(*move, "boomerang")) {
-					Boomerang o{};
-					o.distance = Get(*v, "distance", 8.0f);
-					o.returnSpeed = Get(*v, "returnSpeed", 15.0f);
-					t.move.boomerang = o;
-				}
-			}
-
-			if (const json* any = Obj(*traits, "onHitAnything")) {
-				if (const json* v = Obj(*any, "explode")) {
-					Explode o{};
-					o.radius = Get(*v, "radius", 3.0f);
-					// 未指定なら弾のダメージをそのまま使う
-					o.damage = Get(*v, "damage", w.bullet.damage);
-					t.onHitAnything.explode = o;
-				}
-			}
-
-			if (const json* wall = Obj(*traits, "onHitWall")) {
-				if (const json* v = Obj(*wall, "ricochet")) {
-					Ricochet o{};
-					o.count = Get(*v, "count", 1);
-					o.onHitEnemy = Get(*v, "onHitEnemy", false);
-					o.toEnemy = Get(*v, "toEnemy", false);
-					t.onHitWall.ricochet = o;
-				}
-			}
-
-			if (const json* enemy = Obj(*traits, "onHitEnemy")) {
-				if (const json* v = Obj(*enemy, "piercing")) {
-					Piercing o{};
-					o.count = Get(*v, "count", 1);
-					o.hitInterval = Get(*v, "hitInterval", o.hitInterval);
-					t.onHitEnemy.piercing = o;
-				}
-				if (const json* v = Obj(*enemy, "slow")) {
-					Slow o{};
-					o.rate = Get(*v, "rate", 50.0f);
-					o.time = Get(*v, "time", 2.0f);
-					t.onHitEnemy.slow = o;
-				}
-				if (const json* v = Obj(*enemy, "burn")) {
-					Burn o{};
-					o.stack = Get(*v, "stack", 20.0f);
-					t.onHitEnemy.burn = o;
-				}
-				if (const json* v = Obj(*enemy, "freeze")) {
-					Freeze o{};
-					o.stack = Get(*v, "stack", 1.0f);
-					t.onHitEnemy.freeze = o;
-				}
-				if (const json* v = Obj(*enemy, "volt")) {
-					Volt o{};
-					o.range = Get(*v, "range", 3.0f);
-					o.damage = Get(*v, "damage", 0.5f);
-					t.onHitEnemy.volt = o;
-				}
-			}
-		}
-	}
+	if (const json* bullet = Obj(j, "bullet")) { w.bullet = BulletFromJson(*bullet); }
 
 	// 武器の性質
 	if (const json* traits = Obj(j, "traits")) {
@@ -356,8 +361,7 @@ ojson ToJson(const WeaponData& w) {
 	return j;
 }
 
-float EstimateRange(const WeaponData& w) {
-	const auto& b = w.bullet;
+float EstimateRange(const BulletData& b) {
 	if (b.traits.move.orbit) { return b.traits.move.orbit->radius; }
 	if (b.traits.move.boomerang) { return b.traits.move.boomerang->distance; }
 
@@ -378,7 +382,6 @@ std::vector<DataIssue> Validate(const WeaponData& w) {
 	auto error = [&](std::string m) { issues.push_back({ true, std::move(m) }); };
 	auto warn = [&](std::string m) { issues.push_back({ false, std::move(m) }); };
 
-	const bool isEnemy = IsEnemyWeapon(w.name);
 	const auto& b = w.bullet;
 	const auto& t = b.traits;
 
@@ -391,10 +394,8 @@ std::vector<DataIssue> Validate(const WeaponData& w) {
 	if (w.stats.shootCoolTime <= 0.0f) { warn("クールタイムが0以下です(毎フレーム発射します)"); }
 	if (w.stats.spread < 0.0f) { error("ブレは0以上にしてください"); }
 
-	if (!isEnemy) {
-		if (w.stats.chargeTime <= 0.0f) { error("プレイヤー武器の1発分のチャージ時間は0より大きくしてください"); }
-		if (w.stats.maxCharge < 1.0f) { warn("最大チャージが1未満のため、プレイヤーは撃てません"); }
-	}
+	if (w.stats.chargeTime <= 0.0f) { error("1発分のチャージ時間は0より大きくしてください"); }
+	if (w.stats.maxCharge < 1.0f) { warn("最大チャージが1未満のため、撃てません"); }
 
 	// 武器の性質
 	if (w.traits.multiShot) {

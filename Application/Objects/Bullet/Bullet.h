@@ -9,6 +9,7 @@
 #include <HitboxDisplay/HitboxDisplay.h>
 
 class MapCheck;
+class BulletParticles;
 
 /// <summary>
 /// 発射された弾
@@ -18,7 +19,10 @@ public:
 	Bullet(const Vector2& pos, const Vector2& direction, const BulletData& data, Character* from);
 	~Bullet() = default;
 	void Update(MapCheck* mapCheck, EffectManager* effectManager, DamageAreaManager* damageAreaManager);
-	void Draw(Camera* camera);
+	// 光の粒を出す先を受け取り、発射したときの光を出す(BulletManager に追加されたときに呼ばれる)
+	void OnAdded(BulletParticles* particles);
+	// 弾本体(中心が明るく外側がぼやける光の玉 + 尾)の粒を出す。描画の前に毎フレーム呼ぶ
+	void EmitBody();
 	void Hit();
 
 	const Team GetTeam() const { return team_; }
@@ -27,7 +31,6 @@ public:
 	float GetDamage() const { return data_.damage; }
 	float GetKnockback() const { return data_.knockback; }
 	bool IsDead() const { return isDead_; }
-	bool CanErase() const { return canErase_; }
 	Vector2 GetPrePos() const { return prePos_; }
 	// この敵に当たれるか(貫通弾は、同じ敵には間隔を空けないと当たらない)
 	bool CanHit(const Character* target) const;
@@ -45,8 +48,6 @@ private:
 	Vector2 BoomerangReturnTarget() const;
 
 	// ---- 見た目 ----
-	// 弾本体(中心が明るく外側がぼやける光の玉 + 尾)
-	void EmitBody();
 	// 当たったときの飛び散り(power: 勢いの倍率)
 	void EmitSplash(int count, float power);
 	// 寿命で消えたときのふわっと消える光
@@ -73,10 +74,8 @@ private:
 	// 生存時間
 	int lifeTime_ = 0;
 
-	// 死亡フラグ(判定やめる)
+	// 死亡フラグ(判定をやめて、次の更新で弾リストから消える)
 	bool isDead_ = false;
-	// 弾リストから削除可能
-	bool canErase_ = false;
 
 	// 当たった敵と、次に当たれるまでの残り時間(秒)。時間が来たら消す
 	// (消えた敵のアドレスは比べるだけで、中身には触らない)
@@ -97,9 +96,10 @@ private:
 	Team team_ = Team::Enemy;
 
 	// ---- パーティクル ----
+	// 粒を出す先(全部の弾で共有。持ち主は BulletManager)
+	BulletParticles* particles_ = nullptr;
+
 	// 弾本体と尾
-	std::unique_ptr<ParticleSystem> particle_;
-	static constexpr int kBodyParticleNum = 64;
 	// 粒の画像は端の半分がぼやけているので、半径の4倍で明るい部分がちょうど当たり判定の大きさになる
 	static constexpr float kGlowScale = 6.5f;		// 外側のぼんやりした光(半径に対する大きさ)
 	static constexpr float kCoreScale = 4.0f;		// 中心の明るい玉(=当たり判定の大きさ)
@@ -111,13 +111,8 @@ private:
 	bool hasTrailPrev_ = false;
 
 	// 飛び散り
-	std::unique_ptr<ParticleSystem> hitParticle_;
-	static constexpr int kHitParticleNum = 64;
 	static constexpr int kSplashCount = 12;			// 1回のヒットで飛び散る数
 	static constexpr int kSplashMaxLifeTime = 24;	// 飛び散りが残る最大フレーム数
 	static constexpr float kGravity = 18.0f;		// 飛び散りにかかる重力(単位/秒^2)
-
-	// 消えてから取り除くまでの待ち(飛び散りを見せきる)
-	int eraseWait_ = kSplashMaxLifeTime + 2;
 };
 

@@ -5,7 +5,6 @@
 #include "Objects/Character/Enemy/EnemyManager/EnemyManager.h"
 #include "Effect/EffectManager.h"
 #include "Objects/Item/ItemManager.h"
-#include "Objects/Weapon/WeaponManager/WeaponManager.h"
 
 namespace {
 	constexpr float kMoveDistance = 4.0f;			// 歩く段階: この距離を歩いたら終わり
@@ -82,14 +81,14 @@ void TutorialManager::Enter(bool isTutorialRoom, Player* player, EnemyManager* e
 	BeginStage(player, enemyManager);
 }
 
-void TutorialManager::PlaceRoomObjects(ItemManager* itemManager, EnemyManager* enemyManager, WeaponManager* weaponManager) {
+void TutorialManager::PlaceRoomObjects(ItemManager* itemManager, EnemyManager* enemyManager) {
 	if (!isActive_) { return; }
 
 	// 床の武器とダミーの敵(どちらも次の更新で出る)
 	Vector3 position;
 	if (FindMarker(kFirstWeaponMarkerTag, position)) { itemManager->SetSpawn(position, kFirstWeaponName); }
 	if (FindMarker(kSecondWeaponMarkerTag, position)) { itemManager->SetSpawn(position, kSecondWeaponName); }
-	if (FindMarker(kDummyMarkerTag, position)) { enemyManager->RequestSpawn(position, weaponManager, kDummyEnemyName, true); }
+	if (FindMarker(kDummyMarkerTag, position)) { enemyManager->RequestSpawn(position, kDummyEnemyName, true); }
 }
 
 bool TutorialManager::FindMarker(const char* tag, Vector3& position) {

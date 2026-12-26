@@ -196,7 +196,7 @@ void GameScene::Initialize() {
 		itemManager_->SetPassiveSpawn(player_->GetTransform().translate, key);
 		});
 	enemyEditor_->SetOnSpawn([this](const std::string& name) {
-		enemyManager_->RequestSpawn(GetDebugEnemySpawnPos(), weaponManager_.get(), name);
+		enemyManager_->RequestSpawn(GetDebugEnemySpawnPos(), name);
 		});
 }
 
@@ -387,9 +387,9 @@ void GameScene::Update() {
 			if (!isLoaded_) {
 				 itemManager_->SetReward(floorManager_->GetCurrentPlan().reward);
 				itemManager_->Load();
-				enemyManager_->Load(weaponManager_.get(), randomSettings_.get());
+				enemyManager_->Load(randomSettings_.get());
 				// チュートリアル部屋の床の武器・ダミーの敵(読み込みで消えるので、その後に置く)
-				tutorial_->PlaceRoomObjects(itemManager_.get(), enemyManager_.get(), weaponManager_.get());
+				tutorial_->PlaceRoomObjects(itemManager_.get(), enemyManager_.get());
 			}
 
 			isLoaded_ = true;
@@ -455,7 +455,7 @@ void GameScene::Draw() {
 	enemyManager_->DrawTransparent();
 	damageAreaManager_->Draw(); // 範囲攻撃の予告(床の輪なので弾より先)
 	itemManager_->DrawBillboards(); // 弾は奥行きを書き込まないので、先に描かないと手前の弾を隠してしまう
-	bulletManager_->Draw(camera_.get());
+	bulletManager_->Draw();
 	itemManager_->DrawTransparent();
 	effectManager_->Draw(camera_.get());
 
@@ -509,11 +509,7 @@ void GameScene::Draw() {
 			}
 		}
 	}
-	enemyEditor_->Draw(
-		weaponManager_->GetEnemyAttackNames(),
-		[this](const std::string& name) {
-			return weaponManager_->GetEnemyAttackData(name);
-		});
+	enemyEditor_->Draw();
 #endif
 }
 
@@ -747,7 +743,7 @@ void GameScene::SpawnForDebug() {
 	ImGui::PushID("enemy");
 	for (const std::string& name : enemyManager_->GetEnemyNames()) {
 		if (ImGui::Button(name.c_str())) {
-			enemyManager_->RequestSpawn(GetDebugEnemySpawnPos(), weaponManager_.get(), name);
+			enemyManager_->RequestSpawn(GetDebugEnemySpawnPos(), name);
 		}
 	}
 	ImGui::PopID();

@@ -8,7 +8,6 @@ class MapCheck;
 class Player;
 class BulletManager;
 class ItemManager;
-class WeaponManager;
 class EffectManager;
 
 /// <summary>
@@ -38,13 +37,13 @@ public:
 	void Spawn(std::vector<std::unique_ptr<Enemy>> enemy);
 
 	// 敵を抽選して出現予約(difficulty: 部屋の難易度。HP・攻撃力に倍率がかかる)
-	void CreateEnemy(Vector3 pos, WeaponManager* weaponManager, const std::string& name, const DifficultyLevel& difficulty = {});
+	void CreateEnemy(Vector3 pos, const std::string& name, const DifficultyLevel& difficulty = {});
 
 	// 次の更新で出現させる(デバッグ・エディタ用。名前は GetEnemyNames() のもの)
 	// isPractice: 練習用にする(倒してもお金・武器を落とさず、倒した数にも数えない)
-	void RequestSpawn(Vector3 pos, WeaponManager* weaponManager, const std::string& name, bool isPractice = false);
+	void RequestSpawn(Vector3 pos, const std::string& name, bool isPractice = false);
 	void Reset();
-	void Load(WeaponManager* weaponManager, RandomSettings* random);
+	void Load(RandomSettings* random);
 	void SpawnCheck(const Vector3& playerPos, MapCheck* mapCheck);
 
 	std::vector<Enemy*> GetEnemies();
@@ -67,7 +66,7 @@ private:
 	void LoadEnemyData();
 
 	// 名前から敵を生成する(見つからなければ空)
-	std::vector<std::unique_ptr<Enemy>> MakeEnemies(Vector3 pos, WeaponManager* weaponManager, const std::string& name, const DifficultyLevel& difficulty = {});
+	std::vector<std::unique_ptr<Enemy>> MakeEnemies(Vector3 pos, const std::string& name, const DifficultyLevel& difficulty = {});
 
 	FloorManager* floorManager_ = nullptr;
 
@@ -86,7 +85,6 @@ private:
 	// すぐ出現させる予約(生成を描画の途中で行わないため、次の更新で処理する)
 	struct SpawnRequest {
 		Vector3 pos;
-		WeaponManager* weaponManager = nullptr;
 		std::string name;
 		bool isPractice = false;
 	};

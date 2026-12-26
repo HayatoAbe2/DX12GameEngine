@@ -1,5 +1,6 @@
 #pragma once
 #include "Bullet.h"
+#include "BulletParticles.h"
 #include "GameCommon.h"
 
 class MapCheck;
@@ -11,7 +12,7 @@ class EffectManager;
 class BulletManager {
 public:
 	void Update(MapCheck* mapCheck, EffectManager* effectManager, DamageAreaManager* damageAreaManager);
-	void Draw(Camera* camera);
+	void Draw();
 	void Reset();
 
 	// 弾の追加(発射)
@@ -27,6 +28,8 @@ public:
 private:
 	// 弾
 	std::vector<std::unique_ptr<Bullet>> bullets_;
+	// 全部の弾の光の粒
+	BulletParticles particles_;
 	// 範囲攻撃の追加先(持ち主は GameScene)
 	DamageAreaManager* damageAreaManager_ = nullptr;
 	// マップ判定(持ち主は GameScene)
