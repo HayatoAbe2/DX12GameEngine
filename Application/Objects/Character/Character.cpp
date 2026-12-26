@@ -24,7 +24,7 @@ void Character::Fall() {
 	SePlayer::Play(L"Resources/Sounds/SE/fall.mp3");
 }
 
-bool Character::AddStatusStack(const StatusStack& stack, const BurnModifier& modifier) {
+bool Character::AddStatusStack(const StatusStack& stack, const StatusModifier& modifier) {
 	// 倒れた・落ちているキャラクターには溜まらない
 	if (isDead_ || !IsCollidable()) { return false; }
 	return statusEffects_.Add(stack, modifier, GetStatusTarget());

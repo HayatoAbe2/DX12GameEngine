@@ -1,6 +1,7 @@
 #pragma once
 #include "GameCommon.h"
 #include "WeaponStatus.h"
+#include "ShotModifier.h"
 #include "Objects/Character/Character.h"
 #include "Timer/Timer.h"
 #include "Objects/Bullet/Bullet.h"
@@ -28,6 +29,9 @@ public:
 
 	// ステータス(強化分)
 	std::array<ModifierValue, size_t(ModifierStats::count)>& GetModifier() { return data_.modifiers; }
+
+	// 撃つ攻撃の補正(パッシブの分。毎フレーム、持っているキャラが渡す)
+	void SetShotModifier(const ShotModifier& modifier) { shotModifier_ = modifier; }
 
 	// データ(基礎数値)
 	const WeaponData& GetData() const { return data_; }
@@ -69,7 +73,8 @@ private:
 	// 弾の発射
 	float Fire(const Vector3& pos, const Vector2& dir, BulletManager* bulletManager, Character* from);
 	// 範囲攻撃の設置(ターゲットがいればその位置、いなければ前方 offset の位置)
-	void PlaceArea(const Vector3& pos, const Vector2& dir, BulletManager* bulletManager, Character* from, float damage);
+	// sideOffset: 狙う向きに対して横にずらす距離(複数置くとき)
+	void PlaceArea(const Vector3& pos, const Vector2& dir, BulletManager* bulletManager, Character* from, float damage, float sideOffset);
 	// ターゲットがいないときに範囲攻撃を置く位置
 	Vector2 ForwardAreaPosition(const Vector3& pos, const Vector2& dir, float offset, Character* from, const MapCheck* mapCheck) const;
 	// start から end までの間に壁があれば、壁の手前の位置を返す(なければ end)
@@ -79,6 +84,7 @@ private:
 	void SpawnChargeEffect();
 
 	WeaponData data_;
+	ShotModifier shotModifier_;
 	std::unique_ptr<Model> model_;
 	std::unique_ptr<Model> shadowModel_;
 

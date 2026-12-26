@@ -16,7 +16,7 @@ using ojson = nlohmann::ordered_json;
 constexpr const char* kEffectTypeKey = "type";
 
 // 条件の名前(PassiveTrigger の順)
-constexpr std::array<const char*, size_t(PassiveTrigger::Count)> kTriggerNames = { "hit", "dealDamage", "eliminate", "dodge" };
+constexpr std::array<const char*, size_t(PassiveTrigger::Count)> kTriggerNames = { "hit", "dealDamage", "eliminate", "dodge", "switchWeapon" };
 
 // float を最短の表記で数値にする(WeaponSerializer と同じ)
 ojson F(float v) {
@@ -190,12 +190,15 @@ std::vector<DataIssue> Validate(const PassiveData& p) {
 		if (rule.chance <= 0.0f) { warn(label + "発動する確率が0のため、発動しません"); }
 
 		const bool shoots = std::any_of(rule.effects.begin(), rule.effects.end(),
-			[](const TriggerEffect& e) { return std::holds_alternative<ShootEffect>(e); });
+			[](const TriggerEffect& e) { return std::holds_alternative<ShootEffect>(e) || std::holds_alternative<BlastEffect>(e); });
 		if (rule.trigger == PassiveTrigger::DealDamage && rule.chainFromPassive && shoots && rule.interval <= 0.0f) {
-			error(label + "発射した弾が当たるたびにまた発射し、弾が増え続けます。「パッシブの弾でも発動」を外すか、次に発動できるまでの時間を入れてください");
+			error(label + "出した弾や爆発が当たるたびにまた発動し、増え続けます。「パッシブの弾でも発動」を外すか、次に発動できるまでの時間を入れてください");
 		}
 		if (rule.trigger == PassiveTrigger::Dodge && rule.interval <= 0.0f) {
 			warn(label + "回避中は、攻撃と重なっている間ずっと発動します。次に発動できるまでの時間を入れてください");
+		}
+		if (rule.trigger == PassiveTrigger::SwitchWeapon && rule.interval <= 0.0f) {
+			warn(label + "武器を持ち替えるたびに、何度でも発動します。次に発動できるまでの時間を入れてください");
 		}
 	}
 	return issues;

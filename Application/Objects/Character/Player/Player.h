@@ -42,8 +42,11 @@ public:
 	void OnEliminate(const Vector2& enemyPos, bool fromPassive);
 	void OnHit(const Vector2& from);
 	void OnDodge();
-	// 炎上の補正(持っているパッシブの分をまとめたもの)
-	BurnModifier GetBurnModifier() const;
+	void OnSwitchWeapon();
+	// 攻撃の補正(持っているパッシブの分をまとめたもの)
+	AttackModifier GetAttackModifier() const;
+	// 撃つ攻撃の補正を、持っている武器に伝える
+	void ApplyShotModifier();
 
 	void Move();
 	void Trigger(BulletManager* bulletManager, Camera* camera);

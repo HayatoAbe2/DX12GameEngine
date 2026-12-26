@@ -80,12 +80,14 @@ public:
 	float GetReactionRemaining() const { return reaction_ ? reaction_->GetRemaining() : 0.0f; }
 
 	// ---- 状態異常(プレイヤーと敵で共通。中身は StatusEffects) ----
-	// 攻撃に付いた状態異常を溜める(modifier: 炎上への、攻撃した側の補正)。このとき凍ったら true
-	bool AddStatusStack(const StatusStack& stack, const BurnModifier& modifier = {});
+	// 攻撃に付いた状態異常を溜める(modifier: 攻撃した側の補正)。このとき凍ったら true
+	bool AddStatusStack(const StatusStack& stack, const StatusModifier& modifier = {});
 	// 減速させる
 	void Slow() { statusEffects_.AddSlow(); }
 	// 凍っているか(動けず、攻撃もできない)
 	bool IsFrozen() const { return statusEffects_.IsFrozen(); }
+	// 燃えているか
+	bool IsBurning() const { return statusEffects_.IsBurning(); }
 	// 頭上のアイコン(UIの描画で呼ぶ)
 	virtual void DrawStatusUI();
 

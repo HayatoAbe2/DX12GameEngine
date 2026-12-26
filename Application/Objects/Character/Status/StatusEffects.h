@@ -3,6 +3,7 @@
 #include "Timer/Timer.h"
 #include "StackTuning.h"
 #include "StatusStack.h"
+#include "StatusModifier.h"
 #include "Burn/BurnStatus.h"
 #include "Freeze/FreezeStatus.h"
 #include "UI/StatusIcon/StatusIconUI.h"
@@ -15,8 +16,8 @@
 /// </summary>
 class StatusEffects {
 public:
-	// 溜める(modifier: 炎上への、攻撃した側の補正)。このとき凍ったら true
-	bool Add(const StatusStack& stack, const BurnModifier& modifier, StatusTarget target);
+	// 溜める(modifier: 攻撃した側の補正)。このとき凍ったら true
+	bool Add(const StatusStack& stack, const StatusModifier& modifier, StatusTarget target);
 	// 減速させる(蓄積なし。当たるたびに時間を測り直す)
 	void AddSlow();
 
@@ -29,6 +30,8 @@ public:
 
 	// 凍っているか(動けず、攻撃もできない)
 	bool IsFrozen() const { return freeze_.IsFrozen(); }
+	// 燃えているか
+	bool IsBurning() const { return burn_.IsBurning(); }
 	// 移動の速さの倍率(減速と凍結を合わせたもの)
 	float GetMoveSpeedRate() const;
 
@@ -41,6 +44,7 @@ public:
 
 private:
 	void AddBurn(float amount, const BurnModifier& modifier, StatusTarget target);
+	bool AddFreeze(float amount, const StatusModifier& modifier, StatusTarget target);
 	void EmitBurnParticle(const Vector3& position, float radius, float dt);
 
 	BurnStatus burn_;

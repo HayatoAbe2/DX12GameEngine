@@ -32,7 +32,7 @@ void CollisionChecker::LogDealt(Enemy* enemy, float hpBefore, const std::string&
 }
 
 void CollisionChecker::ApplyStatus(Character* target, const StatusStack& stack, const Player* attacker) {
-	const BurnModifier modifier = attacker ? attacker->GetBurnModifier() : BurnModifier{};
+	const StatusModifier modifier = attacker ? attacker->GetAttackModifier().status : StatusModifier{};
 	if (target->AddStatusStack(stack, modifier)) {
 		effectManager_->SpawnFreezeEffect(target->GetTransform().translate, target->GetRadius());
 	}
@@ -128,7 +128,8 @@ void CollisionChecker::CheckEnemy(Enemy* enemy, Bullet* bullet, Player* player) 
 
 	if (CheckCollision(segment, circle)) {
 		float enemyHpBefore = enemy->GetStatus().hp;
-		enemy->Hit(bullet->GetDamage(), bullet->GetPrePos(), bullet->GetKnockback());
+		const float damageRate = player->GetAttackModifier().GetDamageRate(enemy->IsBurning(), enemy->IsFrozen());
+		enemy->Hit(bullet->GetDamage() * damageRate, bullet->GetPrePos(), bullet->GetKnockback());
 		LogDealt(enemy, enemyHpBefore, bullet->GetData().source);
 
 		// 減速効果
@@ -151,9 +152,11 @@ void CollisionChecker::CheckEnemy(Enemy* enemy, Bullet* bullet, Player* player) 
 		SePlayer::Play(L"Resources/Sounds/SE/hit.mp3");
 
 		// ダメージを与えた時の効果
+		// (この攻撃で倒したかは先に調べる。下の効果で倒したときは、効果の側が知らせる)
 		const bool fromPassive = bullet->GetData().isFromPassive;
+		const bool isKilled = enemy->IsDead();
 		player->OnDealDamage(circle.center, fromPassive);
-		if (enemy->IsDead()) {
+		if (isKilled) {
 			// 撃破時効果
 			player->OnEliminate(circle.center, fromPassive);
 			HitStop::Request(HitStop::kEnemyKill);
@@ -172,7 +175,8 @@ void CollisionChecker::CheckEnemy(Enemy* enemy, DamageArea* area, Player* player
 		// 残る範囲攻撃は、同じ相手には間隔を空けて当たる
 		area->RecordHit(enemy);
 		float enemyHpBefore = enemy->GetStatus().hp;
-		enemy->Hit(area->GetDamage(), circle.center, 0);
+		const float damageRate = player->GetAttackModifier().GetDamageRate(enemy->IsBurning(), enemy->IsFrozen());
+		enemy->Hit(area->GetDamage() * damageRate, circle.center, 0);
 		LogDealt(enemy, enemyHpBefore, area->GetSource());
 		// 状態異常の蓄積
 		ApplyStatus(enemy, area->GetStatusStack(), player);
@@ -184,10 +188,12 @@ void CollisionChecker::CheckEnemy(Enemy* enemy, DamageArea* area, Player* player
 		SePlayer::Play(L"Resources/Sounds/SE/hit.mp3");
 
 		// ダメージを与えた時の効果
-		player->OnDealDamage(circle.center, false);
-		if (enemy->IsDead()) {
+		const bool fromPassive = area->IsFromPassive();
+		const bool isKilled = enemy->IsDead();
+		player->OnDealDamage(circle.center, fromPassive);
+		if (isKilled) {
 			// 撃破時効果
-			player->OnEliminate(circle.center, false);
+			player->OnEliminate(circle.center, fromPassive);
 			HitStop::Request(HitStop::kEnemyKill);
 		}
 	}

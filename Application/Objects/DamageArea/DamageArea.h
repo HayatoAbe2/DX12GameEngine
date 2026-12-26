@@ -41,6 +41,9 @@ struct DamageAreaParam {
 	// ログ用
 	std::string source;	// 何による攻撃か
 	std::string owner;	// 出したキャラ(敵の種類名)
+
+	// パッシブの効果で出たか(パッシブが連鎖するかの判断に使う)
+	bool isFromPassive = false;
 };
 
 /// <summary>
@@ -64,6 +67,7 @@ public:
 	Team GetTeam() const { return team_; };
 	const std::string& GetSource() const { return param_.source; }
 	const std::string& GetOwner() const { return param_.owner; }
+	bool IsFromPassive() const { return param_.isFromPassive; }
 	bool IsDead() const { return isDead_; }
 
 	// この相手に当たれるか(判定が出ている間は、同じ相手には hitInterval を空けないと当たらない)

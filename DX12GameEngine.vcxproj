@@ -646,6 +646,8 @@ if exist "$(WindowsSdkDir)bin\$(WindowsSdkVersion)\x64\dxil.dll" copy "$(Windows
     <ClInclude Include="Application\Objects\Weapon\Weapon.h" />
     <ClInclude Include="Application\Objects\Weapon\WeaponManager\WeaponManager.h" />
     <ClInclude Include="Application\Objects\Weapon\WeaponStatus.h" />
+    <ClInclude Include="Application\Objects\Weapon\ShotModifier.h" />
+    <ClInclude Include="Application\Objects\Weapon\AttackModifier.h" />
     <ClInclude Include="Engine\SceneObject\Model\Skeleton.h" />
     <ClInclude Include="Engine\SceneObject\SceneObject.h" />
     <ClInclude Include="Engine\Contexts\AssetContext\AssetContext.h" />
@@ -792,6 +794,7 @@ if exist "$(WindowsSdkDir)bin\$(WindowsSdkVersion)\x64\dxil.dll" copy "$(Windows
     <ClInclude Include="Application\Objects\Character\Status\Freeze\FreezeStatus.h" />
     <ClInclude Include="Application\Objects\Character\Status\StatusStack.h" />
     <ClInclude Include="Application\Objects\Character\Status\StatusEffects.h" />
+    <ClInclude Include="Application\Objects\Character\Status\StatusModifier.h" />
     <ClInclude Include="Application\UI\StatusIcon\StatusIconUI.h" />
     <ClInclude Include="Application\Effect\TargetMarker\TargetMarker.h" />
     <ClInclude Include="Application\Effect\ShotCooldown\ShotCooldownDisplay.h" />

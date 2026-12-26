@@ -26,10 +26,22 @@ namespace {
 	constexpr Vector4 kFreezeStackColor = { 0.55f, 0.76f, 1.0f, 1.0f };	// 凍る直前に、元の色へ掛ける青
 }
 
-bool StatusEffects::Add(const StatusStack& stack, const BurnModifier& modifier, StatusTarget target) {
-	AddBurn(stack.burn, modifier, target);
-	const StackTuning& freeze = FreezeTuning::Get().stack;
-	return freeze_.AddStack(stack.freeze, freeze.GetThreshold(target), freeze.duration);
+bool StatusEffects::Add(const StatusStack& stack, const StatusModifier& modifier, StatusTarget target) {
+	AddBurn(stack.burn, modifier.burn, target);
+	return AddFreeze(stack.freeze, modifier, target);
+}
+
+bool StatusEffects::AddFreeze(float amount, const StatusModifier& modifier, StatusTarget target) {
+	// 凍っている間は溜まらない(確率の抽選もしない)
+	if (freeze_.IsFrozen()) { return false; }
+
+	const StackTuning& tuning = FreezeTuning::Get().stack;
+	// 確率で、通常の敵がちょうど凍る数を足す(強い敵はスタックが溜まるだけ)
+	if (modifier.freezeChance > 0.0f &&
+		RunRandom::Get().Float(RandomStream::AI, 0.0f, 1.0f) < modifier.freezeChance) {
+		amount += tuning.thresholdNormal;
+	}
+	return freeze_.AddStack(amount, tuning.GetThreshold(target), tuning.duration);
 }
 
 void StatusEffects::AddBurn(float amount, const BurnModifier& modifier, StatusTarget target) {

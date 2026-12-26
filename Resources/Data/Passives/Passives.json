@@ -1,6 +1,6 @@
 {
     "Counter": {
-        "name": "反撃の宝石",
+        "name": "スパイクジェム",
         "description": "被弾時に反撃弾を発射",
         "image": "16.png",
         "canAppear": true,
@@ -18,7 +18,7 @@
                         "type": "shoot",
                         "count": 8,
                         "startAngle": 0.0,
-                        "damage": 6.0,
+                        "damage": 5.0,
                         "radius": 0.5,
                         "speed": 30.0,
                         "lifeTime": 60,
@@ -30,7 +30,7 @@
         ]
     },
     "Lightning": {
-        "name": "雷の宝石",
+        "name": "チェーンジェム",
         "description": "敵に攻撃すると\n近くの敵にも小ダメージ",
         "image": "13.png",
         "canAppear": true,
@@ -42,12 +42,12 @@
             {
                 "trigger": "dealDamage",
                 "chance": 1.0,
-                "interval": 0.0,
+                "interval": 0.05,
                 "chainFromPassive": true,
                 "effects": [
                     {
                         "type": "areaDamage",
-                        "radius": 10.0,
+                        "radius": 8.0,
                         "damage": 1.0,
                         "knockback": 0.1
                     }
@@ -55,23 +55,8 @@
             }
         ]
     },
-    "ReloadBoost": {
-        "name": "バックパック",
-        "description": "装備していない武器のリロード加速",
-        "image": "21.png",
-        "canAppear": true,
-        "tags": [
-            "reload"
-        ],
-        "always": [
-            {
-                "type": "reserveReload",
-                "coolTimeRate": 0.5
-            }
-        ]
-    },
     "Heal": {
-        "name": "命の宝石",
+        "name": "ライフジェム",
         "description": "敵を倒すたびに小回復",
         "image": "14.png",
         "canAppear": true,
@@ -94,7 +79,7 @@
         ]
     },
     "ExtraAttack": {
-        "name": "追撃の宝石",
+        "name": "ソウルジェム",
         "description": "倒した敵から追撃弾を発射",
         "image": "6.png",
         "canAppear": true,
@@ -124,8 +109,8 @@
         ]
     },
     "IgniteGem": {
-        "name": "炎の宝石",
-        "description": "攻撃が当たると{chance}で敵を炎上させる\n(強い敵はゲージが溜まる)",
+        "name": "バーンジェム",
+        "description": "攻撃が当たると{chance}で敵を炎上させる\n(強敵はゲージが溜まる)",
         "image": "FireGem.png",
         "canAppear": true,
         "tags": [
@@ -135,6 +120,215 @@
             {
                 "type": "ignite",
                 "chance": 0.1
+            }
+        ]
+    },
+    "MultiGem": {
+        "name": "マルチジェム",
+        "description": "一度に撃つ数が{extraShots}つ増える\n(威力は{damageRate})",
+        "image": "3.png",
+        "canAppear": true,
+        "tags": [
+            "multiShot"
+        ],
+        "always": [
+            {
+                "type": "shotBoost",
+                "damageRate": 0.8,
+                "sizeRate": 1.0,
+                "coolTimeRate": 1.0,
+                "reloadRate": 1.0,
+                "extraShots": 1,
+                "pierce": 0,
+                "ricochet": 0
+            }
+        ]
+    },
+    "PowerGem": {
+        "name": "パワージェム",
+        "description": "攻撃の威力と大きさが{damageRate}になる",
+        "image": "1.png",
+        "canAppear": true,
+        "always": [
+            {
+                "type": "shotBoost",
+                "damageRate": 1.3,
+                "sizeRate": 1.4,
+                "coolTimeRate": 1.0,
+                "reloadRate": 1.0,
+                "extraShots": 0,
+                "pierce": 0,
+                "ricochet": 0
+            }
+        ]
+    },
+    "RapidGem": {
+        "name": "ファストジェム",
+        "description": "撃つ間隔とリロード時間が{coolTimeRate}に縮む",
+        "image": "17.png",
+        "canAppear": true,
+        "tags": [
+            "rapidFire",
+            "reload"
+        ],
+        "always": [
+            {
+                "type": "shotBoost",
+                "damageRate": 1.0,
+                "sizeRate": 1.0,
+                "coolTimeRate": 0.8,
+                "reloadRate": 0.8,
+                "extraShots": 0,
+                "pierce": 0,
+                "ricochet": 0
+            }
+        ]
+    },
+    "BlastGem": {
+        "name": "ブラストジェム",
+        "description": "倒した敵が爆発する",
+        "image": "15.png",
+        "canAppear": true,
+        "tags": [
+            "area"
+        ],
+        "rules": [
+            {
+                "trigger": "eliminate",
+                "chance": 1.0,
+                "interval": 0.0,
+                "chainFromPassive": true,
+                "effects": [
+                    {
+                        "type": "explode",
+                        "radius": 3.0,
+                        "damage": 9.0,
+                        "delay": 0.12
+                    }
+                ]
+            }
+        ]
+    },
+    "FreezeGem": {
+        "name": "アイスジェム",
+        "description": "攻撃が当たると{chance}で敵を凍らせる\n(強い敵はゲージが溜まる)",
+        "image": "8.png",
+        "canAppear": true,
+        "tags": [
+            "ice"
+        ],
+        "always": [
+            {
+                "type": "freeze",
+                "chance": 0.1
+            }
+        ]
+    },
+    "DodgeGem": {
+        "name": "ブラージェム",
+        "description": "攻撃を回避すると弾を周りに放ち\n{duration}秒間、連射速度が上昇",
+        "image": "11.png",
+        "canAppear": true,
+        "tags": [
+            "multiShot"
+        ],
+        "rules": [
+            {
+                "trigger": "dodge",
+                "chance": 1.0,
+                "interval": 1.0,
+                "chainFromPassive": false,
+                "effects": [
+                    {
+                        "type": "shoot",
+                        "count": 12,
+                        "startAngle": 0.0,
+                        "damage": 6.0,
+                        "radius": 0.5,
+                        "speed": 30.0,
+                        "lifeTime": 60,
+                        "knockback": 0.3,
+                        "color": [1.0, 0.9, 0.4, 0.8]
+                    },
+                    {
+                        "type": "buff",
+                        "duration": 3.0,
+                        "damageRate": 1.0,
+                        "sizeRate": 1.0,
+                        "coolTimeRate": 0.8,
+                        "reloadRate": 1.0,
+                        "extraShots": 0,
+                        "pierce": 0,
+                        "ricochet": 0
+                    }
+                ]
+            }
+        ]
+    },
+    "FrenzyGem": {
+        "name": "フロージェム",
+        "description": "敵を倒すと{duration}秒間\n撃つ間隔とリロード時間が{coolTimeRate}に縮む",
+        "image": "18.png",
+        "canAppear": true,
+        "tags": [
+            "rapidFire",
+            "reload"
+        ],
+        "rules": [
+            {
+                "trigger": "eliminate",
+                "chance": 1.0,
+                "interval": 0.0,
+                "chainFromPassive": true,
+                "effects": [
+                    {
+                        "type": "buff",
+                        "duration": 2.5,
+                        "damageRate": 1.0,
+                        "sizeRate": 1.0,
+                        "coolTimeRate": 0.5,
+                        "reloadRate": 0.5,
+                        "extraShots": 0,
+                        "pierce": 0,
+                        "ricochet": 0
+                    }
+                ]
+            }
+        ]
+    },
+    "HuntGem": {
+        "name": "ハントジェム",
+        "description": "状態異常の敵へのダメージが{statusRate:diff}上昇",
+        "image": "10.png",
+        "canAppear": true,
+        "always": [
+            {
+                "type": "statusDamage",
+                "statusRate": 1.35,
+                "burningRate": 1.0,
+                "frozenRate": 1.0
+            }
+        ]
+    },
+    "SwapGem": {
+        "name": "スワップジェム",
+        "description": "武器を切り替えたとき爆発し{damage}ダメージを与える\n(クールダウン:{interval}秒)",
+        "image": "7.png",
+        "canAppear": true,
+        "rules": [
+            {
+                "trigger": "switchWeapon",
+                "chance": 1.0,
+                "interval": 3.0,
+                "chainFromPassive": false,
+                "effects": [
+                    {
+                        "type": "explode",
+                        "radius": 4.0,
+                        "damage": 10.0,
+                        "delay": 0.0
+                    }
+                ]
             }
         ]
     }

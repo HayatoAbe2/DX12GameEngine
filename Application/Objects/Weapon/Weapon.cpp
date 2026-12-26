@@ -11,6 +11,11 @@
 #include <numbers>
 
 namespace {
+	// 1発だけ撃つ武器で、撃つ数が増えたときの弾どうしの角度(度)
+	constexpr float kExtraShotAngle = 12.0f;
+	// 範囲攻撃を複数置くときの間隔(範囲の半径に対する倍率)
+	constexpr float kExtraAreaSpacing = 1.2f;
+
 	// 向きを回す(ラジアン)
 	Vector2 RotateDirection(const Vector2& dir, float angle) {
 		const float c = std::cos(angle);
@@ -130,7 +135,7 @@ float Weapon::Trigger(const Vector3& pos, const Vector2& dir, BulletManager* bul
 
 	// 溜め(離して発射)
 	if (data_.traits.charge) {
-		data_.traits.charge->currentTime += ctx.GetDeltatime();
+		data_.traits.charge->currentTime += ctx.GetDeltatime() / shotModifier_.coolTimeRate;
 		data_.traits.charge->currentTime = (std::min)(data_.traits.charge->currentTime, data_.traits.charge->time);
 		data_.traits.charge->charging = true;
 		SpawnChargeEffect();
@@ -145,7 +150,7 @@ void Weapon::Update(const Vector3& pos, const Vector2& dir, BulletManager* bulle
 	reloadStartTimer_.Update();
 	if (reloadStartTimer_.GetState() == TimerState::Finished) {
 		float deltatime = GameContext::GetInstance().GetDeltatime();
-		float chargeTime = data_.stats.chargeTime * data_.modifiers[int(ModifierStats::coolTime)].multiply;
+		float chargeTime = data_.stats.chargeTime * data_.modifiers[int(ModifierStats::coolTime)].multiply * shotModifier_.reloadRate;
 		charge_ = (std::min)(data_.stats.maxCharge, charge_ + deltatime / chargeTime);
 	}
 
@@ -187,7 +192,7 @@ void Weapon::Update(const Vector3& pos, const Vector2& dir, BulletManager* bulle
 			// 発射される弾と同じ大きさ・位置に出す
 			// 位置は溜める前の弾の大きさで決める(大きくなっても中心が前にずれないように)
 			float rate = data_.traits.charge->currentTime / data_.traits.charge->time;
-			float radius = data_.bullet.radius + rate * chargeRatio_;
+			float radius = (data_.bullet.radius + rate * chargeRatio_) * shotModifier_.sizeRate;
 			Vector2 center = ShootPosition(pos, dir, data_.bullet.radius);
 			float height = hasMuzzle_ ? muzzle_.y : kEnemyMuzzleHeight;
 			chargeEffect_->Update({ center.x, height, center.y }, radius, rate);
@@ -217,7 +222,7 @@ float Weapon::Fire(const Vector3& pos, const Vector2& dir, BulletManager* bullet
 
 		if (current < maxCount) {
 			// 追加射撃の予約
-			data_.traits.burst->timer.Start(data_.traits.burst->interval);
+			data_.traits.burst->timer.Start(data_.traits.burst->interval * shotModifier_.coolTimeRate);
 			canChange_ = false;
 		} else {
 			// 終了
@@ -236,24 +241,36 @@ float Weapon::Fire(const Vector3& pos, const Vector2& dir, BulletManager* bullet
 		shotDir = RotateDirection(dir, ctx.RandomFloat(-maxAngle, maxAngle));
 	}
 
+	// 撃つ弾(溜めた分を足してから、パッシブの補正を掛ける)
+	BulletData bulletData = data_.bullet;
+	if (data_.traits.charge) {
+		const float rate = data_.traits.charge->currentTime / data_.traits.charge->time;
+		bulletData.damage += data_.traits.charge->damage * rate;
+		bulletData.radius += rate * chargeRatio_;
+	}
+	shotModifier_.ApplyTo(bulletData);
+
+	// 一度に撃つ数
+	const int baseCount = data_.traits.multiShot ? (std::max)(int(data_.traits.multiShot->count), 1) : 1;
+	const int count = baseCount + shotModifier_.extraShots;
+
 	if (data_.traits.areaAttack) {
-		// 範囲攻撃の設置(弾は撃たない。溜めた分のダメージは足す)
-		float damage = data_.bullet.damage;
-		if (data_.traits.charge) {
-			const float rate = data_.traits.charge->currentTime / data_.traits.charge->time;
-			damage += data_.traits.charge->damage * rate;
+		// 範囲攻撃の設置(弾は撃たない)。増えた分は、中央から左右交互に並べる
+		const float spacing = data_.traits.areaAttack->radius * shotModifier_.sizeRate * kExtraAreaSpacing;
+		for (int i = 0; i <= shotModifier_.extraShots; ++i) {
+			const float side = float((i + 1) / 2) * (i % 2 == 0 ? -1.0f : 1.0f);
+			PlaceArea(pos, dir, bulletManager, from, bulletData.damage, side * spacing);
 		}
-		PlaceArea(pos, dir, bulletManager, from, damage);
 
-	} else if (data_.traits.multiShot && data_.traits.multiShot->count > 1) {
+	} else if (count > 1) {
 		// 複数弾
-		int count = data_.traits.multiShot->count;
-		// 度からラジアンに変換
-		float maxAngle = data_.traits.multiShot->maxAngle * std::numbers::pi_v<float> / 180.0f;
-
-		if (!data_.traits.multiShot->random) {
-			// 角度の間隔
-			float step = maxAngle / float(count - 1);
+		if (baseCount == 1 || !data_.traits.multiShot->random) {
+			// 角度の間隔(数が増えても、武器の設定の間隔のまま外側に足す)
+			float stepDegree = baseCount > 1 ? data_.traits.multiShot->maxAngle / float(baseCount - 1) : kExtraShotAngle;
+			// 周りを回る弾は、増えたら1周に等しく並べ直す(同じ場所に重ならないように)
+			if (data_.bullet.traits.move.orbit && shotModifier_.extraShots > 0) { stepDegree = 360.0f / float(count); }
+			const float step = stepDegree * std::numbers::pi_v<float> / 180.0f;
+			const float maxAngle = step * float(count - 1);
 
 			for (int i = 0; i < count; ++i) {
 				float angle = -maxAngle * 0.5f + step * i;
@@ -265,7 +282,7 @@ float Weapon::Fire(const Vector3& pos, const Vector2& dir, BulletManager* bullet
 				};
 
 				// 弾生成
-				std::unique_ptr<Bullet> bullet = std::make_unique<Bullet>(shootPos, rotatedDir, data_.bullet, from);
+				std::unique_ptr<Bullet> bullet = std::make_unique<Bullet>(shootPos, rotatedDir, bulletData, from);
 				// BulletManagerの管理下に移動
 				bulletManager->AddBullet(std::move(bullet));
 			}
@@ -274,13 +291,7 @@ float Weapon::Fire(const Vector3& pos, const Vector2& dir, BulletManager* bullet
 	} else {
 
 		// 弾生成
-		std::unique_ptr<Bullet> bullet = std::make_unique<Bullet>(shootPos, shotDir, data_.bullet, from);
-
-		if (data_.traits.charge) {
-			float rate = data_.traits.charge->currentTime / data_.traits.charge->time;
-			bullet->GetData().damage += data_.traits.charge->damage * rate;
-			bullet->GetData().radius += rate * chargeRatio_;
-		}
+		std::unique_ptr<Bullet> bullet = std::make_unique<Bullet>(shootPos, shotDir, bulletData, from);
 
 		// BulletManagerの管理下に移動
 		bulletManager->AddBullet(std::move(bullet));
@@ -302,16 +313,16 @@ float Weapon::Fire(const Vector3& pos, const Vector2& dir, BulletManager* bullet
 	// 連射加速: 今の倍率で間隔を返し、次の射撃のために縮める
 	if (data_.traits.rampUp) {
 		RampUpParam& ramp = *data_.traits.rampUp;
-		const float coolTime = data_.stats.shootCoolTime * ramp.currentRate;
+		const float coolTime = data_.stats.shootCoolTime * ramp.currentRate * shotModifier_.coolTimeRate;
 		ramp.currentRate = (std::max)(ramp.currentRate * ramp.stepRate, ramp.minRate);
 		ramp.idleTime = 0.0f;
 		return coolTime;
 	}
 
-	return data_.stats.shootCoolTime;
+	return data_.stats.shootCoolTime * shotModifier_.coolTimeRate;
 }
 
-void Weapon::PlaceArea(const Vector3& pos, const Vector2& dir, BulletManager* bulletManager, Character* from, float damage) {
+void Weapon::PlaceArea(const Vector3& pos, const Vector2& dir, BulletManager* bulletManager, Character* from, float damage, float sideOffset) {
 	DamageAreaManager* damageAreaManager = bulletManager->GetDamageAreaManager();
 	assert(damageAreaManager && "BulletManager に範囲攻撃の追加先が設定されていません");
 	if (!damageAreaManager) { return; }
@@ -330,7 +341,11 @@ void Weapon::PlaceArea(const Vector3& pos, const Vector2& dir, BulletManager* bu
 		};
 		center = StopBeforeWall(center, shifted, bulletManager->GetMapCheck());
 	}
-	param.circle = { area.radius, center };
+	// 複数置くとき: 狙う向きの横にずらす(壁の向こうには置かない)
+	if (sideOffset != 0.0f) {
+		center = StopBeforeWall(center, center + Vector2{ -dir.y, dir.x } * sideOffset, bulletManager->GetMapCheck());
+	}
+	param.circle = { area.radius * shotModifier_.sizeRate, center };
 	param.team = from->GetTeam();
 	param.damage = damage;
 	param.delay = area.delay;

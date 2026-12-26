@@ -6,9 +6,11 @@
 #include "Objects/Item/Item.h"
 #include "Objects/Item/Passive/PassiveData.h"
 #include "Timer/Timer.h"
-#include "Objects/Character/Status/Burn/BurnStatus.h"
+#include "Objects/Weapon/AttackModifier.h"
 #include <memory>
 #include <vector>
+
+class Player;
 
 /// <summary>
 /// 渡すポインタまとめ
@@ -44,27 +46,37 @@ public:
 	void Draw();
 	void DrawDescription(); // 説明の表示
 
-	// 毎フレームの更新(いつも働く効果のうち、武器に効くもの)
+	// 毎フレームの更新(控えの武器への効果と、続いている強化の時間)
 	void Update(Weapon* weapon, Weapon* subWeapon);
-	// 炎上の補正(攻撃が当たったときに集める)
-	void ModifyBurn(BurnModifier& modifier) const;
+	// 攻撃の補正を書き足す(撃つとき・攻撃が当たったときに集める)
+	void ModifyAttack(AttackModifier& modifier) const;
 
 	/// <summary>
 	/// 条件が起きたことを知らせる。合う条件の効果が働く
 	/// </summary>
 	/// <param name="pos">起きた場所(弾や範囲ダメージの中心になる)</param>
-	/// <param name="self">持っているキャラクター</param>
-	/// <param name="fromPassive">パッシブが出した弾で起きたか</param>
-	void OnTrigger(PassiveTrigger trigger, const Vector2& pos, Character* self, bool fromPassive);
+	/// <param name="self">持っているプレイヤー</param>
+	/// <param name="fromPassive">パッシブが出した弾・爆発などで起きたか</param>
+	void OnTrigger(PassiveTrigger trigger, const Vector2& pos, Player* self, bool fromPassive);
 
 private:
 	// 効果の処理
-	void Apply(const ShootEffect& effect, const Vector2& pos, Character* self);
-	void Apply(const HealEffect& effect, const Vector2& pos, Character* self);
-	void Apply(const AreaDamageEffect& effect, const Vector2& pos, Character* self);
+	void Apply(const ShootEffect& effect, const Vector2& pos, Player* self);
+	void Apply(const HealEffect& effect, const Vector2& pos, Player* self);
+	void Apply(const AreaDamageEffect& effect, const Vector2& pos, Player* self);
+	void Apply(const BlastEffect& effect, const Vector2& pos, Player* self);
+	void Apply(const BuffEffect& effect, const Vector2& pos, Player* self);
 
 	std::shared_ptr<const PassiveData> data_;
 	std::vector<Timer> intervalTimers_; // 条件ごとの、次に発動できるまでの時間(data_->rules と同じ並び)
+
+	// 続いている強化
+	struct ActiveBuff {
+		const BuffEffect* effect;	// data_ の中の効果
+		Timer timer;
+	};
+	std::vector<ActiveBuff> activeBuffs_;
+
 	PassiveContext passiveCtx_;
 
 	std::unique_ptr<Sprite> sprite_;
@@ -75,6 +87,7 @@ private:
 	Vector2 descriptionPos_ = {}; // 説明の表示位置(中心)
 	std::unique_ptr<Sprite> background_; // 説明の背景
 	const Vector2 kSpriteSize = {80.0f, 80.0f};
+	static constexpr float kBuffIconScale = 1.3f; // 強化が続いている間のアイコンの大きさ(倍率)
 	const float kDescriptionFontSize = 22.0f;
 	const float kNameFontSize = 28.0f;
 	const float kNameGap = 4.0f; // 名前と説明の間

@@ -274,6 +274,7 @@ void Player::Update(Camera* camera, BulletManager* bulletManager, EnemyManager* 
 		for (auto& p : passives_) {
 			p->Update(weapon_.get(), subWeapon_.get());
 		}
+		ApplyShotModifier();
 
 		// アイテム取得
 		if (input.keyboard.IsRelease(DIK_F) || input.gamepad.IsRelease(XINPUT_GAMEPAD_A)) {
@@ -344,6 +345,8 @@ void Player::Update(Camera* camera, BulletManager* bulletManager, EnemyManager* 
 				const bool swapPad = input.gamepad.IsTrigger(XINPUT_GAMEPAD_RIGHT_SHOULDER) || input.gamepad.IsTrigger(XINPUT_GAMEPAD_LEFT_SHOULDER);
 				if ((input.keyboard.IsTrigger(DIK_TAB) || swapPad) && weapon_->CanChange()) {
 					weapon_.swap(subWeapon_);
+					OnSwitchWeapon();
+					ApplyShotModifier(); // 持ち替えで始まった強化を、この直後の1発から効かせる
 				}
 			}
 
@@ -664,10 +667,21 @@ void Player::OnDodge() {
 		p->OnTrigger(PassiveTrigger::Dodge, ToXZ(transform_.translate), this, false);
 	}
 }
-BurnModifier Player::GetBurnModifier() const {
-	BurnModifier modifier;
+void Player::OnSwitchWeapon() {
 	for (auto& p : passives_) {
-		p->ModifyBurn(modifier);
+		p->OnTrigger(PassiveTrigger::SwitchWeapon, ToXZ(transform_.translate), this, false);
+	}
+}
+void Player::ApplyShotModifier() {
+	const ShotModifier shotModifier = GetAttackModifier().shot;
+	for (Weapon* weapon : { weapon_.get(), subWeapon_.get() }) {
+		if (weapon) { weapon->SetShotModifier(shotModifier); }
+	}
+}
+AttackModifier Player::GetAttackModifier() const {
+	AttackModifier modifier;
+	for (auto& p : passives_) {
+		p->ModifyAttack(modifier);
 	}
 	return modifier;
 }

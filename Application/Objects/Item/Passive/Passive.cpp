@@ -1,5 +1,6 @@
 #include "Passive.h"
 #include "PassiveText.h"
+#include "Objects/Character/Player/Player.h"
 #include "RunLogger/RunLogger.h"
 #include "RunRandom/RunRandom.h"
 #include <algorithm>
@@ -17,12 +18,29 @@ namespace {
 			subWeapon->GetModifier()[int(ModifierStats::coolTime)].multiply *= effect.coolTimeRate;
 		}
 	}
-	void ApplyToWeapon(const IgniteEffect&, Weapon*) {}
+	// ほかの効果は武器に直接は効かない(ModifyAttack で集める)
+	template <class Effect>
+	void ApplyToWeapon(const Effect&, Weapon*) {}
 
-	void ApplyToBurn(const ReserveReloadEffect&, BurnModifier&) {}
-	void ApplyToBurn(const IgniteEffect& effect, BurnModifier& modifier) {
-		// 2つ持っていれば、確率は重ねて上がる
-		modifier.AddIgniteChance(effect.chance);
+	// 攻撃の補正。いくつか持っていれば重なる(確率も倍率も)
+	void ApplyToAttack(const ReserveReloadEffect&, AttackModifier&) {}
+	void ApplyToAttack(const IgniteEffect& effect, AttackModifier& modifier) {
+		modifier.status.burn.AddIgniteChance(effect.chance);
+	}
+	void ApplyToAttack(const ShotBoostEffect& effect, AttackModifier& modifier) {
+		modifier.shot.Add(effect.shot);
+	}
+	void ApplyToAttack(const FreezeEffect& effect, AttackModifier& modifier) {
+		modifier.status.AddFreezeChance(effect.chance);
+	}
+	void ApplyToAttack(const BurnBoostEffect& effect, AttackModifier& modifier) {
+		modifier.status.burn.damageRate *= effect.damageRate;
+		modifier.status.burn.durationRate *= effect.durationRate;
+	}
+	void ApplyToAttack(const StatusDamageEffect& effect, AttackModifier& modifier) {
+		modifier.statusDamageRate *= effect.anyRate;
+		modifier.burningDamageRate *= effect.burningRate;
+		modifier.frozenDamageRate *= effect.frozenRate;
 	}
 }
 
@@ -44,6 +62,7 @@ Passive::Passive(std::shared_ptr<const PassiveData> data, PassiveContext ctx) : 
 void Passive::SetData(std::shared_ptr<const PassiveData> data) {
 	data_ = std::move(data);
 	intervalTimers_.assign(data_->rules.size(), Timer{});
+	activeBuffs_.clear(); // 前のデータの効果を指しているため
 
 	// アイコン(画像が無ければ白のまま)
 	auto& ctx = GameContext::GetInstance();
@@ -73,6 +92,8 @@ Vector2 Passive::BlockSize() const {
 }
 
 void Passive::Draw() {
+	// 強化が続いている間は、アイコンを大きくして知らせる
+	sprite_->SetSize(activeBuffs_.empty() ? kSpriteSize : kSpriteSize * kBuffIconScale);
 	auto render = GameContext::GetInstance().Render();
 	render.DrawSprite(sprite_.get());
 }
@@ -110,19 +131,22 @@ void Passive::DrawDescription() {
 
 void Passive::Update([[maybe_unused]] Weapon* weapon, Weapon* subWeapon) {
 	for (Timer& timer : intervalTimers_) { timer.Update(); }
+	for (ActiveBuff& buff : activeBuffs_) { buff.timer.Update(); }
+	std::erase_if(activeBuffs_, [](const ActiveBuff& buff) { return !buff.timer.IsActive(); });
 
 	for (const AlwaysEffect& variant : data_->always) {
 		std::visit([&](const auto& effect) { ApplyToWeapon(effect, subWeapon); }, variant);
 	}
 }
 
-void Passive::ModifyBurn(BurnModifier& modifier) const {
+void Passive::ModifyAttack(AttackModifier& modifier) const {
 	for (const AlwaysEffect& variant : data_->always) {
-		std::visit([&](const auto& effect) { ApplyToBurn(effect, modifier); }, variant);
+		std::visit([&](const auto& effect) { ApplyToAttack(effect, modifier); }, variant);
 	}
+	for (const ActiveBuff& buff : activeBuffs_) { modifier.shot.Add(buff.effect->shot); }
 }
 
-void Passive::OnTrigger(PassiveTrigger trigger, const Vector2& pos, Character* self, bool fromPassive) {
+void Passive::OnTrigger(PassiveTrigger trigger, const Vector2& pos, Player* self, bool fromPassive) {
 	for (size_t i = 0; i < data_->rules.size(); ++i) {
 		const PassiveRule& rule = data_->rules[i];
 		if (rule.trigger != trigger) { continue; }
@@ -138,7 +162,7 @@ void Passive::OnTrigger(PassiveTrigger trigger, const Vector2& pos, Character* s
 	}
 }
 
-void Passive::Apply(const ShootEffect& effect, const Vector2& pos, Character* self) {
+void Passive::Apply(const ShootEffect& effect, const Vector2& pos, Player* self) {
 	BulletData data{};
 	data.damage = effect.damage;
 	data.radius = effect.radius;
@@ -148,6 +172,7 @@ void Passive::Apply(const ShootEffect& effect, const Vector2& pos, Character* se
 	data.color = effect.color;
 	data.source = GetName(); // ログ用
 	data.isFromPassive = true;
+	self->GetAttackModifier().shot.ApplyTo(data);
 
 	for (int i = 0; i < effect.count; ++i) {
 		const float angle = (2.0f * std::numbers::pi_v<float> / effect.count) * i + effect.startAngle * kDegToRad;
@@ -156,11 +181,12 @@ void Passive::Apply(const ShootEffect& effect, const Vector2& pos, Character* se
 	}
 }
 
-void Passive::Apply(const HealEffect& effect, const Vector2&, Character* self) {
+void Passive::Apply(const HealEffect& effect, const Vector2&, Player* self) {
 	self->Heal(effect.amount);
 }
 
-void Passive::Apply(const AreaDamageEffect& effect, const Vector2& pos, Character*) {
+void Passive::Apply(const AreaDamageEffect& effect, const Vector2& pos, Player* self) {
+	const AttackModifier modifier = self->GetAttackModifier();
 	Circle area;
 	area.center = pos;
 	area.radius = effect.radius;
@@ -171,8 +197,31 @@ void Passive::Apply(const AreaDamageEffect& effect, const Vector2& pos, Characte
 
 		if (CheckCollision(area, body) && !e->IsDead()) {
 			const float hpBefore = e->GetStatus().hp;
-			e->Hit(effect.damage, pos, effect.knockback);
+			const float damageRate = modifier.shot.damageRate * modifier.GetDamageRate(e->IsBurning(), e->IsFrozen());
+			e->Hit(effect.damage * damageRate, pos, effect.knockback);
 			RunLogger::Get().DealDamage(GetName(), hpBefore - (std::max)(e->GetStatus().hp, 0.0f));
+			// ここで倒した敵も「敵を倒したとき」につなげる
+			if (e->IsDead()) { self->OnEliminate(body.center, true); }
 		}
 	}
+}
+
+void Passive::Apply(const BlastEffect& effect, const Vector2& pos, Player* self) {
+	const ShotModifier shot = self->GetAttackModifier().shot;
+	DamageAreaParam param;
+	param.circle = { effect.radius * shot.sizeRate, pos };
+	param.team = self->GetTeam();
+	param.damage = effect.damage * shot.damageRate;
+	param.delay = effect.delay;
+	param.explodeOnActive = true;
+	param.source = GetName(); // ログ用
+	param.owner = self->GetLogName();
+	param.isFromPassive = true;
+	passiveCtx_.bulletManager->GetDamageAreaManager()->AddArea(param, self->GetTeam());
+}
+
+void Passive::Apply(const BuffEffect& effect, const Vector2&, Player*) {
+	auto it = std::find_if(activeBuffs_.begin(), activeBuffs_.end(), [&](const ActiveBuff& buff) { return buff.effect == &effect; });
+	if (it == activeBuffs_.end()) { it = activeBuffs_.insert(activeBuffs_.end(), ActiveBuff{ &effect, Timer{} }); }
+	it->timer.Start(effect.duration);
 }

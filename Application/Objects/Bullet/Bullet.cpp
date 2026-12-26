@@ -439,6 +439,7 @@ void Bullet::OnHitAnything(EffectManager* effectManager, DamageAreaManager* dama
 		// 爆発にも弾の状態異常の蓄積を乗せる
 		param.statusStack = data_.traits.onHitEnemy.GetStatusStack();
 		param.owner = data_.owner;
+		param.isFromPassive = data_.isFromPassive;
 		damageAreaManager->AddArea(param, team_);
 	}
 }

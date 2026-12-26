@@ -1,6 +1,7 @@
 #pragma once
 #include "Data/DataField.h"
 #include "Objects/Item/ItemTag.h"
+#include "Objects/Weapon/ShotModifier.h"
 #include "Engine/Math/Vector4/Vector4.h"
 #include <string>
 #include <variant>
@@ -37,7 +38,59 @@ struct IgniteEffect {
 	}
 };
 
-using AlwaysEffect = std::variant<ReserveReloadEffect, IgniteEffect>;
+// 撃つ攻撃を強くする
+struct ShotBoostEffect {
+	static constexpr const char* kType = "shotBoost";
+	static constexpr const char* kLabel = "撃つ攻撃を強くする";
+	ShotModifier shot;
+
+	template <class Self, class F>
+	static void Fields(Self& self, F&& f) { ShotModifier::Fields(self.shot, f); }
+};
+
+// 攻撃が当たると、確率で凍らせる
+struct FreezeEffect {
+	static constexpr const char* kType = "freeze";
+	static constexpr const char* kLabel = "攻撃に凍結の確率を足す";
+	float chance = 0.1f;	// 通常の敵がちょうど凍るスタック数を溜める確率(0~1)
+
+	template <class Self, class F>
+	static void Fields(Self& self, F&& f) {
+		f(PassiveField{ "chance", "凍らせる確率(0~1)", 0.0f, 1.0f, 0.005f, true }, self.chance);
+	}
+};
+
+// 炎上のダメージと時間を変える
+struct BurnBoostEffect {
+	static constexpr const char* kType = "burnBoost";
+	static constexpr const char* kLabel = "炎上を強くする";
+	float damageRate = 2.0f;
+	float durationRate = 1.0f;
+
+	template <class Self, class F>
+	static void Fields(Self& self, F&& f) {
+		f(PassiveField{ "burnDamageRate", "燃えるダメージの倍率", 0.0f, 20.0f, 0.01f, true }, self.damageRate);
+		f(PassiveField{ "burnDurationRate", "燃える時間の倍率", 0.1f, 20.0f, 0.01f, true }, self.durationRate);
+	}
+};
+
+// 状態異常の敵に与えるダメージを変える(倍率は重なる。燃えている敵なら anyRate × burningRate)
+struct StatusDamageEffect {
+	static constexpr const char* kType = "statusDamage";
+	static constexpr const char* kLabel = "状態異常の敵へのダメージ";
+	float anyRate = 1.0f;		// 炎上・凍結のどれかにかかっていれば掛かる(両方でも1回だけ)
+	float burningRate = 1.0f;
+	float frozenRate = 1.0f;
+
+	template <class Self, class F>
+	static void Fields(Self& self, F&& f) {
+		f(PassiveField{ "statusRate", "状態異常の敵への倍率(種類を問わない)", 0.0f, 20.0f, 0.01f, true }, self.anyRate);
+		f(PassiveField{ "burningRate", "燃えている敵への倍率", 0.0f, 20.0f, 0.01f, true }, self.burningRate);
+		f(PassiveField{ "frozenRate", "凍っている敵への倍率", 0.0f, 20.0f, 0.01f, true }, self.frozenRate);
+	}
+};
+
+using AlwaysEffect = std::variant<ReserveReloadEffect, IgniteEffect, ShotBoostEffect, FreezeEffect, BurnBoostEffect, StatusDamageEffect>;
 
 // ------------------------------------------------------------
 // 発動条件がある効果
@@ -97,7 +150,37 @@ struct AreaDamageEffect {
 	}
 };
 
-using TriggerEffect = std::variant<ShootEffect, HealEffect, AreaDamageEffect>;
+// 爆発を起こす
+struct BlastEffect {
+	static constexpr const char* kType = "explode";
+	static constexpr const char* kLabel = "爆発を起こす";
+	float radius = 4.0f;
+	float damage = 10.0f;
+	float delay = 0.1f;		// 爆発するまでの時間(秒。連鎖が順に広がって見えるように)
+
+	template <class Self, class F>
+	static void Fields(Self& self, F&& f) {
+		f(PassiveField{ "radius", "爆発の半径", 0.1f, 100.0f, 0.1f }, self.radius);
+		f(PassiveField{ "damage", "ダメージ", 0.0f, 1000.0f, 0.1f }, self.damage);
+		f(PassiveField{ "delay", "爆発するまでの時間(秒)", 0.0f, 10.0f, 0.01f }, self.delay);
+	}
+};
+
+// しばらくの間、撃つ攻撃を強くする(効いている間にまた発動したら、時間を測り直す)
+struct BuffEffect {
+	static constexpr const char* kType = "buff";
+	static constexpr const char* kLabel = "しばらく攻撃を強くする";
+	float duration = 3.0f;	// 続く時間(秒)
+	ShotModifier shot;
+
+	template <class Self, class F>
+	static void Fields(Self& self, F&& f) {
+		f(PassiveField{ "duration", "続く時間(秒)", 0.1f, 600.0f, 0.1f }, self.duration);
+		ShotModifier::Fields(self.shot, f);
+	}
+};
+
+using TriggerEffect = std::variant<ShootEffect, HealEffect, AreaDamageEffect, BlastEffect, BuffEffect>;
 
 // ------------------------------------------------------------
 // 条件
@@ -108,6 +191,7 @@ enum class PassiveTrigger {
 	DealDamage,	// 敵にダメージを与えた
 	Eliminate,	// 敵を倒した
 	Dodge,		// 攻撃を回避した
+	SwitchWeapon,	// 武器を持ち替えた(拾って入れ替わったときは含まない)
 	Count
 };
 
@@ -116,7 +200,7 @@ struct PassiveRule {
 	PassiveTrigger trigger = PassiveTrigger::Eliminate;
 	float chance = 1.0f;	// 発動する確率(0~1)
 	float interval = 0.0f;	// 発動してから、次に発動できるまでの時間(秒)
-	// パッシブが出した弾でも発動するか(「ダメージを与えた」「倒した」だけに関係する)
+	// パッシブが出した弾・爆発などでも発動するか(「ダメージを与えた」「倒した」だけに関係する)
 	bool chainFromPassive = false;
 	std::vector<TriggerEffect> effects;
 };

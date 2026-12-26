@@ -41,7 +41,11 @@ namespace {
 		{ "敵にダメージを与えたとき", "当たった敵の位置から働きます" },
 		{ "敵を倒したとき", "倒した敵の位置から働きます" },
 		{ "攻撃を回避したとき", "プレイヤーの位置から働きます。回避中に攻撃と重なると発動します" },
+		{ "武器を切り替えたとき", "プレイヤーの位置から働きます。武器を拾って入れ替わったときは発動しません" },
 	} };
+
+	// 「武器を切り替えたとき」を選んだときに入れる、次に発動できるまでの時間(秒)
+	constexpr float kDefaultSwitchInterval = 3.0f;
 
 	// 値1つ分の入力(効果の Fields から呼ばれる)
 	void DrawField(const PassiveField& field, float& value) {
@@ -548,7 +552,7 @@ void PassiveEditor::DrawDescription(PassiveData& d) {
 		ImGui::EndCombo();
 	}
 	if (ImGui::IsItemHovered()) {
-		ImGui::SetTooltip("{chance} のように書いた所には、効果の値が入ります\n値を変えると、説明の数字も一緒に変わります");
+		ImGui::SetTooltip("{chance} のように書いた所には、効果の値が入ります\n倍率は {damageRate:diff} のように書くと、100%との差になります(1.3なら30%、0.8なら20%)\n値を変えると、説明の数字も一緒に変わります");
 	}
 	ImGui::TextDisabled("ゲームでの表示:");
 	ImGui::Indent();
@@ -581,7 +585,11 @@ void PassiveEditor::DrawRules(PassiveData& d) {
 		if (ImGui::BeginCombo("いつ", kTriggers[size_t(rule.trigger)].label)) {
 			for (size_t t = 0; t < kTriggers.size(); ++t) {
 				const bool selected = (rule.trigger == PassiveTrigger(t));
-				if (ImGui::Selectable(kTriggers[t].label, selected)) { rule.trigger = PassiveTrigger(t); }
+				if (ImGui::Selectable(kTriggers[t].label, selected)) {
+					rule.trigger = PassiveTrigger(t);
+					// 持ち替えは何度でもできるので、時間が0なら入れておく
+					if (rule.trigger == PassiveTrigger::SwitchWeapon && rule.interval <= 0.0f) { rule.interval = kDefaultSwitchInterval; }
+				}
 				if (selected) { ImGui::SetItemDefaultFocus(); }
 			}
 			ImGui::EndCombo();
@@ -594,7 +602,7 @@ void PassiveEditor::DrawRules(PassiveData& d) {
 		if (rule.trigger == PassiveTrigger::DealDamage || rule.trigger == PassiveTrigger::Eliminate) {
 			ImGui::Checkbox("パッシブの弾でも発動", &rule.chainFromPassive);
 			if (ImGui::IsItemHovered()) {
-				ImGui::SetTooltip("パッシブが発射した弾で当てた・倒したときも発動します(連鎖します)");
+				ImGui::SetTooltip("パッシブが出した弾や爆発などで当てた・倒したときも発動します(連鎖します)");
 			}
 		}
 

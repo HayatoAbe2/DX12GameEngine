@@ -7,7 +7,7 @@ struct BurnParam {
 	float duration = 0.0f;	// 燃える時間(秒)
 };
 
-// 撃った側(プレイヤー)の炎上の補正。パッシブが ModifyBurn で書き足す
+// 撃った側(プレイヤー)の炎上の補正。パッシブが ModifyAttack で書き足す
 struct BurnModifier {
 	float stackRate = 1.0f;		// 溜まる量の倍率
 	float damageRate = 1.0f;	// 燃えるダメージの倍率
