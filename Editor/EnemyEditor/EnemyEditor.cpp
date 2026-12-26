@@ -6,6 +6,7 @@
 #include "Editor/ModelAnimationNames.h"
 #include "Editor/NameReferences.h"
 #include <algorithm>
+#include <cmath>
 #include <filesystem>
 #include <format>
 
@@ -37,7 +38,27 @@ namespace {
 		return range;
 	}
 
+	// 使っている攻撃の名前を変える(すべての段階)
+	void ReplaceAttackName(EnemyData& data, const std::string& oldName, const std::string& newName) {
+		for (AttackPhase& phase : data.attackPhases) {
+			std::replace(phase.attacks.begin(), phase.attacks.end(), oldName, newName);
+		}
+	}
+
 #ifdef USE_IMGUI
+	// 攻撃の段階の入力範囲
+	constexpr float kPercent = 100.0f;
+	constexpr float kMinPhaseHpPercent = 1.0f;
+	constexpr float kMaxPhaseHpPercent = 99.0f;
+	constexpr float kNewPhaseHpScale = 0.5f;	// 追加した段階のHP(前の段階の何倍か)
+	constexpr float kMinPhaseRate = 0.1f;
+	constexpr float kMaxPhaseRate = 5.0f;
+	constexpr float kAttackNameWidth = 220.0f;
+
+	// 攻撃の選び方の表示名(AttackOrder の順)
+	constexpr const char* kAttackOrderLabels[] = { "上から順に", "ランダム" };
+	static_assert(std::size(kAttackOrderLabels) == size_t(AttackOrder::Count));
+
 	// 攻撃の目安(表示名・1発のダメージ・射程)
 	void DrawAttackSummary(const AttackData& attack) {
 		if (attack.shots.empty()) { return; }
@@ -51,6 +72,44 @@ namespace {
 		const float range = EstimateRange(attack);
 		const std::string rangeText = range >= WeaponSerializer::kMaxRange ? "制限なし" : std::format("{:.1f}", range);
 		ImGui::TextDisabled("    %s / ダメージ %s / 射程 %s", attack.name.c_str(), damage.c_str(), rangeText.c_str());
+	}
+
+	// 使う攻撃の一覧(選択・並べ替え・削除・追加)
+	void DrawAttackList(std::vector<std::string>& attacks, const std::vector<std::string>& attackNames) {
+		int removeIndex = -1;
+		int swapIndex = -1;   // swapIndex と swapIndex+1 を入れ替える
+		const int count = int(attacks.size());
+		for (int i = 0; i < count; ++i) {
+			ImGui::PushID(i);
+			std::string& current = attacks[i];
+			ImGui::SetNextItemWidth(kAttackNameWidth);
+			if (ImGui::BeginCombo("##attack", current.c_str())) {
+				for (const std::string& name : attackNames) {
+					const bool selected = (name == current);
+					if (ImGui::Selectable(name.c_str(), selected)) { current = name; }
+					if (selected) { ImGui::SetItemDefaultFocus(); }
+				}
+				ImGui::EndCombo();
+			}
+			ImGui::SameLine();
+			ImGui::BeginDisabled(i == 0);
+			if (ImGui::ArrowButton("##attackUp", ImGuiDir_Up)) { swapIndex = i - 1; }
+			ImGui::EndDisabled();
+			ImGui::SameLine();
+			ImGui::BeginDisabled(i + 1 >= count);
+			if (ImGui::ArrowButton("##attackDown", ImGuiDir_Down)) { swapIndex = i; }
+			ImGui::EndDisabled();
+			ImGui::SameLine();
+			if (ImGui::Button("削除")) { removeIndex = i; }
+			if (const auto attack = AttackCatalog::Find(current)) { DrawAttackSummary(*attack); }
+			ImGui::PopID();
+		}
+		if (removeIndex >= 0) { attacks.erase(attacks.begin() + removeIndex); }
+		if (swapIndex >= 0) { std::swap(attacks[swapIndex], attacks[swapIndex + 1]); }
+
+		ImGui::BeginDisabled(attackNames.empty());
+		if (ImGui::Button("攻撃を追加")) { attacks.push_back(attackNames.front()); }
+		ImGui::EndDisabled();
 	}
 
 	// 「番号: 名前」の表示
@@ -292,6 +351,17 @@ bool EnemyEditor::Rename(const std::string& newKey, bool updateRefs) {
 	return true;
 }
 
+void EnemyEditor::RenameAttack(const std::string& oldName, const std::string& newName) {
+	for (Entry& entry : entries_) {
+		ReplaceAttackName(entry.data, oldName, newName);
+		entry.history.Transform([&](const std::string& snapshot) {
+			EnemyData data = EnemySerializer::FromJson(nlohmann::json::parse(snapshot));
+			ReplaceAttackName(data, oldName, newName);
+			return Snapshot(data);
+			});
+	}
+}
+
 bool EnemyEditor::Save(Entry& entry) {
 	// 他の敵はそのまま残すため、いったん読み込んでから差し替える(新規は末尾に追加される)
 	nlohmann::ordered_json root;
@@ -478,8 +548,13 @@ void EnemyEditor::DrawEditor(Entry& entry) {
 
 	// ---- 検証(敵単体 + 攻撃との照合) ----
 	std::vector<DataIssue> issues = EnemySerializer::Validate(d);
-	const std::vector<std::string> attackNames = AttackCatalog::GetNames();
-	for (const std::string& attackName : d.attacks) {
+	std::vector<std::string> usedAttacks; // すべての段階で使う攻撃(重なりは1つにまとめる)
+	for (const AttackPhase& phase : d.attackPhases) {
+		for (const std::string& name : phase.attacks) {
+			if (std::find(usedAttacks.begin(), usedAttacks.end(), name) == usedAttacks.end()) { usedAttacks.push_back(name); }
+		}
+	}
+	for (const std::string& attackName : usedAttacks) {
 		const std::shared_ptr<const AttackData> attack = AttackCatalog::Find(attackName);
 		if (!attack) {
 			issues.push_back({ true, std::format("攻撃「{}」が見つかりません", attackName) });
@@ -490,7 +565,7 @@ void EnemyEditor::DrawEditor(Entry& entry) {
 			issues.push_back({ false, std::format("攻撃「{}」の射程(目安 {:.1f})が攻撃範囲({:.1f})より短く、届きません", attackName, range, s.attackRadius) });
 		}
 	}
-	const bool hasAttack = !d.attacks.empty();
+	const bool hasAttack = d.HasAttack();
 	if (hasAttack && s.attackRadius <= 0.0f) {
 		issues.push_back({ false, "攻撃範囲が0以下のため、攻撃を設定しても攻撃しません" });
 	}
@@ -536,15 +611,7 @@ void EnemyEditor::DrawEditor(Entry& entry) {
 	EditorUtil::DirtyMark(entry.history.dirty || entry.isNew);
 
 	// ---- テスト用:この敵をプレイヤーの近くに出す ----
-	if (onSpawn_) {
-		const bool needSave = entry.history.dirty || entry.isNew;
-		ImGui::BeginDisabled(hasError);
-		if (ImGui::Button(needSave ? "保存してプレイヤーの近くに出す" : "プレイヤーの近くに出す")) {
-			// 保存すると敵データが再読み込みされ、編集した内容で出る
-			if (!needSave || Save(entry)) { onSpawn_(entry.key); }
-		}
-		ImGui::EndDisabled();
-	}
+	DrawSpawnButton(entry, "プレイヤーの近くに出す", 1.0f, hasError);
 
 	EditorUtil::Status(status_);
 	EditorUtil::DrawIssues(issues);
@@ -606,49 +673,73 @@ void EnemyEditor::DrawEditor(Entry& entry) {
 	}
 
 	// ===== 攻撃 =====
-	if (ImGui::CollapsingHeader("攻撃(上から順に使う)", ImGuiTreeNodeFlags_DefaultOpen)) {
-		int removeIndex = -1;
-		int swapIndex = -1;   // swapIndex と swapIndex+1 を入れ替える
-		const int count = int(d.attacks.size());
-		ImGui::PushID("attacks"); // ほかの一覧のボタンとIDが重ならないように
-		for (int i = 0; i < count; ++i) {
-			ImGui::PushID(i);
-			std::string& current = d.attacks[i];
-			ImGui::SetNextItemWidth(220.0f);
-			if (ImGui::BeginCombo("##attack", current.c_str())) {
-				for (const std::string& name : attackNames) {
-					const bool selected = (name == current);
-					if (ImGui::Selectable(name.c_str(), selected)) { current = name; }
-					if (selected) { ImGui::SetItemDefaultFocus(); }
-				}
-				ImGui::EndCombo();
-			}
-			ImGui::SameLine();
-			ImGui::BeginDisabled(i == 0);
-			if (ImGui::ArrowButton("##attackUp", ImGuiDir_Up)) { swapIndex = i - 1; }
-			ImGui::EndDisabled();
-			ImGui::SameLine();
-			ImGui::BeginDisabled(i + 1 >= count);
-			if (ImGui::ArrowButton("##attackDown", ImGuiDir_Down)) { swapIndex = i; }
-			ImGui::EndDisabled();
-			ImGui::SameLine();
-			if (ImGui::Button("削除")) { removeIndex = i; }
-			if (const auto attack = AttackCatalog::Find(current)) { DrawAttackSummary(*attack); }
-			ImGui::PopID();
-		}
-		ImGui::PopID();
-		if (removeIndex >= 0) { d.attacks.erase(d.attacks.begin() + removeIndex); }
-		if (swapIndex >= 0) { std::swap(d.attacks[swapIndex], d.attacks[swapIndex + 1]); }
-
-		ImGui::BeginDisabled(attackNames.empty());
-		if (ImGui::Button("攻撃を追加")) { d.attacks.push_back(attackNames.front()); }
-		ImGui::EndDisabled();
-		ImGui::TextDisabled("同じ攻撃を続けて使わせたいときは、続けて並べます");
-	}
+	if (ImGui::CollapsingHeader("攻撃", ImGuiTreeNodeFlags_DefaultOpen)) { DrawAttackPhases(entry, hasError); }
 
 	// 操作が終わったタイミングで履歴に積む(ドラッグ・入力中は積まない)
 	if (!ImGui::IsAnyItemActive()) {
 		entry.history.Commit(Snapshot(d));
 	}
+#endif
+}
+
+void EnemyEditor::DrawSpawnButton(Entry& entry, const char* label, float hpRate, bool hasError) {
+#ifdef USE_IMGUI
+	if (!onSpawn_) { return; }
+	const bool needSave = entry.history.dirty || entry.isNew;
+	ImGui::BeginDisabled(hasError);
+	if (ImGui::Button((needSave ? std::string("保存して") + label : std::string(label)).c_str())) {
+		// 保存すると敵データが再読み込みされ、編集した内容で出る
+		if (!needSave || Save(entry)) { onSpawn_(entry.key, hpRate); }
+	}
+	ImGui::EndDisabled();
+#endif
+}
+
+void EnemyEditor::DrawAttackPhases(Entry& entry, bool hasError) {
+#ifdef USE_IMGUI
+	std::vector<AttackPhase>& phases = entry.data.attackPhases;
+	const std::vector<std::string> attackNames = AttackCatalog::GetNames();
+	int removePhase = -1;
+
+	ImGui::PushID("attacks"); // ほかの一覧のボタンとIDが重ならないように
+	for (int i = 0; i < int(phases.size()); ++i) {
+		AttackPhase& phase = phases[i];
+		ImGui::PushID(i);
+
+		const bool isFirst = (i == 0);
+		ImGui::SeparatorText(isFirst ? "段階1(最初)" : std::format("段階{}(HP {:.0f}%以下)", i + 1, phase.hpRate * kPercent).c_str());
+		if (!isFirst) {
+			float percent = phase.hpRate * kPercent;
+			if (EditorUtil::DragFloat("HPがこの割合以下で入る(%)", &percent, 0.5f, kMinPhaseHpPercent, kMaxPhaseHpPercent, "%.0f")) {
+				phase.hpRate = std::round(percent) / kPercent;
+			}
+			EditorUtil::DragFloat("攻撃の間の待ち時間(倍)", &phase.waitTimeRate, 0.01f, kMinPhaseRate, kMaxPhaseRate);
+			EditorUtil::DragFloat("移動速度(倍)", &phase.moveSpeedRate, 0.01f, kMinPhaseRate, kMaxPhaseRate);
+		}
+
+		int order = int(phase.order);
+		if (ImGui::Combo("選び方", &order, kAttackOrderLabels, int(std::size(kAttackOrderLabels)))) { phase.order = AttackOrder(order); }
+		EditorUtil::Note(phase.order == AttackOrder::Random
+			? "同じ攻撃は続けて使いません。同じ攻撃を多く並べるほど、選ばれやすくなります"
+			: "同じ攻撃を続けて使わせたいときは、続けて並べます");
+		DrawAttackList(phase.attacks, attackNames);
+
+		if (!isFirst) {
+			DrawSpawnButton(entry, "この段階のHPで出す", phase.hpRate, hasError);
+			ImGui::SameLine();
+			if (ImGui::Button("この段階を削除")) { removePhase = i; }
+		}
+		ImGui::PopID();
+	}
+
+	ImGui::Separator();
+	if (removePhase >= 0) { phases.erase(phases.begin() + removePhase); }
+	if (ImGui::Button("HPで変わる段階を追加")) {
+		AttackPhase phase = phases.back(); // 前の段階の内容から始める
+		phase.hpRate = (std::max)(std::round(phase.hpRate * kNewPhaseHpScale * kPercent), kMinPhaseHpPercent) / kPercent;
+		phases.push_back(std::move(phase));
+	}
+	EditorUtil::Note("HPが減ると次の段階へ進み、回復しても戻りません。攻撃の途中でHPが減ったときは、その攻撃が終わってから進みます");
+	ImGui::PopID();
 #endif
 }

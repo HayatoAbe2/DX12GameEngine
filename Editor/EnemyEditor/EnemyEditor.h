@@ -18,8 +18,11 @@ public:
 	// 保存・削除した後に呼ばれる(ゲームの敵データの再読み込み用)
 	void SetOnApplied(std::function<void()> onApplied) { onApplied_ = std::move(onApplied); }
 
-	// 「出す」ボタンが押されたときに呼ばれる(引数は敵の名前)。設定するとボタンが出る
-	void SetOnSpawn(std::function<void(const std::string&)> onSpawn) { onSpawn_ = std::move(onSpawn); }
+	// 攻撃の名前が変わったので、編集中の内容も合わせる(ファイルは書き換え済み)
+	void RenameAttack(const std::string& oldName, const std::string& newName);
+
+	// 「出す」ボタンが押されたときに呼ばれる(引数は敵の名前と、残りHPの割合)。設定するとボタンが出る
+	void SetOnSpawn(std::function<void(const std::string&, float)> onSpawn) { onSpawn_ = std::move(onSpawn); }
 
 private:
 	// 編集対象1つ分(1つのキー = 1種類の敵)
@@ -35,6 +38,10 @@ private:
 
 	void DrawList();
 	void DrawEditor(Entry& entry);
+	// 攻撃の段階(HPが減ると次へ進む)
+	void DrawAttackPhases(Entry& entry, bool hasError);
+	// 敵を出すボタン(未保存なら保存してから出す)。hpRate: 出てきたときの残りHPの割合
+	void DrawSpawnButton(Entry& entry, const char* label, float hpRate, bool hasError);
 	void DrawPopups();
 
 	void AddNew(const std::string& key);
@@ -71,5 +78,5 @@ private:
 
 	std::string status_;
 	std::function<void()> onApplied_;
-	std::function<void(const std::string&)> onSpawn_;
+	std::function<void(const std::string&, float)> onSpawn_;
 };

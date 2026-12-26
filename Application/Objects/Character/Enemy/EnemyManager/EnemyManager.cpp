@@ -34,7 +34,10 @@ void EnemyManager::Update(MapCheck* mapCheck, Player* player, BulletManager* bul
 	// すぐ出現させる予約(デバッグ用)
 	for (const auto& request : spawnRequests_) {
 		std::vector<std::unique_ptr<Enemy>> enemies = MakeEnemies(request.pos, request.name);
-		for (auto& enemy : enemies) { enemy->SetPractice(request.isPractice); }
+		for (auto& enemy : enemies) {
+			enemy->SetPractice(request.isPractice);
+			enemy->SetHpRate(request.hpRate);
+		}
 		Spawn(std::move(enemies));
 	}
 	spawnRequests_.clear();
@@ -121,8 +124,8 @@ void EnemyManager::Spawn(std::vector<std::unique_ptr<Enemy>> enemy) {
 	}
 }
 
-void EnemyManager::RequestSpawn(Vector3 pos, const std::string& name, bool isPractice) {
-	spawnRequests_.push_back({ pos, name, isPractice });
+void EnemyManager::RequestSpawn(Vector3 pos, const std::string& name, bool isPractice, float hpRate) {
+	spawnRequests_.push_back({ pos, name, isPractice, hpRate });
 }
 
 void EnemyManager::CreateEnemy(Vector3 pos, const std::string& name, const DifficultyLevel& difficulty) {
@@ -199,11 +202,7 @@ std::vector<std::unique_ptr<Enemy>> EnemyManager::MakeEnemies(Vector3 pos, const
 		enemies.push_back(std::make_unique<Enemy>(std::move(model), std::move(shadow), spawnPos, status, enemyAnimations,
 			data.animations[static_cast<int>(EnemyAnimations::Attack)].fireTime));
 		// 攻撃割り当て
-		std::vector<std::shared_ptr<const AttackData>> attacks;
-		for (const std::string& attackName : data.attacks) {
-			if (auto attack = AttackCatalog::Find(attackName)) { attacks.push_back(std::move(attack)); }
-		}
-		enemies.back()->SetAttacks(std::move(attacks), difficulty.damageRate);
+		enemies.back()->SetAttackPhases(data.attackPhases, difficulty.damageRate);
 		enemies.back()->SetLogName(name);
 		enemies.back()->SetMoneyRate(difficulty.moneyRate);
 	}

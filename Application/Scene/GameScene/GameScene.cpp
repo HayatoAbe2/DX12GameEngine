@@ -179,6 +179,9 @@ void GameScene::Initialize() {
 	weaponEditor_ = std::make_unique<WeaponEditor>();
 	floorEditor_ = std::make_unique<FloorEditor>();
 	passiveEditor_ = std::make_unique<PassiveEditor>();
+	attackEditor_ = std::make_unique<AttackEditor>();
+	attackTester_ = std::make_unique<AttackTester>();
+	attackEditor_->SetTester(attackTester_.get());
 
 	Update();
 
@@ -187,6 +190,8 @@ void GameScene::Initialize() {
 	floorEditor_->SetOnApplied([this] { floorManager_->ReloadConfig(); });
 	floorEditor_->SetOnRegenerate([this] { regenerateFloorRequested_ = true; });
 	passiveEditor_->SetOnApplied([this] { reloadPassivesRequested_ = true; });
+	attackEditor_->SetOnApplied([this] { enemyManager_->ReloadEnemyData(); }); // 攻撃も一緒に読み直す
+	attackEditor_->SetOnAttackRenamed([this](const std::string& oldName, const std::string& newName) { enemyEditor_->RenameAttack(oldName, newName); });
 
 	// エディタの「出す」ボタン(保存して出す場合も、保存で再読み込みされた後に呼ばれる)
 	weaponEditor_->SetOnSpawn([this](const std::string& name) {
@@ -195,8 +200,8 @@ void GameScene::Initialize() {
 	passiveEditor_->SetOnSpawn([this](const std::string& key) {
 		itemManager_->SetPassiveSpawn(player_->GetTransform().translate, key);
 		});
-	enemyEditor_->SetOnSpawn([this](const std::string& name) {
-		enemyManager_->RequestSpawn(GetDebugEnemySpawnPos(), name);
+	enemyEditor_->SetOnSpawn([this](const std::string& name, float hpRate) {
+		enemyManager_->RequestSpawn(GetDebugEnemySpawnPos(), name, false, hpRate);
 		});
 }
 
@@ -334,6 +339,8 @@ void GameScene::Update() {
 					enemyManager_->Update(mapCheck_.get(), player_.get(), bulletManager_.get(), itemManager_.get());
 					mapCheck_->SetRoomState(floorManager_->GetCurrentRoomState());
 				}
+				// 攻撃エディタの試し撃ち
+				attackTester_->Update(ctx.GetDeltatime(), ToXZ(player_->GetTransform().translate), bulletManager_.get());
 
 				// 弾の処理
 				bulletManager_->Update(mapCheck_.get(), effectManager_.get(), damageAreaManager_.get());
@@ -453,6 +460,7 @@ void GameScene::Draw() {
 	BaseScene::DrawTransparentObjects();
 	player_->DrawTransparent();
 	enemyManager_->DrawTransparent();
+	attackTester_->DrawTransparent();
 	damageAreaManager_->Draw(); // 範囲攻撃の予告(床の輪なので弾より先)
 	itemManager_->DrawBillboards(); // 弾は奥行きを書き込まないので、先に描かないと手前の弾を隠してしまう
 	bulletManager_->Draw();
@@ -510,6 +518,7 @@ void GameScene::Draw() {
 		}
 	}
 	enemyEditor_->Draw();
+	attackEditor_->Draw();
 #endif
 }
 
@@ -522,6 +531,7 @@ void GameScene::Reset() {
 	itemManager_->Reset();
 	bulletManager_->Reset();
 	damageAreaManager_->Reset();
+	if (attackTester_) { attackTester_->Stop(); }
 	player_->Stop();
 
 	// プレイヤー位置

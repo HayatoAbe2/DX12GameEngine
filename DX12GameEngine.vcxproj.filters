@@ -256,6 +256,8 @@
     <ClCompile Include="Application\Data\AttackSerializer.cpp" />
     <ClCompile Include="Application\Objects\Attack\AttackCatalog.cpp" />
     <ClCompile Include="Application\Objects\Attack\AttackRunner.cpp" />
+    <ClCompile Include="Application\Objects\Attack\AttackSelector.cpp" />
+    <ClCompile Include="Application\Objects\Attack\AttackTester.cpp" />
     <ClCompile Include="Editor\PassiveEditor\PassiveEditor.cpp" />
     <ClCompile Include="Application\Objects\Item\World\WorldWeapon\WorldWeapon.cpp" />
     <ClCompile Include="Application\Objects\Item\Item.cpp" />
@@ -314,6 +316,8 @@
     <ClCompile Include="Application\Tuning\TuningRegistry.cpp" />
     <ClCompile Include="Application\Effect\Ambient\AmbientParticles.cpp" />
     <ClCompile Include="Editor\WeaponEditor\WeaponEditor.cpp" />
+    <ClCompile Include="Editor\AttackEditor\AttackEditor.cpp" />
+    <ClCompile Include="Editor\BulletFields\BulletFields.cpp" />
     <ClCompile Include="Editor\EnemyEditor\EnemyEditor.cpp" />
     <ClCompile Include="Application\Data\EnemySerializer.cpp" />
     <ClCompile Include="Application\Data\WeaponSerializer.cpp" />
@@ -679,7 +683,10 @@
     <ClInclude Include="Application\Data\DataField.h" />
     <ClInclude Include="Application\Objects\Attack\AttackCatalog.h" />
     <ClInclude Include="Application\Objects\Attack\AttackData.h" />
+    <ClInclude Include="Application\Objects\Attack\AttackPhase.h" />
     <ClInclude Include="Application\Objects\Attack\AttackRunner.h" />
+    <ClInclude Include="Application\Objects\Attack\AttackSelector.h" />
+    <ClInclude Include="Application\Objects\Attack\AttackTester.h" />
     <ClInclude Include="Editor\PassiveEditor\PassiveEditor.h" />
     <ClInclude Include="Application\Objects\Item\World\Interactable.h" />
     <ClInclude Include="Application\UI\Passive\PassiveUI.h" />
@@ -735,6 +742,9 @@
     <ClInclude Include="Editor\EditorFile.h" />
     <ClInclude Include="Editor\EditorUtil.h" />
     <ClInclude Include="Editor\WeaponEditor\WeaponEditor.h" />
+    <ClInclude Include="Editor\AttackEditor\AttackEditor.h" />
+    <ClInclude Include="Editor\BulletFields\BulletFields.h" />
+    <ClInclude Include="Editor\JsonEntryList.h" />
     <ClInclude Include="Editor\EnemyEditor\EnemyEditor.h" />
     <ClInclude Include="Application\Objects\Character\Enemy\EnemyData.h" />
     <ClInclude Include="Application\Data\DataIssue.h" />

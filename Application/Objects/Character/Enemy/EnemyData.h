@@ -3,6 +3,7 @@
 #include <string>
 #include <vector>
 #include "EnemyStatus.h"
+#include "Objects/Attack/AttackPhase.h"
 #include "Objects/Character/CharacterAnimation.h"
 #include <array>
 
@@ -30,8 +31,16 @@ struct EnemyData {
 	// ステータス
 	EnemyStatus status;
 
-	// 攻撃(Attacks.json の名前)。上から順に使い、最後まで使ったら最初に戻る
-	std::vector<std::string> attacks;
+	// 攻撃の段階(必ず1つ以上。先頭が最初の段階で、HPが減ると次へ進む)
+	std::vector<AttackPhase> attackPhases = std::vector<AttackPhase>(1);
+
+	// どの段階でも攻撃しないなら false
+	bool HasAttack() const {
+		for (const AttackPhase& phase : attackPhases) {
+			if (!phase.attacks.empty()) { return true; }
+		}
+		return false;
+	}
 
 	// 一度の出現数幅
 	int minSpawnCount = 1;

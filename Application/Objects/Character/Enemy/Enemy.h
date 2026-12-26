@@ -8,6 +8,7 @@
 #include "Objects/Character/Character.h"
 #include "Objects/Character/Enemy/EnemyAnimator.h"
 #include "Objects/Attack/AttackRunner.h"
+#include "Objects/Attack/AttackSelector.h"
 
 
 class Player;
@@ -53,14 +54,16 @@ public:
 	// 敵ごとの関数
 	void Attack();
 
-	// 使う攻撃を決める(上から順に使う)。damageRate: ダメージの倍率(難易度用)
-	void SetAttacks(std::vector<std::shared_ptr<const AttackData>> attacks, float damageRate);
+	// 使う攻撃を決める(HPが減ると次の段階へ進む)。damageRate: ダメージの倍率(難易度用)
+	void SetAttackPhases(const std::vector<AttackPhase>& phases, float damageRate);
+	// 残りHPの割合を変える(エディタで、途中の段階を試す用)
+	void SetHpRate(float rate) { status_.hp = maxHp_ * rate; }
 	// 攻撃を実行している間 true
 	bool IsRunningAttack() const { return attackRunner_.IsRunning(); }
 	// 実行中の攻撃を進める。終わったら次の攻撃までの待ち時間に入る
 	void UpdateRunningAttack(const Vector2& target, BulletManager* bulletManager);
 	// 攻撃の手段を持っているか
-	bool CanAttack() const { return !attacks_.empty(); }
+	bool CanAttack() const { return attackSelector_.GetAttack() != nullptr; }
 	// 攻撃状態に入ってから、最初に撃つまでの時間(秒)
 	float GetFirstAttackWait() const;
 	// 予備動作中・攻撃中の移動速度(通常の何倍か)
@@ -114,9 +117,11 @@ private:
 	static constexpr float kAnimationBlendTime = 0.1f;   // アニメーションの切り替えにかける時間
 	void StartDeath();
 
-	// 攻撃(順番に使う)
-	std::vector<std::shared_ptr<const AttackData>> attacks_;
-	size_t attackIndex_ = 0;	// 次に使う攻撃(実行中はその攻撃)
+	// 攻撃
+	AttackSelector attackSelector_;	// 次に使う攻撃を選ぶ
+	float baseMoveSpeed_ = 0.0f;	// 段階の倍率をかける前の移動速度
+	// HPに合わせて攻撃の段階を進める(攻撃の実行中は呼ばない)。進んだら true
+	bool UpdateAttackPhase();
 	float attackDamageRate_ = 1.0f;
 	AttackRunner attackRunner_;
 

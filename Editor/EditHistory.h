@@ -56,6 +56,15 @@ struct EditHistory {
 		return last;
 	}
 
+	// 積んである内容をすべて書き換える(ほかのデータの名前が変わったとき用)
+	template <class F>
+	void Transform(F&& f) {
+		saved = f(saved);
+		last = f(last);
+		for (std::string& s : undo) { s = f(s); }
+		for (std::string& s : redo) { s = f(s); }
+	}
+
 private:
 	static constexpr size_t kMax = 100;
 };

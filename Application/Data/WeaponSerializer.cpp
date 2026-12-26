@@ -1,6 +1,6 @@
 #include "Data/WeaponSerializer.h"
+#include "Data/JsonFormat.h"
 #include <algorithm>
-#include <charconv>
 #include <cmath>
 #include <format>
 
@@ -10,15 +10,7 @@ using json = nlohmann::json;
 using ojson = nlohmann::ordered_json;
 
 // 小数点以下での誤差を修正
-ojson FixFloat(float v) {
-	if (!std::isfinite(v)) { return 0.0; }
-	char buffer[64];
-	const auto result = std::to_chars(buffer, buffer + sizeof(buffer), v);
-	std::string text(buffer, result.ptr);
-	// 整数に見える値は.0
-	if (text.find_first_of(".eE") == std::string::npos) { text += ".0"; }
-	return ojson::parse(text);
-}
+ojson FixFloat(float v) { return JsonFloat(v); }
 
 // キーが無い・型が違う場合は既定値を返す
 template <typename T>
@@ -251,38 +243,17 @@ WeaponData FromJson(const std::string& name, const json& j) {
 	return w;
 }
 
-ojson ToJson(const WeaponData& w) {
-	ojson j = ojson::object();
-
-	if (!w.displayName.empty()) { j["displayName"] = w.displayName; }
-	j["modelName"] = w.modelName;
-	if (!w.modelOffset.IsDefault()) {
-		const auto& o = w.modelOffset;
-		ojson m = ojson::object();
-		m["scale"] = FixFloat(o.scale);
-		m["rotate"] = Vec3(o.rotate);
-		m["translate"] = Vec3(o.translate);
-		if (o.useMuzzle) { m["muzzle"] = Vec3(o.muzzle); }
-		j["modelOffset"] = m;
-	}
-	if (!w.description.empty()) { j["description"] = w.description; }
-	j["weight"] = FixFloat(w.stats.weight);
-	j["shootCoolTime"] = FixFloat(w.stats.shootCoolTime);
-	j["maxCharge"] = FixFloat(w.stats.maxCharge);
-	j["chargeTime"] = FixFloat(w.stats.chargeTime);
-	if (w.stats.spread > 0.0f) { j["spread"] = FixFloat(w.stats.spread); } // 使う武器だけ書く
-
-	// 弾
+ojson BulletToJson(const BulletData& b) {
 	ojson bullet = ojson::object();
-	bullet["damage"] = FixFloat(w.bullet.damage);
-	bullet["radius"] = FixFloat(w.bullet.radius);
-	bullet["speed"] = FixFloat(w.bullet.speed);
-	bullet["lifeTime"] = w.bullet.lifeTime;
-	bullet["knockback"] = FixFloat(w.bullet.knockback);
-	bullet["color"] = ojson::array({ FixFloat(w.bullet.color.x), FixFloat(w.bullet.color.y), FixFloat(w.bullet.color.z), FixFloat(w.bullet.color.w) });
+	bullet["damage"] = FixFloat(b.damage);
+	bullet["radius"] = FixFloat(b.radius);
+	bullet["speed"] = FixFloat(b.speed);
+	bullet["lifeTime"] = b.lifeTime;
+	bullet["knockback"] = FixFloat(b.knockback);
+	bullet["color"] = ojson::array({ FixFloat(b.color.x), FixFloat(b.color.y), FixFloat(b.color.z), FixFloat(b.color.w) });
 
 	// 弾の性質
-	const auto& t = w.bullet.traits;
+	const auto& t = b.traits;
 	ojson traits = ojson::object();
 
 	ojson move = ojson::object();
@@ -328,7 +299,32 @@ ojson ToJson(const WeaponData& w) {
 	if (!onHitEnemy.empty()) { traits["onHitEnemy"] = onHitEnemy; }
 
 	if (!traits.empty()) { bullet["traits"] = traits; }
-	j["bullet"] = bullet;
+	return bullet;
+}
+
+ojson ToJson(const WeaponData& w) {
+	ojson j = ojson::object();
+
+	if (!w.displayName.empty()) { j["displayName"] = w.displayName; }
+	j["modelName"] = w.modelName;
+	if (!w.modelOffset.IsDefault()) {
+		const auto& o = w.modelOffset;
+		ojson m = ojson::object();
+		m["scale"] = FixFloat(o.scale);
+		m["rotate"] = Vec3(o.rotate);
+		m["translate"] = Vec3(o.translate);
+		if (o.useMuzzle) { m["muzzle"] = Vec3(o.muzzle); }
+		j["modelOffset"] = m;
+	}
+	if (!w.description.empty()) { j["description"] = w.description; }
+	j["weight"] = FixFloat(w.stats.weight);
+	j["shootCoolTime"] = FixFloat(w.stats.shootCoolTime);
+	j["maxCharge"] = FixFloat(w.stats.maxCharge);
+	j["chargeTime"] = FixFloat(w.stats.chargeTime);
+	if (w.stats.spread > 0.0f) { j["spread"] = FixFloat(w.stats.spread); } // 使う武器だけ書く
+
+	// 弾
+	j["bullet"] = BulletToJson(w.bullet);
 
 	// 武器の性質
 	ojson weaponTraits = ojson::object();
@@ -377,20 +373,63 @@ float EstimateRange(const BulletData& b) {
 	return position;
 }
 
+std::vector<DataIssue> ValidateBullet(const BulletData& b) {
+	std::vector<DataIssue> issues;
+	auto error = [&](std::string m) { issues.push_back({ true, std::move(m) }); };
+	auto warn = [&](std::string m) { issues.push_back({ false, std::move(m) }); };
+
+	const auto& t = b.traits;
+
+	if (b.speed <= 0.0f) { error("弾速は0より大きくしてください"); }
+	if (b.lifeTime <= 0) { error("弾の寿命は1フレーム以上にしてください"); }
+	if (b.radius <= 0.0f) { error("弾の大きさは0より大きくしてください"); }
+	if (b.damage < 0.0f) { warn("ダメージが負の値です(回復になります)"); }
+
+	// 弾の性質
+	const bool hasOrbit = t.move.orbit.has_value();
+	const bool hasWave = t.move.wave.has_value();
+	if (hasOrbit && (hasWave || t.move.accel || t.onHitWall.ricochet)) {
+		warn("軌道弾は、蛇行・加速・跳弾が効きません");
+	} else if (hasWave && (t.move.accel || t.onHitWall.ricochet)) {
+		warn("蛇行弾は、加速・跳弾が効きません");
+	}
+	if (hasOrbit && t.move.orbit->radius <= 0.0f) { warn("軌道の半径が0以下です"); }
+	if (t.move.boomerang) {
+		const auto& bm = *t.move.boomerang;
+		if (bm.distance <= 0.0f) { error("ブーメランの飛ぶ距離は0より大きくしてください"); }
+		if (bm.returnSpeed <= 0.0f) { error("ブーメランの戻る速さは0より大きくしてください(戻ってこなくなります)"); }
+		if (hasOrbit) { warn("軌道弾は、ブーメランが効きません"); }
+		if (hasWave || t.move.accel || t.onHitWall.ricochet) { warn("ブーメランは、蛇行・加速・跳弾が効きません"); }
+		if (t.onHitEnemy.piercing) { warn("ブーメランはもともと敵を突き抜けるため、貫通は効きません"); }
+		if (bm.distance > 0.0f && b.speed > 0.0f) {
+			// 行き(止まるまで) = 2 * 距離 / 弾速 、帰りは同じ割合で戻る速さまで加速するので少なくとも同じくらいかかる
+			const float outFrames = 2.0f * bm.distance / b.speed * 60.0f;
+			if (float(b.lifeTime) < outFrames * 2.0f) {
+				warn(std::format("弾の寿命({}フレーム)が短く、戻ってくる前に消えることがあります(目安 {}フレーム以上)", b.lifeTime, int(outFrames * 2.0f)));
+			}
+		}
+	}
+	if (t.move.accel && t.move.accel->rate <= 0.0f) { error("加速率は0より大きくしてください(毎フレーム速度に掛けます)"); }
+	if (t.onHitAnything.explode) {
+		if (t.onHitAnything.explode->radius <= 0.0f) { error("爆発の半径は0より大きくしてください"); }
+		if (t.onHitAnything.explode->damage < 0.0f) { error("爆発のダメージは0以上にしてください"); }
+	}
+	if (t.onHitWall.ricochet && t.onHitWall.ricochet->count < 1) { warn("跳弾の回数が0以下です"); }
+	if (t.onHitEnemy.piercing && t.onHitEnemy.piercing->count < 0) { error("貫通回数は0以上にしてください"); }
+	if (t.onHitEnemy.piercing && t.onHitEnemy.piercing->hitInterval < 0.0f) { error("貫通弾の同じ敵へのヒット間隔は0以上にしてください"); }
+	if (t.onHitEnemy.burn && t.onHitEnemy.burn->stack <= 0.0f) { warn("炎上の蓄積量が0以下のため、炎上しません"); }
+	if (t.onHitEnemy.freeze && t.onHitEnemy.freeze->stack <= 0.0f) { warn("凍結のスタック数が0以下のため、凍結しません"); }
+
+	return issues;
+}
+
 std::vector<DataIssue> Validate(const WeaponData& w) {
 	std::vector<DataIssue> issues;
 	auto error = [&](std::string m) { issues.push_back({ true, std::move(m) }); };
 	auto warn = [&](std::string m) { issues.push_back({ false, std::move(m) }); };
 
-	const auto& b = w.bullet;
-	const auto& t = b.traits;
-
 	if (w.modelName.empty()) { error("モデルが選ばれていません"); }
 	if (w.modelOffset.scale <= 0.0f) { error("モデルの大きさの倍率は0より大きくしてください"); }
-	if (b.speed <= 0.0f) { error("弾速は0より大きくしてください"); }
-	if (b.lifeTime <= 0) { error("弾の寿命は1フレーム以上にしてください"); }
-	if (b.radius <= 0.0f) { error("弾の大きさは0より大きくしてください"); }
-	if (b.damage < 0.0f) { warn("ダメージが負の値です(回復になります)"); }
 	if (w.stats.shootCoolTime <= 0.0f) { warn("クールタイムが0以下です(毎フレーム発射します)"); }
 	if (w.stats.spread < 0.0f) { error("ブレは0以上にしてください"); }
 
@@ -437,40 +476,9 @@ std::vector<DataIssue> Validate(const WeaponData& w) {
 		if (hasBulletTrait) { warn("範囲攻撃を置く武器は弾を撃たないため、弾の性質(移動・ヒット時)は効きません"); }
 	}
 
-	// 弾の性質
-	const bool hasOrbit = t.move.orbit.has_value();
-	const bool hasWave = t.move.wave.has_value();
-	if (hasOrbit && (hasWave || t.move.accel || t.onHitWall.ricochet)) {
-		warn("軌道弾は、蛇行・加速・跳弾が効きません");
-	} else if (hasWave && (t.move.accel || t.onHitWall.ricochet)) {
-		warn("蛇行弾は、加速・跳弾が効きません");
-	}
-	if (hasOrbit && t.move.orbit->radius <= 0.0f) { warn("軌道の半径が0以下です"); }
-	if (t.move.boomerang) {
-		const auto& bm = *t.move.boomerang;
-		if (bm.distance <= 0.0f) { error("ブーメランの飛ぶ距離は0より大きくしてください"); }
-		if (bm.returnSpeed <= 0.0f) { error("ブーメランの戻る速さは0より大きくしてください(戻ってこなくなります)"); }
-		if (hasOrbit) { warn("軌道弾は、ブーメランが効きません"); }
-		if (hasWave || t.move.accel || t.onHitWall.ricochet) { warn("ブーメランは、蛇行・加速・跳弾が効きません"); }
-		if (t.onHitEnemy.piercing) { warn("ブーメランはもともと敵を突き抜けるため、貫通は効きません"); }
-		if (bm.distance > 0.0f && b.speed > 0.0f) {
-			// 行き(止まるまで) = 2 * 距離 / 弾速 、帰りは同じ割合で戻る速さまで加速するので少なくとも同じくらいかかる
-			const float outFrames = 2.0f * bm.distance / b.speed * 60.0f;
-			if (float(b.lifeTime) < outFrames * 2.0f) {
-				warn(std::format("弾の寿命({}フレーム)が短く、戻ってくる前に消えることがあります(目安 {}フレーム以上)", b.lifeTime, int(outFrames * 2.0f)));
-			}
-		}
-	}
-	if (t.move.accel && t.move.accel->rate <= 0.0f) { error("加速率は0より大きくしてください(毎フレーム速度に掛けます)"); }
-	if (t.onHitAnything.explode) {
-		if (t.onHitAnything.explode->radius <= 0.0f) { error("爆発の半径は0より大きくしてください"); }
-		if (t.onHitAnything.explode->damage < 0.0f) { error("爆発のダメージは0以上にしてください"); }
-	}
-	if (t.onHitWall.ricochet && t.onHitWall.ricochet->count < 1) { warn("跳弾の回数が0以下です"); }
-	if (t.onHitEnemy.piercing && t.onHitEnemy.piercing->count < 0) { error("貫通回数は0以上にしてください"); }
-	if (t.onHitEnemy.piercing && t.onHitEnemy.piercing->hitInterval < 0.0f) { error("貫通弾の同じ敵へのヒット間隔は0以上にしてください"); }
-	if (t.onHitEnemy.burn && t.onHitEnemy.burn->stack <= 0.0f) { warn("炎上の蓄積量が0以下のため、炎上しません"); }
-	if (t.onHitEnemy.freeze && t.onHitEnemy.freeze->stack <= 0.0f) { warn("凍結のスタック数が0以下のため、凍結しません"); }
+	// 弾
+	const std::vector<DataIssue> bulletIssues = ValidateBullet(w.bullet);
+	issues.insert(issues.end(), bulletIssues.begin(), bulletIssues.end());
 
 	return issues;
 }

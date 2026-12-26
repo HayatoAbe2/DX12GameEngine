@@ -1,7 +1,22 @@
 #pragma once
+#include <charconv>
+#include <cmath>
 #include <regex>
 #include <string>
 #include <Externals/nlohmann/json.hpp>
+
+/// <summary>
+/// float を最短の表記で数値にする(0.1f が 0.10000000149 にならないように)
+/// </summary>
+inline nlohmann::ordered_json JsonFloat(float v) {
+	if (!std::isfinite(v)) { return 0.0; }
+	char buffer[64];
+	const auto result = std::to_chars(buffer, buffer + sizeof(buffer), v);
+	std::string text(buffer, result.ptr);
+	// 整数に見える値は.0
+	if (text.find_first_of(".eE") == std::string::npos) { text += ".0"; }
+	return nlohmann::ordered_json::parse(text);
+}
 
 /// <summary>
 /// 保存用のJSON文字列を作る。インデントは4スペース、

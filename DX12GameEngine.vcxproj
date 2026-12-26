@@ -187,6 +187,8 @@ if exist "$(WindowsSdkDir)bin\$(WindowsSdkVersion)\x64\dxil.dll" copy "$(Windows
     <ClCompile Include="Editor\EnemyEditor\EnemyEditor.cpp" />
     <ClCompile Include="Editor\FloorEditor\FloorEditor.cpp" />
     <ClCompile Include="Editor\WeaponEditor\WeaponEditor.cpp" />
+    <ClCompile Include="Editor\AttackEditor\AttackEditor.cpp" />
+    <ClCompile Include="Editor\BulletFields\BulletFields.cpp" />
     <ClCompile Include="Engine\Graphics\Text\GlyphCache.cpp" />
     <ClCompile Include="Engine\Graphics\Text\TextRenderer.cpp" />
     <ClCompile Include="Engine\Math\CollisionShape\Collisions\Collisions.cpp" />
@@ -313,6 +315,8 @@ if exist "$(WindowsSdkDir)bin\$(WindowsSdkVersion)\x64\dxil.dll" copy "$(Windows
     <ClCompile Include="Application\Data\AttackSerializer.cpp" />
     <ClCompile Include="Application\Objects\Attack\AttackCatalog.cpp" />
     <ClCompile Include="Application\Objects\Attack\AttackRunner.cpp" />
+    <ClCompile Include="Application\Objects\Attack\AttackSelector.cpp" />
+    <ClCompile Include="Application\Objects\Attack\AttackTester.cpp" />
     <ClCompile Include="Editor\PassiveEditor\PassiveEditor.cpp" />
     <ClCompile Include="Application\UI\Money\MoneyUI.cpp" />
     <ClCompile Include="Application\UI\NextRoom\NextRoomUI.cpp" />
@@ -567,7 +571,10 @@ if exist "$(WindowsSdkDir)bin\$(WindowsSdkVersion)\x64\dxil.dll" copy "$(Windows
     <ClInclude Include="Application\Data\DataField.h" />
     <ClInclude Include="Application\Objects\Attack\AttackCatalog.h" />
     <ClInclude Include="Application\Objects\Attack\AttackData.h" />
+    <ClInclude Include="Application\Objects\Attack\AttackPhase.h" />
     <ClInclude Include="Application\Objects\Attack\AttackRunner.h" />
+    <ClInclude Include="Application\Objects\Attack\AttackSelector.h" />
+    <ClInclude Include="Application\Objects\Attack\AttackTester.h" />
     <ClInclude Include="Editor\PassiveEditor\PassiveEditor.h" />
     <ClInclude Include="Application\Objects\Weapon\ShooterInfo\ShooterInfo.h" />
     <ClInclude Include="Application\Objects\Weapon\Trait\BulletTrait.h" />
@@ -589,6 +596,9 @@ if exist "$(WindowsSdkDir)bin\$(WindowsSdkVersion)\x64\dxil.dll" copy "$(Windows
     <ClInclude Include="Editor\ModelAnimationNames.h" />
     <ClInclude Include="Editor\NameReferences.h" />
     <ClInclude Include="Editor\WeaponEditor\WeaponEditor.h" />
+    <ClInclude Include="Editor\AttackEditor\AttackEditor.h" />
+    <ClInclude Include="Editor\BulletFields\BulletFields.h" />
+    <ClInclude Include="Editor\JsonEntryList.h" />
     <ClInclude Include="Engine\App\WindowConfig.h" />
     <ClInclude Include="Engine\Asset\Resource\Resource.h" />
     <ClInclude Include="Editor\SceneEditor\GizmoCtx.h" />

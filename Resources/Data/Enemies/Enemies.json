@@ -121,8 +121,22 @@
             "ThreeWay",
             "FourWay",
             "LargeFireball",
-            "Blast",
-            "Spiral"
+            "Blast"
+        ],
+        "attackPhases": [
+            {
+                "hpRate": 0.5,
+                "order": "sequence",
+                "waitTimeRate": 1.0,
+                "moveSpeedRate": 1.0,
+                "attacks": [
+                    "ThreeWay",
+                    "FourWay",
+                    "LargeFireball",
+                    "Blast",
+                    "Spiral"
+                ]
+            }
         ],
         "spawnCount": {
             "min": 1,

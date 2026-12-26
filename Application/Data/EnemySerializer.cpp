@@ -1,6 +1,9 @@
 #include "Data/EnemySerializer.h"
+#include <algorithm>
+#include <array>
 #include <charconv>
 #include <cmath>
+#include <format>
 
 namespace {
 
@@ -55,6 +58,38 @@ void WriteAnimation(ojson& parent, const char* key, const CharacterAnimation& a)
 	parent[key] = std::move(j);
 }
 
+// 攻撃の選び方の名前(AttackOrder の順)
+constexpr std::array<const char*, size_t(AttackOrder::Count)> kAttackOrderNames = {
+	"sequence",	// 上から順に
+	"random"	// ランダム
+};
+
+AttackOrder ReadAttackOrder(const json& j, const char* key) {
+	const auto it = std::find(kAttackOrderNames.begin(), kAttackOrderNames.end(), Get<std::string>(j, key, ""));
+	return it == kAttackOrderNames.end() ? AttackOrder::Sequence : AttackOrder(it - kAttackOrderNames.begin());
+}
+
+// HPが減ったあとの段階1つ分
+AttackPhase ReadAttackPhase(const json& j) {
+	AttackPhase phase;
+	phase.hpRate = std::clamp(Get(j, "hpRate", phase.hpRate), 0.0f, 1.0f);
+	phase.order = ReadAttackOrder(j, "order");
+	phase.waitTimeRate = (std::max)(Get(j, "waitTimeRate", phase.waitTimeRate), 0.0f);
+	phase.moveSpeedRate = (std::max)(Get(j, "moveSpeedRate", phase.moveSpeedRate), 0.0f);
+	phase.attacks = Get<std::vector<std::string>>(j, "attacks", {});
+	return phase;
+}
+
+ojson WriteAttackPhase(const AttackPhase& phase) {
+	ojson j = ojson::object();
+	j["hpRate"] = F(phase.hpRate);
+	j["order"] = kAttackOrderNames[size_t(phase.order)];
+	j["waitTimeRate"] = F(phase.waitTimeRate);
+	j["moveSpeedRate"] = F(phase.moveSpeedRate);
+	j["attacks"] = phase.attacks;
+	return j;
+}
+
 } // namespace
 
 namespace EnemySerializer {
@@ -94,7 +129,16 @@ EnemyData FromJson(const json& j) {
 		}
 	}
 
-	e.attacks = Get<std::vector<std::string>>(j, "attacks", {});
+	// 攻撃(最初の段階)
+	e.attackPhases.front().attacks = Get<std::vector<std::string>>(j, "attacks", {});
+	e.attackPhases.front().order = ReadAttackOrder(j, "attackOrder");
+	// HPが減ったあとの段階
+	const auto phases = j.find("attackPhases");
+	if (phases != j.end() && phases->is_array()) {
+		for (const json& phase : *phases) {
+			if (phase.is_object()) { e.attackPhases.push_back(ReadAttackPhase(phase)); }
+		}
+	}
 
 	const auto count = j.find("spawnCount"); // 出現数
 	if (count != j.end() && count->is_object()) {
@@ -128,7 +172,14 @@ ojson ToJson(const EnemyData& e) {
 		j["traits"] = { { "contactDamage", { { "damage", F(e.status.traits.contactDamage->damage) } } } };
 	}
 
-	j["attacks"] = e.attacks;
+	// 最初の段階の選び方と、HPが減ったあとの段階は、使うときだけ書く
+	const AttackPhase& first = e.attackPhases.front();
+	j["attacks"] = first.attacks;
+	if (first.order != AttackOrder::Sequence) { j["attackOrder"] = kAttackOrderNames[size_t(first.order)]; }
+	if (e.attackPhases.size() > 1) {
+		j["attackPhases"] = ojson::array();
+		for (size_t i = 1; i < e.attackPhases.size(); ++i) { j["attackPhases"].push_back(WriteAttackPhase(e.attackPhases[i])); }
+	}
 	j["spawnCount"] = { { "min", e.minSpawnCount }, { "max", e.maxSpawnCount } };
 	return j;
 }
@@ -157,6 +208,17 @@ std::vector<DataIssue> Validate(const EnemyData& e) {
 	if (e.minSpawnCount > e.maxSpawnCount) { error("出現数の最小が最大を超えています"); }
 	if (e.status.traits.contactDamage && e.status.traits.contactDamage->damage < 0.0f) {
 		error("接触ダメージは0以上にしてください");
+	}
+	for (size_t i = 1; i < e.attackPhases.size(); ++i) {
+		const float hpRate = e.attackPhases[i].hpRate;
+		if (hpRate <= 0.0f || hpRate >= e.attackPhases[i - 1].hpRate) {
+			error(std::format("攻撃の段階{}: HPは、前の段階より小さくしてください", i + 1));
+		}
+	}
+	if (e.HasAttack()) {
+		for (size_t i = 0; i < e.attackPhases.size(); ++i) {
+			if (e.attackPhases[i].attacks.empty()) { warn(std::format("攻撃の段階{}: 攻撃が無いため、この段階では攻撃しません", i + 1)); }
+		}
 	}
 
 	return issues;

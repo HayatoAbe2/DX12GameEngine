@@ -41,7 +41,8 @@ public:
 
 	// 次の更新で出現させる(デバッグ・エディタ用。名前は GetEnemyNames() のもの)
 	// isPractice: 練習用にする(倒してもお金・武器を落とさず、倒した数にも数えない)
-	void RequestSpawn(Vector3 pos, const std::string& name, bool isPractice = false);
+	// hpRate: 出てきたときの残りHPの割合(攻撃の途中の段階を試す用)
+	void RequestSpawn(Vector3 pos, const std::string& name, bool isPractice = false, float hpRate = 1.0f);
 	void Reset();
 	void Load(RandomSettings* random);
 	void SpawnCheck(const Vector3& playerPos, MapCheck* mapCheck);
@@ -87,6 +88,7 @@ private:
 		Vector3 pos;
 		std::string name;
 		bool isPractice = false;
+		float hpRate = 1.0f;
 	};
 	std::vector<SpawnRequest> spawnRequests_;
 };

@@ -7,10 +7,12 @@
 /// <summary>
 /// 名前変更のとき、その名前を参照している他のデータファイルを探して書き換える
 /// ・敵の名前     → Resources/Data/Spawn/Enemy/*.json の "spawnRates[].name"
+/// ・攻撃の名前   → Resources/Data/Enemies/Enemies.json の "attacks[]" と "attackPhases[].attacks[]"
 /// </summary>
 namespace NameReferences {
 
 	constexpr const char* kSpawnDir = "Resources/Data/Spawn/Enemy";
+	constexpr const char* kEnemyFile = "Resources/Data/Enemies/Enemies.json";
 
 	struct Result {
 		bool ok = true;                       // false なら1つも書き換えていない
@@ -72,6 +74,35 @@ namespace NameReferences {
 				result.error = "書き込めません: " + pending[i].path;
 				return result;
 			}
+		}
+		return result;
+	}
+
+	// 攻撃の名前を使っている敵を探す。apply が true なら書き換えて保存する
+	inline Result FindOrRenameAttackUsers(const std::string& oldName, const std::string& newName, bool apply) {
+		Result result;
+		nlohmann::ordered_json root;
+		if (!EditorFile::ReadJson(kEnemyFile, root) || !root.is_object()) {
+			result.ok = false;
+			result.error = std::string("読めないファイルがあります: ") + kEnemyFile;
+			return result;
+		}
+		for (auto& [enemyName, enemy] : root.items()) {
+			if (!enemy.is_object()) { continue; }
+			const std::string replacement = apply ? newName : std::string();
+			int count = 0;
+			if (enemy.contains("attacks")) { count += detail::ReplaceInArray(enemy["attacks"], oldName, replacement, nullptr); }
+			if (enemy.contains("attackPhases")) {
+				for (auto& phase : enemy["attackPhases"]) {
+					if (!phase.is_object() || !phase.contains("attacks")) { continue; }
+					count += detail::ReplaceInArray(phase["attacks"], oldName, replacement, nullptr);
+				}
+			}
+			if (count > 0) { result.locations.push_back("敵「" + enemyName + "」"); }
+		}
+		if (apply && !result.locations.empty() && !EditorFile::WriteJson(kEnemyFile, root)) {
+			result.ok = false;
+			result.error = std::string("書き込めません: ") + kEnemyFile;
 		}
 		return result;
 	}

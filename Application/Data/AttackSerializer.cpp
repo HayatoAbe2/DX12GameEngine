@@ -1,4 +1,5 @@
 #include "Data/AttackSerializer.h"
+#include "Data/JsonFormat.h"
 #include <algorithm>
 #include <array>
 #include <format>
@@ -6,6 +7,7 @@
 namespace {
 
 using json = nlohmann::json;
+using ojson = nlohmann::ordered_json;
 
 // 狙い方の名前(ShotAim の順)
 constexpr std::array<const char*, size_t(ShotAim::Count)> kAimNames = { 
@@ -32,6 +34,9 @@ void ReadField(const json& j, const DataField& field, float& value) {
 void ReadField(const json& j, const DataField& field, int& value) {
 	value = std::clamp(Get(j, field.key, value), int(field.min), int(field.max));
 }
+
+ojson WriteField(float value) { return JsonFloat(value); }
+ojson WriteField(int value) { return value; }
 
 // "type" と同じ名前の形を、一覧(ShotShape)から探して読み込む。I: 調べる番号
 template <size_t I = 0>
@@ -70,6 +75,33 @@ bool ReadShot(const json& j, AttackShot& shot) {
 	return true;
 }
 
+ojson WriteShot(const AttackShot& shot) {
+	const AttackShot defaults;
+	ojson j = ojson::object();
+	j["bullet"] = shot.bulletName;
+	j["aim"] = kAimNames[size_t(shot.aim)];
+
+	// 既定値と違うものだけ書く
+	auto write = [&j](const char* key, auto value, auto defaultValue) {
+		if (value != defaultValue) { j[key] = WriteField(value); }
+		};
+	write("startTime", shot.startTime, defaults.startTime);
+	write("repeatCount", shot.repeatCount, defaults.repeatCount);
+	write("interval", shot.interval, defaults.interval);
+	write("angle", shot.angle, defaults.angle);
+	write("angleStep", shot.angleStep, defaults.angleStep);
+	write("speedStep", shot.speedStep, defaults.speedStep);
+
+	std::visit([&j](const auto& shape) {
+		using Shape = std::decay_t<decltype(shape)>;
+		ojson s = ojson::object();
+		s["type"] = Shape::kType;
+		Shape::Fields(shape, [&s](const DataField& field, const auto& value) { s[field.key] = WriteField(value); });
+		j["shape"] = std::move(s);
+		}, shot.shape);
+	return j;
+}
+
 } // namespace
 
 namespace AttackSerializer {
@@ -92,6 +124,16 @@ AttackData FromJson(const std::string& key, const json& j) {
 		}
 	}
 	return attack;
+}
+
+ojson ToJson(const AttackData& attack) {
+	ojson j = ojson::object();
+	j["name"] = attack.name;
+	j["waitTime"] = JsonFloat(attack.waitTime);
+	j["moveSpeedRate"] = JsonFloat(attack.moveSpeedRate);
+	j["shots"] = ojson::array();
+	for (const AttackShot& shot : attack.shots) { j["shots"].push_back(WriteShot(shot)); }
+	return j;
 }
 
 std::vector<DataIssue> Validate(const AttackData& attack) {

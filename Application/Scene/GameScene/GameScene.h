@@ -6,6 +6,7 @@
 #include "Objects/Character/Player/Player.h"
 #include "Objects/Character/Enemy/EnemyManager/EnemyManager.h"
 #include "Objects/Bullet/BulletManager.h"
+#include "Objects/Attack/AttackTester.h"
 #include "Effect/EffectManager.h"
 #include "Map/MapTile.h"
 #include "Map/MapCheck.h"
@@ -25,6 +26,7 @@
 #include <Editor/WeaponEditor/WeaponEditor.h>
 #include "Editor/FloorEditor/FloorEditor.h"
 #include "Editor/PassiveEditor/PassiveEditor.h"
+#include "Editor/AttackEditor/AttackEditor.h"
 
 // ゲームシーン
 class GameScene final : public BaseScene {
@@ -163,6 +165,9 @@ private:
 	std::unique_ptr<WeaponEditor> weaponEditor_ = nullptr;
 	std::unique_ptr<FloorEditor> floorEditor_ = nullptr;
 	std::unique_ptr<PassiveEditor> passiveEditor_ = nullptr;
+	std::unique_ptr<AttackEditor> attackEditor_ = nullptr;
+	// 攻撃エディタの試し撃ち
+	std::unique_ptr<AttackTester> attackTester_ = nullptr;
 
 	// パッシブエディタからの読み直し要求(描画の途中で画像を読み込まないよう、次の更新で行う)
 	bool reloadPassivesRequested_ = false;

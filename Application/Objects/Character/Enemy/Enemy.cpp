@@ -23,6 +23,7 @@ Enemy::Enemy(std::unique_ptr<Model> model, std::unique_ptr<Model> shadowModel, V
 	status_ = status;
 	maxHp_ = status_.hp;
 	hp_ = status_.hp;
+	baseMoveSpeed_ = status_.moveSpeed;
 	radius_ = status_.radius;
 	canFly_ = status_.canFly;
 	team_ = Team::Enemy;
@@ -123,6 +124,9 @@ void Enemy::Update(MapCheck* mapCheck, Player* player, BulletManager* bulletMana
 
 	auto& ctx = GameContext::GetInstance();
 
+	// HPに合わせて攻撃の段階を進める(実行中の攻撃は最後まで続け、終わってから進む)
+	if (!attackRunner_.IsRunning()) { UpdateAttackPhase(); }
+
 	// 現在Stateの行動
 	currentState_->Update(this, player, mapCheck, bulletManager);
 	velocity_ = currentState_->GetVelocity() * ctx.GetDeltatime();
@@ -180,18 +184,23 @@ void Enemy::DrawStatusUI() {
 	Character::DrawStatusUI();
 }
 
-void Enemy::SetAttacks(std::vector<std::shared_ptr<const AttackData>> attacks, float damageRate) {
-	attacks_ = std::move(attacks);
-	attackIndex_ = 0;
+void Enemy::SetAttackPhases(const std::vector<AttackPhase>& phases, float damageRate) {
+	attackSelector_.Start(phases);
 	attackDamageRate_ = damageRate;
 }
 
+bool Enemy::UpdateAttackPhase() {
+	if (!attackSelector_.UpdatePhase(status_.hp, maxHp_)) { return false; }
+	status_.moveSpeed = baseMoveSpeed_ * attackSelector_.GetMoveSpeedRate();
+	return true;
+}
+
 float Enemy::GetFirstAttackWait() const {
-	return CanAttack() ? attacks_[attackIndex_]->waitTime : 0.0f;
+	return CanAttack() ? attackSelector_.GetAttack()->waitTime * attackSelector_.GetWaitTimeRate() : 0.0f;
 }
 
 float Enemy::GetAttackMoveRate() const {
-	return CanAttack() ? attacks_[attackIndex_]->moveSpeedRate : 1.0f;
+	return CanAttack() ? attackSelector_.GetAttack()->moveSpeedRate : 1.0f;
 }
 
 void Enemy::UpdateRunningAttack(const Vector2& target, BulletManager* bulletManager) {
@@ -205,9 +214,10 @@ void Enemy::UpdateRunningAttack(const Vector2& target, BulletManager* bulletMana
 		return;
 	}
 
-	// 終わったので次の攻撃へ
-	attackCoolTimer_.Start(attacks_[attackIndex_]->waitTime);
-	attackIndex_ = (attackIndex_ + 1) % attacks_.size();
+	// 終わったので次の攻撃へ(段階が進んだら、その段階の攻撃になる)
+	const float waitTime = attackSelector_.GetAttack()->waitTime;
+	if (!UpdateAttackPhase()) { attackSelector_.SelectNext(); }
+	attackCoolTimer_.Start(waitTime * attackSelector_.GetWaitTimeRate());
 }
 
 void Enemy::Attack() {
@@ -217,7 +227,7 @@ void Enemy::Attack() {
 	}
 
 	// 攻撃を始める(次の更新から UpdateRunningAttack で進む)
-	attackRunner_.Start(attacks_[attackIndex_], attackDir_, attackTarget_, attackDamageRate_);
+	attackRunner_.Start(attackSelector_.GetAttack(), attackDir_, attackTarget_, attackDamageRate_);
 
 	// 攻撃アニメーション
 	if (!attackAnimationStarted_ || animator_.GetCurrent() != EnemyAnimations::Attack) {
