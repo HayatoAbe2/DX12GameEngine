@@ -31,6 +31,12 @@ bool AttackSelector::UpdatePhase(float hp, float maxHp) {
 	return true;
 }
 
+std::vector<float> AttackSelector::GetPhaseHpRates() const {
+	std::vector<float> rates;
+	for (size_t i = 1; i < phases_.size(); ++i) { rates.push_back(phases_[i].setting.hpRate); }
+	return rates;
+}
+
 void AttackSelector::SelectNext() {
 	if (phases_.empty() || phases_[phaseIndex_].attacks.empty()) {
 		attack_.reset();

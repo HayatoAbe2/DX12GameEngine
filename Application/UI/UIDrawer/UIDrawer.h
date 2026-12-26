@@ -1,4 +1,5 @@
 #pragma once
+#include "UI/BossHpBar/BossHpBar.h"
 #include "UI/Equipment/EquipmentUI.h"
 #include "UI/Money/MoneyUI.h"
 #include "UI/NextRoom/NextRoomUI.h"
@@ -10,13 +11,14 @@
 class Player;
 class FloorManager;
 class ItemManager;
+class EnemyManager;
 
 /// <summary>
 /// UI描画
 /// </summary>
 class UIDrawer {
 public:
-	UIDrawer(Player* player, FloorManager* floorManager, ItemManager* itemManager);
+	UIDrawer(Player* player, FloorManager* floorManager, ItemManager* itemManager, const EnemyManager* enemyManager);
 	// 更新
 	void Update();
 	// 描画
@@ -101,6 +103,7 @@ private:
 	std::unique_ptr<Sprite> currentFloor_ = nullptr;
 	static constexpr SpriteData kFloorUIData = { {640,320}, { 212,32 } };
 
+	std::unique_ptr<BossHpBar> bossHpBar_;
 	std::unique_ptr<MoneyUI> money_;
 	std::unique_ptr<NextRoomUI> nextRoom_;
 	std::unique_ptr<PassiveUI> passive_;

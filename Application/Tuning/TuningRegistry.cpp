@@ -8,6 +8,7 @@
 #include "Objects/Character/Status/Slow/SlowTuning.h"
 
 #include "Scene/GameScene/CameraTuning.h"
+#include "UI/BossCutIn/BossCutInTuning.h"
 
 void RegisterAllTuning() {
 	// キャラクター
@@ -23,5 +24,6 @@ void RegisterAllTuning() {
 
 	// カメラ・表示
 	CameraTuning::Get();
+	BossCutInTuning::Get();
 	ShotCooldownTuning::Get();
 }

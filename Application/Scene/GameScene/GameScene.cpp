@@ -168,7 +168,10 @@ void GameScene::Initialize() {
 	player_->Update(camera_.get(), bulletManager_.get());
 
 	// UI描画システム
-	uiDrawer_ = std::make_unique<UIDrawer>(player_.get(), floorManager_.get(), itemManager_.get());
+	uiDrawer_ = std::make_unique<UIDrawer>(player_.get(), floorManager_.get(), itemManager_.get(), enemyManager_.get());
+
+	// ボスのカットイン
+	bossCutIn_ = std::make_unique<BossCutIn>();
 
 	// ポーズメニュー
 	pauseMenu_ = std::make_unique<PauseMenu>(player_.get(), floorManager_.get());
@@ -288,6 +291,9 @@ void GameScene::Update() {
 					}
 				}
 
+			} else if (bossCutIn_->IsActive()) {
+				// カットイン中はゲームを止める(描画は続く)
+				bossCutIn_->Update(ctx.GetDeltatime());
 			} else if (HitStop::Update(ctx.GetDeltatime())) {
 				// ヒットストップ中はゲームを止める(描画は続く)
 			} else {
@@ -381,6 +387,8 @@ void GameScene::Update() {
 				effectManager_->Update();
 
 				uiDrawer_->Update();
+
+				if (!player_->IsDead()) { StartBossCutIn(); }
 			}
 		}
 
@@ -426,7 +434,12 @@ void GameScene::Draw() {
 	}
 
 	// まだ描いていない武器アイコンを描く(レンダーテクスチャへ。1フレームに1つ)
-	weaponIcons_->BakePending();
+	// レンダーテクスチャのカメラは1フレームに1つなので、カットイン中はカットインだけ描く
+	if (bossCutIn_->IsActive()) {
+		bossCutIn_->RenderModel();
+	} else {
+		weaponIcons_->BakePending();
+	}
 
 	if (fade_->GetPhase() != FadePhase::None) {
 		render.AddPostEffect(PostEffectType::RadialBlur);
@@ -468,13 +481,16 @@ void GameScene::Draw() {
 	effectManager_->Draw(camera_.get());
 
 	// UI
-	if (!enableEditMode_ && phase_ == Phase::GAME && !isPause_ && UISettings::ShowUI()) {
+	if (!enableEditMode_ && phase_ == Phase::GAME && !isPause_ && !bossCutIn_->IsActive() && UISettings::ShowUI()) {
 		// 頭上の状態異常(ほかのUIより奥)
 		enemyManager_->DrawStatusUI();
 		player_->DrawStatusUI();
 		uiDrawer_->Draw();
 		tutorialUI_->Draw();
 	}
+
+	// ボスのカットイン
+	bossCutIn_->Draw();
 
 	// ポーズメニュー
 	if (isPause_ && pendingScene_.empty()) {
@@ -532,6 +548,7 @@ void GameScene::Reset() {
 	bulletManager_->Reset();
 	damageAreaManager_->Reset();
 	if (attackTester_) { attackTester_->Stop(); }
+	if (bossCutIn_) { bossCutIn_->Stop(); }
 	player_->Stop();
 
 	// プレイヤー位置
@@ -720,6 +737,17 @@ void GameScene::LoadSound() {
 	audio.SoundLoad(L"Resources/Sounds/SE/hit.mp3");
 	audio.SoundLoad(L"Resources/Sounds/SE/money.mp3");
 	audio.SoundLoad(L"Resources/Sounds/SE/press.mp3");	// チュートリアルの段階を終えたとき
+}
+
+void GameScene::StartBossCutIn() {
+	const Enemy* boss = enemyManager_->TakeBossIntro();
+	if (!boss) { return; }
+	bossCutIn_->Start({
+		.name = boss->GetDisplayName(),
+		.title = boss->GetTitle(),
+		.model = enemyManager_->CreateDisplayModel(boss->GetLogName()),
+		.radius = boss->GetRadius(),
+		});
 }
 
 void GameScene::UpdateBgm() {

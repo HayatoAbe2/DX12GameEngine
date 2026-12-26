@@ -98,6 +98,8 @@ EnemyData FromJson(const json& j) {
 	EnemyData e{};
 	if (!j.is_object()) { return e; }
 
+	e.displayName = Get<std::string>(j, "displayName", "");
+	e.title = Get<std::string>(j, "title", "");
 	e.modelName = Get<std::string>(j, "modelName", "");
 	
 	// アニメーション
@@ -152,6 +154,9 @@ EnemyData FromJson(const json& j) {
 ojson ToJson(const EnemyData& e) {
 	ojson j = ojson::object();
 
+	// 名前と肩書きは、使うときだけ書く
+	if (!e.displayName.empty()) { j["displayName"] = e.displayName; }
+	if (!e.title.empty()) { j["title"] = e.title; }
 	j["modelName"] = e.modelName;
 
 	ojson animations = ojson::object();

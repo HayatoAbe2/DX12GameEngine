@@ -17,6 +17,9 @@ public:
 	// 次の攻撃を選ぶ
 	void SelectNext();
 
+	// 2つ目以降の段階に入るHPの割合
+	std::vector<float> GetPhaseHpRates() const;
+
 	// 次に使う攻撃(実行中はその攻撃)。今の段階に攻撃が無ければ nullptr
 	const std::shared_ptr<const AttackData>& GetAttack() const { return attack_; }
 

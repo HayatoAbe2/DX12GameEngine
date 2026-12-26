@@ -1,5 +1,6 @@
 #include "DirectXContext.h"
 #include "Engine/Graphics/GPUResource/RenderTexture/RenderTexture.h"
+#include "Engine/App/WindowConfig.h"
 #include <Windows.h>
 
 #include <cassert>
@@ -14,6 +15,11 @@ void DirectXContext::Initialize(HWND hwnd, Logger* logger) {
 
 	// ウィンドウサイズ
 	GetClientRect(hwnd, &windowRect_);
+	// 最小化した状態で起動すると大きさが0になり、画面用のリソースを作れない
+	// 既定の大きさで作っておく(窓を開いたときに、BeginFrame で実際の大きさに作り直される)
+	if (windowRect_.right <= 0 || windowRect_.bottom <= 0) {
+		windowRect_ = { 0, 0, WindowConfig::kWidth, WindowConfig::kHeight };
+	}
 
 	logger_ = logger;
 
@@ -618,11 +624,8 @@ void DirectXContext::ApplyPostEffect(PostEffectType type, const PostBuffer& src,
 
 void DirectXContext::InitializeSwapChain(HWND hwnd) {
 	HRESULT hr;
-	RECT rect;
-	GetClientRect(hwnd, &rect);
-
-	swapChainDesc_.Width = rect.right;								// 画面の幅。ウィンドウのクライアント領域を同じものにしておく
-	swapChainDesc_.Height = rect.bottom;							// 画面の高さ。ウィンドウのクライアント領域を同じものにしておく
+	swapChainDesc_.Width = windowRect_.right;						// 画面の幅。ウィンドウのクライアント領域を同じものにしておく
+	swapChainDesc_.Height = windowRect_.bottom;					// 画面の高さ。ウィンドウのクライアント領域を同じものにしておく
 	swapChainDesc_.Format = DXGI_FORMAT_R8G8B8A8_UNORM;				// 色の形式
 	swapChainDesc_.SampleDesc.Count = 1;							// マルチサンプルしない
 	swapChainDesc_.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;	// 描画のターゲットとして利用する

@@ -14,6 +14,7 @@
 #include "Objects/Item/ItemManager.h"
 #include "CollisionSystem/CollisionSystem.h"
 #include "UI/UIDrawer/UIDrawer.h"
+#include "UI/BossCutIn/BossCutIn.h"
 #include "Map/FloorManager/FloorManager.h"
 #include "Fade/Fade.h"
 #include "RandomSettings/RandomSettings.h"
@@ -56,6 +57,8 @@ public:
 
 private:
 	void LoadSound();
+	// ボスが出現し終わっていたら、登場のカットインを始める
+	void StartBossCutIn();
 	// 部屋に合わせてBGMを切り替える(毎フレーム)
 	void UpdateBgm();
 	void SpawnForDebug(); // デバッグ用の武器・敵の出現(読み込まれているデータの一覧から作る)
@@ -121,6 +124,8 @@ private:
 
 	// UI
 	std::unique_ptr<UIDrawer> uiDrawer_ = nullptr;
+	// ボスの登場のカットイン(出ている間はゲームを止める)
+	std::unique_ptr<BossCutIn> bossCutIn_ = nullptr;
 
 	// カメラ
 	std::unique_ptr<Camera> camera_ = nullptr;

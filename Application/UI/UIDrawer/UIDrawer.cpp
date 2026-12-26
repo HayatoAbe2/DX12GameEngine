@@ -11,7 +11,8 @@
 #include <cmath>
 #include <format>
 
-UIDrawer::UIDrawer(Player* player, FloorManager* floorManager, ItemManager* itemManager) : player_(player), floorManager_(floorManager), itemManager_(itemManager) {
+UIDrawer::UIDrawer(Player* player, FloorManager* floorManager, ItemManager* itemManager, const EnemyManager* enemyManager) : player_(player), floorManager_(floorManager), itemManager_(itemManager) {
+	bossHpBar_ = std::make_unique<BossHpBar>(enemyManager);
 	money_ = std::make_unique<MoneyUI>(player_->GetWallet());
 	nextRoom_ = std::make_unique<NextRoomUI>(floorManager, player_);
 	passive_ = std::make_unique<PassiveUI>(player);
@@ -113,6 +114,7 @@ void UIDrawer::Update() {
 		vignetteAlpha_ = (std::max)(lowHp, hitFlash_ * kHitFlashAlpha);
 	}
 
+	bossHpBar_->Update(ctx.GetDeltatime());
 	equipment_->Update();
 	nextRoom_->Update();
 	DamagePopupUI::Update();
@@ -203,6 +205,7 @@ void UIDrawer::Draw() {
 
 #pragma endregion
 
+	bossHpBar_->Draw(); // パッシブの説明より奥
 	equipment_->Draw();
 	DrawWeaponName();
 	money_->Draw();

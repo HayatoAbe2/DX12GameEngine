@@ -56,6 +56,8 @@ public:
 
 	// 使う攻撃を決める(HPが減ると次の段階へ進む)。damageRate: ダメージの倍率(難易度用)
 	void SetAttackPhases(const std::vector<AttackPhase>& phases, float damageRate);
+	// 攻撃の段階が変わるHPの割合(最初の段階は含まない)
+	std::vector<float> GetPhaseHpRates() const { return attackSelector_.GetPhaseHpRates(); }
 	// 残りHPの割合を変える(エディタで、途中の段階を試す用)
 	void SetHpRate(float rate) { status_.hp = maxHp_ * rate; }
 	// 攻撃を実行している間 true
@@ -88,6 +90,11 @@ public:
 	bool isPractice_ = false;
 	// 出現にかかる時間(秒)
 	float GetAppearTime() const { return appearTime_; }
+	// 出現の途中か(まだ動かない)
+	bool IsAppearing() const { return appierTimer_.GetState() == TimerState::Running; }
+	// 登場のカットインを出したか(ボス用)
+	void SetIntroPlayed() { isIntroPlayed_ = true; }
+	bool IsIntroPlayed() const { return isIntroPlayed_; }
 
 	EnemyStatus GetStatus() const { return status_; }
 
@@ -101,6 +108,10 @@ public:
 	// 格(状態異常の発動に必要な量が変わる)
 	void SetRank(EnemyRank rank) { rank_ = rank; }
 	EnemyRank GetRank() const { return rank_; }
+	// 画面に出す名前と肩書き
+	void SetDisplayName(const std::string& name, const std::string& title) { displayName_ = name; title_ = title; }
+	const std::string& GetDisplayName() const { return displayName_; }
+	const std::string& GetTitle() const { return title_; }
 	// 状態異常のアイコン(出現し終わるまでは出さない)
 	void DrawStatusUI() override;
 
@@ -156,6 +167,10 @@ private:
 
 	// 格
 	EnemyRank rank_ = EnemyRank::Normal;
+	// 画面に出す名前と肩書き
+	std::string displayName_;
+	std::string title_;
+	bool isIntroPlayed_ = false;	// 登場のカットインを出した
 	// 状態異常
 	StatusTarget GetStatusTarget() const override;
 	void TakeStatusDamage(float damage, const std::string& source) override;

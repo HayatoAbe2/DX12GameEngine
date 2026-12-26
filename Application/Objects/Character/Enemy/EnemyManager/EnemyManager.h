@@ -48,6 +48,12 @@ public:
 	void SpawnCheck(const Vector3& playerPos, MapCheck* mapCheck);
 
 	std::vector<Enemy*> GetEnemies();
+	// 出現しているボス(生きているものを優先。いなければ nullptr)
+	const Enemy* GetBoss() const;
+	// 登場のカットインを出すボス(出現し終わったときに1回だけ返す。それ以外は nullptr)
+	const Enemy* TakeBossIntro();
+	// 画面に見せる用のモデル(ゲーム中の敵とは別に作る。敵データに無ければ nullptr)
+	std::unique_ptr<Model> CreateDisplayModel(const std::string& name) const;
 
 	// 撃破エフェクトを出す先
 	void SetEffectManager(EffectManager* effectManager) { effectManager_ = effectManager; }
@@ -66,8 +72,14 @@ private:
 
 	void LoadEnemyData();
 
+	// 敵データの設定どおりのアニメーションを読み込む
+	static EnemyAnimator::Animations LoadAnimations(const EnemyData& data);
+
 	// 名前から敵を生成する(見つからなければ空)
 	std::vector<std::unique_ptr<Enemy>> MakeEnemies(Vector3 pos, const std::string& name, const DifficultyLevel& difficulty = {});
+
+	// 今の部屋に出る敵の格
+	EnemyRank GetRoomEnemyRank() const;
 
 	FloorManager* floorManager_ = nullptr;
 

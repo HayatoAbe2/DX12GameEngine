@@ -320,6 +320,9 @@ if exist "$(WindowsSdkDir)bin\$(WindowsSdkVersion)\x64\dxil.dll" copy "$(Windows
     <ClCompile Include="Application\Objects\Attack\AttackTester.cpp" />
     <ClCompile Include="Editor\PassiveEditor\PassiveEditor.cpp" />
     <ClCompile Include="Application\UI\Money\MoneyUI.cpp" />
+    <ClCompile Include="Application\UI\BossHpBar\BossHpBar.cpp" />
+    <ClCompile Include="Application\UI\BossCutIn\BossCutIn.cpp" />
+    <ClCompile Include="Application\UI\BossCutIn\BossCutInTuning.cpp" />
     <ClCompile Include="Application\UI\NextRoom\NextRoomUI.cpp" />
     <ClCompile Include="Application\RandomSettings\RandomSettings.cpp" />
     <ClCompile Include="Application\UI\Passive\PassiveUI.cpp" />
@@ -743,6 +746,9 @@ if exist "$(WindowsSdkDir)bin\$(WindowsSdkVersion)\x64\dxil.dll" copy "$(Windows
     <ClInclude Include="Application\Objects\Item\Item.h" />
     <ClInclude Include="Application\Wallet\Wallet.h" />
     <ClInclude Include="Application\UI\Money\MoneyUI.h" />
+    <ClInclude Include="Application\UI\BossHpBar\BossHpBar.h" />
+    <ClInclude Include="Application\UI\BossCutIn\BossCutIn.h" />
+    <ClInclude Include="Application\UI\BossCutIn\BossCutInTuning.h" />
     <ClInclude Include="Application\Objects\Item\World\WorldMoney\WorldMoney.h" />
     <ClInclude Include="Application\Objects\Item\World\WorldHeal\WorldHeal.h" />
     <ClInclude Include="Application\Objects\Item\World\WorldPassive\WorldPassive.h" />

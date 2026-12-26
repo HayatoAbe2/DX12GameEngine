@@ -23,6 +23,10 @@ enum class EnemyAnimations {
 /// 敵データ
 /// </summary>
 struct EnemyData {
+	// 画面に出す名前と肩書き(ボスのHPバーなど。空でもよい)
+	std::string displayName;
+	std::string title;
+
 	// モデル
 	std::string modelName;
 	// アニメーション

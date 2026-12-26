@@ -35,6 +35,7 @@ void EnemyManager::Update(MapCheck* mapCheck, Player* player, BulletManager* bul
 	for (const auto& request : spawnRequests_) {
 		std::vector<std::unique_ptr<Enemy>> enemies = MakeEnemies(request.pos, request.name);
 		for (auto& enemy : enemies) {
+			enemy->SetRank(GetRoomEnemyRank());
 			enemy->SetPractice(request.isPractice);
 			enemy->SetHpRate(request.hpRate);
 		}
@@ -132,17 +133,51 @@ void EnemyManager::CreateEnemy(Vector3 pos, const std::string& name, const Diffi
 	std::vector<std::unique_ptr<Enemy>> enemies = MakeEnemies(pos, name, difficulty);
 
 	// 部屋の種類で格を決める(状態異常の発動に必要な量が変わる)
-	EnemyRank rank = EnemyRank::Normal;
-	if (floorManager_) {
-		const RoomType type = floorManager_->GetCurrentType();
-		if (type == RoomType::Elite) { rank = EnemyRank::Elite; }
-		if (type == RoomType::Boss) { rank = EnemyRank::Boss; }
-	}
+	const EnemyRank rank = GetRoomEnemyRank();
 	for (auto& enemy : enemies) {
 		enemy->SetRank(rank);
 	}
 
 	inactiveEnemies_.push_back(std::move(enemies));
+}
+
+EnemyRank EnemyManager::GetRoomEnemyRank() const {
+	if (!floorManager_) { return EnemyRank::Normal; }
+	switch (floorManager_->GetCurrentType()) {
+	case RoomType::Elite: return EnemyRank::Elite;
+	case RoomType::Boss:  return EnemyRank::Boss;
+	default:              return EnemyRank::Normal;
+	}
+}
+
+EnemyAnimator::Animations EnemyManager::LoadAnimations(const EnemyData& data) {
+	EnemyAnimator::Animations animations{};
+	const bool useAnimation = std::any_of(data.animations.begin(), data.animations.end(),
+		[](const CharacterAnimation& a) { return a.index >= 0; });
+	if (useAnimation) {
+		const std::vector<std::shared_ptr<Animation>> loaded = GameContext::GetInstance().Asset().LoadAnimation("Resources/Models/Enemy", data.modelName);
+		for (int j = 0; j < static_cast<int>(EnemyAnimations::Count); ++j) {
+			const CharacterAnimation& setting = data.animations[j];
+			if (setting.index < 0 || setting.index >= static_cast<int>(loaded.size())) { continue; }
+
+			auto animation = std::make_shared<Animation>(*loaded[setting.index]);
+			animation->isLoop = (j == static_cast<int>(EnemyAnimations::Idle)); // 通常だけループ
+			animation->SetTotalDuration(setting.duration);
+			animations[j] = std::move(animation);
+		}
+	}
+	return animations;
+}
+
+std::unique_ptr<Model> EnemyManager::CreateDisplayModel(const std::string& name) const {
+	const auto it = enemyDataMap_.find(name);
+	if (it == enemyDataMap_.end()) { return nullptr; }
+
+	auto model = GameContext::GetInstance().Asset().LoadModel("Resources/Models/Enemy", it->second.modelName);
+	if (!model) { return nullptr; }
+	const EnemyAnimator::Animations animations = LoadAnimations(it->second);
+	if (const auto& idle = animations[static_cast<int>(EnemyAnimations::Idle)]) { model->SetAnimation(idle); }
+	return model;
 }
 
 std::vector<std::unique_ptr<Enemy>> EnemyManager::MakeEnemies(Vector3 pos, const std::string& name, const DifficultyLevel& difficulty) {
@@ -162,22 +197,7 @@ std::vector<std::unique_ptr<Enemy>> EnemyManager::MakeEnemies(Vector3 pos, const
 	auto& ctx = GameContext::GetInstance();
 	auto& asset = ctx.Asset();
 
-	// アニメーション
-	EnemyAnimator::Animations enemyAnimations{};
-	const bool useAnimation = std::any_of(data.animations.begin(), data.animations.end(),
-		[](const CharacterAnimation& a) { return a.index >= 0; });
-	if (useAnimation) {
-		const std::vector<std::shared_ptr<Animation>> loaded = asset.LoadAnimation("Resources/Models/Enemy", data.modelName);
-		for (int j = 0; j < static_cast<int>(EnemyAnimations::Count); ++j) {
-			const CharacterAnimation& setting = data.animations[j];
-			if (setting.index < 0 || setting.index >= static_cast<int>(loaded.size())) { continue; }
-
-			auto animation = std::make_shared<Animation>(*loaded[setting.index]);
-			animation->isLoop = (j == static_cast<int>(EnemyAnimations::Idle)); // 通常だけループ
-			animation->SetTotalDuration(setting.duration);
-			enemyAnimations[j] = std::move(animation);
-		}
-	}
+	const EnemyAnimator::Animations enemyAnimations = LoadAnimations(data);
 
 	int n = RunRandom::Get().Int(RandomStream::Spawn, data.minSpawnCount, data.maxSpawnCount);
 	for (int i = 0; i < n; ++i) {
@@ -204,6 +224,7 @@ std::vector<std::unique_ptr<Enemy>> EnemyManager::MakeEnemies(Vector3 pos, const
 		// 攻撃割り当て
 		enemies.back()->SetAttackPhases(data.attackPhases, difficulty.damageRate);
 		enemies.back()->SetLogName(name);
+		enemies.back()->SetDisplayName(data.displayName.empty() ? name : data.displayName, data.title);
 		enemies.back()->SetMoneyRate(difficulty.moneyRate);
 	}
 
@@ -321,6 +342,27 @@ std::vector<Enemy*> EnemyManager::GetEnemies() {
 		result.push_back(e.get());
 	}
 	return result;
+}
+
+const Enemy* EnemyManager::GetBoss() const {
+	const Enemy* boss = nullptr;
+	for (const auto& enemy : activeEnemies_) {
+		if (enemy->GetRank() != EnemyRank::Boss) { continue; }
+		if (!enemy->IsDead()) { return enemy.get(); }
+		if (!boss) { boss = enemy.get(); }
+	}
+	return boss;
+}
+
+const Enemy* EnemyManager::TakeBossIntro() {
+	const Enemy* boss = GetBoss();
+	if (!boss || boss->IsDead() || boss->IsAppearing() || boss->IsIntroPlayed()) { return nullptr; }
+
+	// 同時に出たボスがいても、カットインは1回にする
+	for (const auto& enemy : activeEnemies_) {
+		if (enemy->GetRank() == EnemyRank::Boss) { enemy->SetIntroPlayed(); }
+	}
+	return boss;
 }
 
 void EnemyManager::LoadEnemyData() {

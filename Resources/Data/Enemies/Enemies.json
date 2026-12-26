@@ -94,6 +94,8 @@
         }
     },
     "DragonBoss": {
+        "displayName": "紅蓮竜",
+        "title": "迷宮の主",
         "modelName": "DragonBoss.glb",
         "animations": {
             "idle": {

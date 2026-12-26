@@ -617,6 +617,13 @@ void EnemyEditor::DrawEditor(Entry& entry) {
 	EditorUtil::DrawIssues(issues);
 	ImGui::Separator();
 
+	// ===== 表示名 =====
+	if (ImGui::CollapsingHeader("表示名", ImGuiTreeNodeFlags_DefaultOpen)) {
+		ImGui::InputText("名前##display", &d.displayName);
+		ImGui::InputText("肩書き", &d.title);
+		EditorUtil::Note("ボスの部屋に出たとき、HPバーと一緒に出します。名前が空なら、登録名を出します");
+	}
+
 	// ===== モデルとアニメーション =====
 	if (ImGui::CollapsingHeader("モデル、アニメーション", ImGuiTreeNodeFlags_DefaultOpen)) {
 		ImGui::SeparatorText("モデル");
@@ -688,8 +695,10 @@ void EnemyEditor::DrawSpawnButton(Entry& entry, const char* label, float hpRate,
 	const bool needSave = entry.history.dirty || entry.isNew;
 	ImGui::BeginDisabled(hasError);
 	if (ImGui::Button((needSave ? std::string("保存して") + label : std::string(label)).c_str())) {
+		// 文字を打った直後に押されると、変更がまだ履歴に無いので、ここで確定する
+		entry.history.Commit(Snapshot(entry.data));
 		// 保存すると敵データが再読み込みされ、編集した内容で出る
-		if (!needSave || Save(entry)) { onSpawn_(entry.key, hpRate); }
+		if ((!entry.history.dirty && !entry.isNew) || Save(entry)) { onSpawn_(entry.key, hpRate); }
 	}
 	ImGui::EndDisabled();
 #endif
