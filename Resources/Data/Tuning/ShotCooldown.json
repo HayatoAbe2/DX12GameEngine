@@ -1,0 +1,16 @@
+{
+    "showBar": false,
+    "showFootRing": true,
+    "showReticle": false,
+    "showMuzzleGlow": true,
+    "showReadyFlash": true,
+    "minCoolTime": 0.4,
+    "footRingRadius": 1.1,
+    "footRingTrackAlpha": 0.25,
+    "reticleRadius": 20.0,
+    "reticleGamepadDistance": 150.0,
+    "muzzleGlowSize": 0.6,
+    "readyFlashTime": 0.3,
+    "readyFlashScale": 1.8,
+    "readySoundVolume": 0.35
+}

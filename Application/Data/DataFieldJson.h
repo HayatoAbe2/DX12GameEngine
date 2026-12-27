@@ -23,6 +23,10 @@ namespace DataFieldJson {
 		const auto it = j.find(field.key);
 		if (it != j.end() && it->is_number()) { value = std::clamp(it->get<int>(), int(field.min), int(field.max)); }
 	}
+	inline void ReadField(const nlohmann::json& j, const DataField& field, bool& value) {
+		const auto it = j.find(field.key);
+		if (it != j.end() && it->is_boolean()) { value = it->get<bool>(); }
+	}
 	inline void ReadField(const nlohmann::json& j, const DataField& field, std::string& value) {
 		const auto it = j.find(field.key);
 		if (it != j.end() && it->is_string()) { value = it->get<std::string>(); }
@@ -30,6 +34,7 @@ namespace DataFieldJson {
 
 	inline nlohmann::ordered_json WriteField(float value) { return JsonFloat(value); }
 	inline nlohmann::ordered_json WriteField(int value) { return value; }
+	inline nlohmann::ordered_json WriteField(bool value) { return value; }
 	inline nlohmann::ordered_json WriteField(const std::string& value) { return value; }
 
 	// "type" と同じ名前の種類を、一覧(variant)から探して読み込む。知らない種類なら false。I: 調べる番号

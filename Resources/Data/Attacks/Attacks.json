@@ -75,36 +75,12 @@
             {
                 "bullet": "Spiral",
                 "aim": "fixed",
-                "startTime": 0.0,
-                "repeatCount": 26,
-                "interval": 0.15,
-                "angleStep": 7.0,
+                "repeatCount": 8,
+                "interval": 0.45,
+                "angleStep": 15.0,
                 "shape": {
                     "type": "ring",
                     "count": 12
-                }
-            },
-            {
-                "bullet": "Aimed",
-                "aim": "target",
-                "startTime": 1.0,
-                "repeatCount": 4,
-                "interval": 0.8,
-                "shape": {
-                    "type": "fan",
-                    "count": 3,
-                    "angle": 40.0
-                }
-            },
-            {
-                "bullet": "Blast",
-                "aim": "target",
-                "startTime": 2.5,
-                "shape": {
-                    "type": "area",
-                    "radius": 3.0,
-                    "delay": 1.5,
-                    "lobHeight": 8.0
                 }
             }
         ]
@@ -365,10 +341,23 @@
                 "aim": "fixed",
                 "repeatCount": 15,
                 "interval": 0.25,
-                "angleStep": 11.0,
+                "angleStep": 20.0,
                 "shape": {
                     "type": "ring",
                     "count": 4
+                }
+            },
+            {
+                "bullet": "Blast",
+                "aim": "target",
+                "startTime": 1.3,
+                "shape": {
+                    "type": "area",
+                    "radius": 2.5,
+                    "delay": 1.5,
+                    "duration": 0.0,
+                    "hitInterval": 0.5,
+                    "lobHeight": 8.0
                 }
             },
             {

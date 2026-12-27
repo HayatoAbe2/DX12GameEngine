@@ -156,16 +156,20 @@ struct WeaponModelOffset {
 	Vector3 translate = {};		// 位置のずれ(補正後の武器の座標)
 	bool useMuzzle = false;		// 銃口を手で指定する(しなければ、補正後のモデルの +Z の先端)
 	Vector3 muzzle = { 0.0f, 0.0f, 0.5f }; // 銃口(補正後の武器の座標。前が +Z)
+	Vector3 color = { 1.0f, 1.0f, 1.0f };	// モデルの色に掛ける色(白ならモデルの色のまま)
 
 	bool operator==(const WeaponModelOffset& o) const {
 		return scale == o.scale && rotate == o.rotate && translate == o.translate &&
-			useMuzzle == o.useMuzzle && muzzle == o.muzzle;
+			useMuzzle == o.useMuzzle && muzzle == o.muzzle && color == o.color;
 	}
 
 	bool IsDefault() const {
 		return scale == 1.0f && rotate.x == 0.0f && rotate.y == 0.0f && rotate.z == 0.0f &&
-			translate.x == 0.0f && translate.y == 0.0f && translate.z == 0.0f && !useMuzzle;
+			translate.x == 0.0f && translate.y == 0.0f && translate.z == 0.0f && !useMuzzle && !HasColor();
 	}
+
+	// 色を変えているか
+	bool HasColor() const { return color.x != 1.0f || color.y != 1.0f || color.z != 1.0f; }
 };
 
 struct WeaponData {

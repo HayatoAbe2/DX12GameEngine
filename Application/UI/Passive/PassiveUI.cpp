@@ -18,6 +18,11 @@ void PassiveUI::Draw() {
 	auto equip = player_->GetPassives();
 	if (equip.empty()) return;
 
+	// アイコン(出口のアイコンなどより手前に出すため、UIとして描く)
+	for (Passive* passive : equip) {
+		passive->Draw();
+	}
+
 	if (input.gamepad.IsConnected()) {
 		padSelectTimer_.Update();
 

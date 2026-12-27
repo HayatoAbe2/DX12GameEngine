@@ -549,8 +549,6 @@ void Player::Draw(Camera* camera) {
 	}
 	if (GetCurrentState() == PlayerState::Dodge) {
 		for (int i = 0; i < kAfterimageCount; ++i) {
-			render.AddPostEffect(PostEffectType::BoxFilter5x5);
-			render.AddPostEffect(PostEffectType::GaussianFilter3x3);
 			render.DrawModel(instancing_[i].get());
 		}
 	}
@@ -575,11 +573,6 @@ void Player::Draw(Camera* camera) {
 void Player::DrawTransparent() {
 	auto& ctx = GameContext::GetInstance();
 	auto& render = ctx.Render();
-
-	// 所持パッシブのアイコン
-	for (auto& p : passives_) {
-		p->Draw();
-	}
 
 	if (weapon_) {
 		// 武器のエフェクト(チャージなど)

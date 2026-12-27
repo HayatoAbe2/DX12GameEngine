@@ -2,7 +2,7 @@
     "OrbitStaff": {
         "displayName": "魔法弾",
         "modelName": "Spellbook.obj",
-        "description": "周回弾:弾が自分の周りを回り続ける",
+        "description": "周回弾:弾が自分の周りを回り続ける\n相殺:敵の弾とぶつかると、互いに消える",
         "weight": 0.4,
         "shootCoolTime": 2.5,
         "maxCharge": 1.0,
@@ -19,6 +19,12 @@
                     "orbit": {
                         "radius": 3.0,
                         "speed": 4.0
+                    }
+                },
+                "around": {
+                    "eraseBullet": {
+                        "count": 1,
+                        "vanish": true
                     }
                 },
                 "onHitEnemy": {

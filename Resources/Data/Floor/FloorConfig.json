@@ -1,12 +1,12 @@
 {
-    "bossDepth": 10,
+    "bossDepth": 15,
     "fixedRooms": [
         {
             "depth": 1,
             "type": "Combat"
         },
         {
-            "depth": 5,
+            "depth": 14,
             "type": "Shop"
         }
     ],
@@ -38,13 +38,13 @@
                 "Money": 40.0,
                 "Weapon": 40.0,
                 "Passive": 20.0,
-                "Heal": 10.0
+                "Heal": 15.0
             },
             "rarity": {
-                "Common": 70.0,
+                "Common": 65.0,
                 "Rare": 25.0,
                 "Epic": 5.0,
-                "Legendary": 0.0
+                "Legendary": 1.0
             },
             "moneyAmount": 30
         },
@@ -79,10 +79,32 @@
             "moneyAmount": 30
         }
     },
+    "enemyCounts": [
+        {
+            "minDepth": 1,
+            "count": 3
+        },
+        {
+            "minDepth": 3,
+            "count": 4
+        },
+        {
+            "minDepth": 5,
+            "count": 5
+        },
+        {
+            "minDepth": 8,
+            "count": 6
+        },
+        {
+            "minDepth": 10,
+            "count": 7
+        }
+    ],
     "difficulties": [
         {
             "level": 1,
-            "weight": 10.0,
+            "weight": 1.0,
             "enemyCountRate": 0.5,
             "damageRate": 0.8,
             "hpRate": 0.5,
@@ -92,7 +114,7 @@
         },
         {
             "level": 2,
-            "weight": 20.0,
+            "weight": 1.0,
             "enemyCountRate": 0.75,
             "damageRate": 0.9,
             "hpRate": 0.75,
@@ -102,7 +124,7 @@
         },
         {
             "level": 3,
-            "weight": 40.0,
+            "weight": 1.0,
             "enemyCountRate": 1.0,
             "damageRate": 1.0,
             "hpRate": 1.0,
@@ -112,7 +134,7 @@
         },
         {
             "level": 4,
-            "weight": 20.0,
+            "weight": 1.0,
             "enemyCountRate": 1.4,
             "damageRate": 1.1,
             "hpRate": 1.25,
@@ -122,7 +144,7 @@
         },
         {
             "level": 5,
-            "weight": 10.0,
+            "weight": 1.0,
             "enemyCountRate": 1.8,
             "damageRate": 1.25,
             "hpRate": 1.5,

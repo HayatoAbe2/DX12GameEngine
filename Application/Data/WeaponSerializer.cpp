@@ -218,6 +218,7 @@ WeaponData FromJson(const std::string& name, const json& j) {
 		o.scale = Get(*m, "scale", o.scale);
 		o.rotate = GetVec3(*m, "rotate", o.rotate);
 		o.translate = GetVec3(*m, "translate", o.translate);
+		o.color = GetVec3(*m, "color", o.color);
 		if (m->contains("muzzle")) {
 			o.useMuzzle = true;
 			o.muzzle = GetVec3(*m, "muzzle", o.muzzle);
@@ -367,6 +368,7 @@ ojson ToJson(const WeaponData& w) {
 		m["rotate"] = Vec3(o.rotate);
 		m["translate"] = Vec3(o.translate);
 		if (o.useMuzzle) { m["muzzle"] = Vec3(o.muzzle); }
+		if (o.HasColor()) { m["color"] = Vec3(o.color); }
 		j["modelOffset"] = m;
 	}
 	if (!w.description.empty()) { j["description"] = w.description; }

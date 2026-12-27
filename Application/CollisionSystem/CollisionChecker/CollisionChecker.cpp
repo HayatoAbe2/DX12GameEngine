@@ -221,6 +221,7 @@ void CollisionChecker::CheckEraseBullet(Bullet* eraser, Bullet* other) {
 	if (!CheckCollision(segment, circle)) { return; }
 	other->Erase();
 	++erase.current;
+	if (erase.vanish && erase.current >= erase.count) { eraser->Erase(); }
 }
 
 void CollisionChecker::PullEnemy(Enemy* enemy, Bullet* bullet, const MapCheck* mapCheck) {

@@ -640,6 +640,9 @@ void WeaponEditor::DrawModelOffset(WeaponModelOffset& o) {
 
 	ImGui::DragFloat3("位置のずれ X/Y/Z", &o.translate.x, 0.01f, -10.0f, 10.0f, "%.2f");
 
+	ImGui::ColorEdit3("モデルに掛ける色", &o.color.x);
+	ImGui::TextDisabled("白ならモデルの色のままです");
+
 	// 銃口
 	ImGui::Checkbox("銃口を手で指定する", &o.useMuzzle);
 	if (o.useMuzzle) {
@@ -753,6 +756,7 @@ void WeaponEditor::DrawModelPreview(const WeaponData& w) {
 	if (modelChanged || !(previewOffset_ == w.modelOffset)) {
 		previewOffset_ = w.modelOffset;
 		const Matrix4x4 rootMatrix = Weapon::ApplyModelOffsetToModel(previewModel_.get(), previewOffset_);
+		Weapon::ApplyModelColor(previewModel_.get(), previewOffset_);
 		Vector3 minPos{};
 		Vector3 maxPos{};
 		if (Weapon::GetModelBounds(previewModel_.get(), rootMatrix, minPos, maxPos)) {

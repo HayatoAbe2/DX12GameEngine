@@ -13,6 +13,9 @@ constexpr const char* kFloorConfigPath = "Resources/Data/Floor/FloorConfig.json"
 // ボス部屋(最後の部屋)の階層の上限
 constexpr int kMaxBossDepth = 20;
 
+// 強敵・ボスの部屋の敵の数
+constexpr int kSingleEnemyCount = 1;
+
 // 階層で種類を固定する部屋(ボスや確定ショップなど)
 struct FixedRoom {
 	int depth = 1;
@@ -49,10 +52,16 @@ struct RewardRate {
 enum class RoomSize { Small, Medium, Large, Count };
 constexpr int kRoomSizeCount = int(RoomSize::Count);
 
+// 敵の基本の数(この階層から、次の設定の階層の前まで使う)
+struct EnemyCountStep {
+	int minDepth = 1;	// この階層から
+	int count = 3;		// 基本の数
+};
+
 // 難易度1つ分の設定(通常の戦闘部屋だけに使う)
 struct DifficultyLevel {
 	float weight = 1.0f;		// 選ばれる重み
-	float enemyCountRate = 1.0f;// 敵の出現数の倍率(出現する敵の種類数に掛けて四捨五入。最低1)
+	float enemyCountRate = 1.0f;// 敵の出現数の倍率(基本の数に掛けて四捨五入。最低1)
 	float damageRate = 1.0f;	// 敵の攻撃力の倍率
 	float hpRate = 1.0f;		// 敵のHPの倍率
 	float moneyRate = 1.0f;		// お金の倍率(敵が落とすお金・部屋の報酬のお金)
@@ -89,6 +98,9 @@ struct FloorConfig {
 	RewardRate bossReward   = { .money = 0, .weapon = 0, .passive = 1, .heal = 0,
 		.common = 0, .rare = 0, .epic = 0, .legendary = 0, .moneyAmount = 30 }; // ボスはパッシブ固定
 
+	// 階層ごとの、戦闘部屋の敵の基本の数(難易度の倍率を掛ける前)
+	std::vector<EnemyCountStep> enemyCounts = { { 1, 3 }, { 3, 4 }, { 5, 5 }, { 7, 6 } };
+
 	// 通常の戦闘部屋の難易度(1〜5)。3が敵データそのまま。
 	// 高いほど敵が多く・強く、部屋も広い
 	std::array<DifficultyLevel, kMaxDifficulty> difficulties = { {
@@ -104,6 +116,12 @@ struct FloorConfig {
 
 	// その大きさの戦闘部屋の番号。1つもなければ、近い大きさのもの(同じ近さなら小さい方)。全て空なら空
 	const std::vector<int>& CombatRoomsOf(RoomSize size) const;
+
+	// 階層 depth の部屋の敵の基本の数。強敵・ボスの部屋は常に kSingleEnemyCount
+	int BaseEnemyCount(RoomType type, int depth) const;
+
+	// 通常の戦闘部屋の敵の数(基本の数 × 難易度の倍率。四捨五入で最低1)
+	int CombatEnemyCount(int depth, int difficulty) const;
 
 	// 階層 depth の部屋の難易度を決める(1〜5)。roll は 0以上1未満。選べる難易度がなければ基準の難易度
 	int ChooseDifficulty(int depth, float roll) const;

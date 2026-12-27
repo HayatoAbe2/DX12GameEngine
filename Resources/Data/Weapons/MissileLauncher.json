@@ -9,13 +9,13 @@
         },
         "description": "追尾:近くの敵へ曲がる弾を3発続けて撃つ\n爆発:着弾すると小さく爆発する",
         "weight": 0.4,
-        "shootCoolTime": 1,
-        "maxCharge": 2,
+        "shootCoolTime": 1.0,
+        "maxCharge": 2.0,
         "chargeTime": 1.4,
         "bullet": {
-            "damage": 3,
+            "damage": 3.0,
             "radius": 0.3,
-            "speed": 10,
+            "speed": 10.0,
             "lifeTime": 150,
             "knockback": 0.2,
             "color": [1.0, 0.45, 0.2, 1.0],
@@ -31,6 +31,11 @@
                         "damage": 4.0,
                         "radius": 1.5
                     }
+                },
+                "onHitEnemy": {
+                    "burn": {
+                        "stack": 20.0
+                    }
                 }
             }
         },
@@ -42,8 +47,9 @@
         },
         "rarity": "Epic",
         "tags": [
-            "trajectory",
-            "area"
+            "area",
+            "fire",
+            "trajectory"
         ]
     }
 }

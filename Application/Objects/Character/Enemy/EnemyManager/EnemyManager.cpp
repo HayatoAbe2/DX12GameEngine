@@ -409,12 +409,8 @@ void EnemyManager::Load(RandomSettings* random, const MapTile& mapTile) {
 	if (plan.planned) {
 		spawnCount = int(plan.enemies.size());
 	} else {
-		// 予定がない部屋: 深くなるほど増やす
-		spawnCount = kDefaultSpawnCount;
-		for (int depth : kSpawnIncreaseDepths) {
-			if (floorManager_->GetCurrentDepth() > depth) { spawnCount++; }
-		}
-		if (floorManager_->GetCurrentType() == RoomType::Boss) { spawnCount = kBossSpawnCount; }
+		// 予定がない部屋: 難易度の倍率なしの基本の数
+		spawnCount = floorManager_->GetConfig().BaseEnemyCount(floorManager_->GetCurrentType(), floorManager_->GetCurrentDepth());
 	}
 	// 部屋に置いた出現地点より敵が多いときは、足りない分を足す
 	AddExtraSpawnPositions(positions, spawnCount, mapTile);

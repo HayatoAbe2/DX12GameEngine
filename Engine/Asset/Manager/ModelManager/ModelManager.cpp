@@ -33,6 +33,20 @@ ModelManager::ModelManager(DirectXContext* dxContext, Logger* logger, TextureMan
 	textureManager_(textureManager) {
 }
 
+namespace {
+	// 素材の色。glbなどの基本色が無ければ、objの色(mtlのKd)を使う
+	aiColor4D GetBaseColor(const aiMaterial* material) {
+		aiColor4D color(1, 1, 1, 1);
+		if (aiGetMaterialColor(material, AI_MATKEY_BASE_COLOR, &color) == aiReturn_SUCCESS) { return color; }
+
+		// 画像がある素材は画像の色のまま。素材が無いモデルに自動で付く灰色も使わない
+		const bool hasTexture = material->GetTextureCount(aiTextureType_DIFFUSE) != 0;
+		const bool isDefault = std::string(material->GetName().C_Str()) == AI_DEFAULT_MATERIAL_NAME;
+		if (!hasTexture && !isDefault) { aiGetMaterialColor(material, AI_MATKEY_COLOR_DIFFUSE, &color); }
+		return color;
+	}
+}
+
 std::unique_ptr<Model> ModelManager::Load(uint32_t id, uint32_t textureId, uint32_t envTextureId, uint32_t materialId, const std::string& directoryPath, const std::string& filename) {
 	std::unique_ptr<Model> model = std::make_unique<Model>(id); // 構築するModel
 
@@ -175,8 +189,7 @@ std::unique_ptr<Model> ModelManager::Load(uint32_t id, uint32_t textureId, uint3
 		material->SetTexture(texture);	// テクスチャ
 		material->SetEnvironmentTexture(environmentTexture);
 
-		aiColor4D baseColor(1, 1, 1, 1);
-		aiGetMaterialColor(aiMaterial, AI_MATKEY_BASE_COLOR, &baseColor);
+		const aiColor4D baseColor = GetBaseColor(aiMaterial);
 
 		auto data = material->GetData();
 		data.color = {
@@ -304,8 +317,7 @@ std::unique_ptr<InstancedModel> ModelManager::Load(uint32_t id, uint32_t texture
 		material->SetTexture(texture);	// テクスチャ
 		material->SetEnvironmentTexture(environmentTexture);
 
-		aiColor4D baseColor(1, 1, 1, 1);
-		aiGetMaterialColor(aiMaterial, AI_MATKEY_BASE_COLOR, &baseColor);
+		const aiColor4D baseColor = GetBaseColor(aiMaterial);
 
 		auto data = material->GetData();
 		data.color = {

@@ -3,6 +3,10 @@
         {
             "name": "DragonBoss",
             "weight": 1.0
+        },
+        {
+            "name": "DemonBoss",
+            "weight": 1.0
         }
     ]
 }

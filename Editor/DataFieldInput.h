@@ -17,6 +17,9 @@ namespace DataFieldInput {
 	inline void DrawField(const DataField& field, int& value) {
 		EditorUtil::DragInt(field.label, &value, field.speed, int(field.min), int(field.max));
 	}
+	inline void DrawField(const DataField& field, bool& value) {
+		ImGui::Checkbox(field.label, &value);
+	}
 	// 名前は選択肢が要るので、使う側で入力欄を出す
 	inline void DrawField(const DataField&, std::string&) {}
 

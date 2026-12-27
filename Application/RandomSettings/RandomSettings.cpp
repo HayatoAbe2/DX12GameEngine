@@ -2,21 +2,7 @@
 #include "RunRandom/RunRandom.h"
 #include "Map/FloorSetting.h"
 #include "GameCommon.h"
-#include <algorithm>
 #include <cmath>
-
-namespace {
-	// 部屋タイプごとの敵の数
-	int EnemyCount(RoomType type, int depth) {
-		if (type == RoomType::Boss || type == RoomType::Elite) { return 1; }
-
-		int n = 3;
-		if (depth > 2) { n++; }
-		if (depth > 4) { n++; }
-		if (depth > 6) { n++; }
-		return n;
-	}
-}
 
 RandomSettings::RandomSettings() {
 	enemySpawn_ = std::make_unique<EnemySpawnSetting>();
@@ -73,11 +59,10 @@ RoomPlan RandomSettings::PlanRoom(RoomType type, int depth, const FloorConfig& c
 
 
 	// 通常の戦闘部屋だけ難易度を決め、敵の数に倍率をかける
-	int count = EnemyCount(type, depth);
+	int count = config.BaseEnemyCount(type, depth);
 	if (type == RoomType::Combat) {
 		plan.difficulty = config.ChooseDifficulty(depth, RunRandom::Get().Float(RandomStream::Map, 0.0f, 1.0f));
-		const float rate = config.DifficultyOf(plan.difficulty).enemyCountRate;
-		count = (std::max)(1, int(std::lround(float(count) * rate)));
+		count = config.CombatEnemyCount(depth, plan.difficulty);
 	}
 
 	for (int i = 0; i < count; ++i) {

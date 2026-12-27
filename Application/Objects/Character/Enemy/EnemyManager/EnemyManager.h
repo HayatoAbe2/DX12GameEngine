@@ -66,10 +66,6 @@ private:
 	// 武器を落とす抽選(0~kWeaponDropRollMax の乱数が kWeaponDropThreshold 以上なら落とす)
 	static constexpr int kWeaponDropRollMax = 100;
 	static constexpr int kWeaponDropThreshold = 95;
-	// 出現数の予定がない部屋の出現数
-	static constexpr int kDefaultSpawnCount = 3;				// 基本
-	static constexpr int kSpawnIncreaseDepths[] = { 2, 4, 6 };	// この深さを超えるごとに1体増やす
-	static constexpr int kBossSpawnCount = 1;					// ボス部屋
 	// 出現地点を足すときの、他の出現地点との間隔と、部屋の入り口からの距離
 	static constexpr float kExtraSpawnInterval = 3.0f;
 	static constexpr float kExtraSpawnEntranceDistance = 6.0f;

@@ -22,6 +22,8 @@ namespace {
 	constexpr Vector3 kCameraFollowOffset = { 0.0f, 30.0f, -19.0f };
 	// 全員は入りきらないとき、注視点をプレイヤー側へ寄せる量を探す回数
 	constexpr int kCameraFocusSearchSteps = 8;
+	// 回避中のぼかしを重ねる回数
+	constexpr int kDodgeBlurCount = 2;
 }
 
 GameScene::~GameScene() {
@@ -477,6 +479,15 @@ void GameScene::Draw() {
 
 	if (fade_->GetPhase() != FadePhase::None) {
 		render.AddPostEffect(PostEffectType::RadialBlur);
+	}
+
+	// 回避中のぼかし。ゲームが止まる画面(リザルト・ポーズなど)では回避中のまま止まるので、掛けない
+	const bool isGameStopped = phase_ != Phase::GAME || enableEditMode_ || isPause_ || bossCutIn_->IsActive() || passiveSelect_->IsActive();
+	if (!isGameStopped && player_->IsDodging()) {
+		for (int i = 0; i < kDodgeBlurCount; ++i) {
+			render.AddPostEffect(PostEffectType::BoxFilter5x5);
+			render.AddPostEffect(PostEffectType::GaussianFilter3x3);
+		}
 	}
 
 	// 霧の基準点をプレイヤーに合わせ、霧を流す

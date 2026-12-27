@@ -82,10 +82,6 @@ std::unique_ptr<Weapon> WeaponManager::CreateWeapon(const WeaponData& data) {
 
 	std::unique_ptr<Model> model = asset.LoadModel("Resources/Models/Weapons", data.modelName);
 	std::unique_ptr<Model> shadowModel = asset.LoadModel("Resources/Models/Weapons", data.modelName);
-	MaterialData matData = model->GetMaterial(0)->GetData();
-	matData.color = { 0.2f,0.2f,0.2f,1 };
-	model->GetMaterial(0)->SetData(matData);
-	model->GetMaterial(1)->SetData(matData);
 	model->SetLightingGroup(LightingGroup::Character); // 暗い中でも見えるように
 
 	return std::make_unique<Weapon>(data, std::move(model), std::move(shadowModel));

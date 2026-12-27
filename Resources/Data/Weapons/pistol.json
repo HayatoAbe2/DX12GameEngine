@@ -2,6 +2,11 @@
     "Pistol": {
         "displayName": "ハンドガン",
         "modelName": "Pistol.obj",
+        "modelOffset": {
+            "scale": 1.0,
+            "rotate": [0.0, 0.0, 0.0],
+            "translate": [0.0, 0.0, -0.5]
+        },
         "description": "クセがなく扱いやすい標準的な武器",
         "weight": 0.1,
         "shootCoolTime": 0.5,

@@ -52,6 +52,11 @@ public:
 	static Matrix4x4 ApplyModelOffsetToModel(Model* model, const WeaponModelOffset& offset);
 
 	/// <summary>
+	/// モデルの元の色に、補正の色を掛ける(武器エディタのプレビュー・アイコンでも使う)
+	/// </summary>
+	static void ApplyModelColor(Model* model, const WeaponModelOffset& offset);
+
+	/// <summary>
 	/// 補正後のモデルを囲む箱(武器の座標)。プレビュー・アイコンのカメラ合わせに使う
 	/// </summary>
 	/// <param name="rootMatrix">ApplyModelOffsetToModelの戻り値</param>

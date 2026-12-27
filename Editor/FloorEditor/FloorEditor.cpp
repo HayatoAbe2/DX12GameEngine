@@ -19,6 +19,9 @@ constexpr const char* kRoomDir = "Resources/Debug/SceneEditor/";
 // 戦闘部屋のファイルを探す番号の上限
 constexpr int kMaxCombatRoomNumber = 99;
 
+// 敵の基本の数の上限(入力ミスで大量に出ないように)
+constexpr int kMaxBaseEnemyCount = 30;
+
 std::string CombatRoomPath(int number) {
 	return std::string(kRoomDir) + RoomFilePrefix(RoomType::Combat) + std::to_string(number) + ".json";
 }
@@ -57,9 +60,11 @@ bool FloorEditor::Save() {
 		return false;
 	}
 
-	// ファイルと同じく、固定の部屋を階層順にそろえる
+	// ファイルと同じく、固定の部屋と敵の基本の数を階層順にそろえる
 	std::stable_sort(config_.fixedRooms.begin(), config_.fixedRooms.end(),
 		[](const FixedRoom& a, const FixedRoom& b) { return a.depth < b.depth; });
+	std::stable_sort(config_.enemyCounts.begin(), config_.enemyCounts.end(),
+		[](const EnemyCountStep& a, const EnemyCountStep& b) { return a.minDepth < b.minDepth; });
 
 	// 並べ替えたあとの内容を、保存済みとして記録する
 	history_.Commit(Snapshot());
@@ -107,6 +112,20 @@ void FloorEditor::AddFixedRoom() {
 		if (!config_.FixedTypeAt(d)) { depth = d; break; }
 	}
 	config_.fixedRooms.push_back({ depth, RoomType::Shop });
+}
+
+void FloorEditor::AddEnemyCount() {
+	// いちばん深い設定の次の階層から、同じ数で始める
+	EnemyCountStep added;
+	int deepest = 0;
+	for (const EnemyCountStep& step : config_.enemyCounts) {
+		if (step.minDepth > deepest) {
+			deepest = step.minDepth;
+			added.count = step.count;
+		}
+	}
+	added.minDepth = deepest + 1;
+	config_.enemyCounts.push_back(added);
 }
 
 #ifdef USE_IMGUI
@@ -321,6 +340,8 @@ void FloorEditor::DrawRateTab() {
 		ImGui::TreePop();
 	}
 
+	DrawEnemyCounts();
+
 	// 難易度
 	ImGui::SeparatorText("戦闘部屋の難易度");
 	Note("通常の戦闘部屋だけに、部屋の予定を決めるときに難易度(1〜5)が割り当てられます。倍率は敵データの値に掛けます。");
@@ -399,7 +420,7 @@ void FloorEditor::DrawRateTab() {
 			}
 			ImGui::EndTable();
 		}
-		Note("出現数: 部屋で出る敵の種類の数に掛けて四捨五入します(最低1)。群れで出る敵は、それぞれの出現数のままです。");
+		Note("出現数: 上の「敵の基本の数」に掛けて四捨五入します(最低1)。");
 		Note("部屋に置いた出現地点より敵が多いときは、足りない分を空いた床に自動で足します。");
 		Note("お金: 敵が落とすお金と、部屋の報酬がお金のときの額に掛けて四捨五入します。");
 		Note("部屋: 使う戦闘部屋の大きさです。どの部屋がどの大きさかは、下の「戦闘部屋の大きさ」で決めます。");
@@ -414,6 +435,59 @@ void FloorEditor::DrawRateTab() {
 	DrawReward("戦闘", RoomType::Combat);
 	DrawReward("強敵", RoomType::Elite);
 	DrawReward("ボス", RoomType::Boss);
+}
+
+void FloorEditor::DrawEnemyCounts() {
+	ImGui::SeparatorText("敵の基本の数");
+	Note("戦闘部屋に出る敵の数です。開始階層から、次の行の開始階層の前まで使います。強敵とボスの部屋は常に1です。");
+
+	constexpr int kInputColumns = 2; // 開始階層・基本の数
+	const int columnCount = kInputColumns + int(config_.difficulties.size()) + 1; // 最後は削除ボタン
+	int removeIndex = -1;
+	if (ImGui::BeginTable("enemyCounts", columnCount, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) {
+		ImGui::TableSetupColumn("開始階層");
+		ImGui::TableSetupColumn("基本の数");
+		for (int i = 0; i < int(config_.difficulties.size()); ++i) {
+			ImGui::TableSetupColumn(("難" + std::to_string(i + kMinDifficulty)).c_str());
+		}
+		ImGui::TableSetupColumn("");
+		ImGui::TableHeadersRow();
+
+		for (int row = 0; row < int(config_.enemyCounts.size()); ++row) {
+			EnemyCountStep& step = config_.enemyCounts[row];
+			ImGui::PushID(row);
+			ImGui::TableNextRow();
+
+			ImGui::TableSetColumnIndex(0);
+			ImGui::SetNextItemWidth(-FLT_MIN);
+			ImGui::InputInt("##minDepth", &step.minDepth, 0, 0);
+			step.minDepth = (std::max)(step.minDepth, 1);
+
+			ImGui::TableSetColumnIndex(1);
+			ImGui::SetNextItemWidth(-FLT_MIN);
+			ImGui::InputInt("##count", &step.count, 0, 0);
+			step.count = std::clamp(step.count, 1, kMaxBaseEnemyCount);
+
+			// 難易度の倍率を掛けた数(ゲームと同じ計算)
+			for (int i = 0; i < int(config_.difficulties.size()); ++i) {
+				ImGui::TableSetColumnIndex(kInputColumns + i);
+				ImGui::Text("%d", config_.CombatEnemyCount(step.minDepth, i + kMinDifficulty));
+			}
+
+			ImGui::TableSetColumnIndex(columnCount - 1);
+			ImGui::BeginDisabled(config_.enemyCounts.size() <= 1); // 1つは残す
+			if (ImGui::Button("削除")) { removeIndex = row; }
+			ImGui::EndDisabled();
+			ImGui::PopID();
+		}
+		ImGui::EndTable();
+	}
+	if (removeIndex >= 0) { config_.enemyCounts.erase(config_.enemyCounts.begin() + removeIndex); }
+
+	if (ImGui::Button("追加##enemyCount")) { AddEnemyCount(); }
+
+	Note("難1〜難5: 基本の数に、下の難易度1〜5の倍率を掛けた後の数です。");
+	Note("群れで出る敵は1つと数えるので、実際の数はこれより多くなることがあります。");
 }
 
 void FloorEditor::DrawCombatRooms() {

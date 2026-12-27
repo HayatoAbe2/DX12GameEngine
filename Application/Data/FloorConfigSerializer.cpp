@@ -114,6 +114,19 @@ FloorConfig FromJson(const json& j) {
 		}
 	}
 
+	// 敵の基本の数(ファイルに書かれていれば、既定の内容は置き換える)
+	const auto enemyCounts = j.find("enemyCounts");
+	if (enemyCounts != j.end() && enemyCounts->is_array()) {
+		c.enemyCounts.clear();
+		for (const auto& item : *enemyCounts) {
+			if (!item.is_object()) { continue; }
+			EnemyCountStep step;
+			step.minDepth = Get(item, "minDepth", step.minDepth);
+			step.count = Get(item, "count", step.count);
+			c.enemyCounts.push_back(step);
+		}
+	}
+
 	// 難易度(1〜5の順の配列。書かれた分だけ上書きする)
 	const auto difficulties = j.find("difficulties");
 	if (difficulties != j.end() && difficulties->is_array()) {
@@ -165,6 +178,13 @@ ojson ToJson(const FloorConfig& c) {
 	j["rewards"] = ojson::object();
 	for (RoomType type : { RoomType::Combat, RoomType::Elite, RoomType::Boss }) {
 		j["rewards"][RoomTypeKey(type)] = WriteReward(c.RewardOf(type));
+	}
+
+	std::vector<EnemyCountStep> enemyCounts = c.enemyCounts;
+	std::stable_sort(enemyCounts.begin(), enemyCounts.end(), [](const EnemyCountStep& a, const EnemyCountStep& b) { return a.minDepth < b.minDepth; });
+	j["enemyCounts"] = ojson::array();
+	for (const auto& step : enemyCounts) {
+		j["enemyCounts"].push_back({ { "minDepth", step.minDepth }, { "count", step.count } });
 	}
 
 	j["difficulties"] = ojson::array();
@@ -251,6 +271,25 @@ std::vector<DataIssue> Validate(const FloorConfig& c) {
 		}
 		if (r.moneyAmount < 0) { error(name + ": お金の額は0以上にしてください"); }
 		if (r.money > 0.0f && r.moneyAmount == 0) { warn(name + ": お金が出る設定ですが、額が0です"); }
+	}
+
+	// 敵の基本の数
+	if (c.enemyCounts.empty()) { error("敵の基本の数が1つも設定されていません"); }
+	for (size_t i = 0; i < c.enemyCounts.size(); ++i) {
+		const EnemyCountStep& step = c.enemyCounts[i];
+		const std::string name = "敵の基本の数(" + std::to_string(step.minDepth) + "階層から)";
+		if (step.minDepth < 1) { error(name + ": 開始階層は1以上にしてください"); }
+		if (step.count < 1) { error(name + ": 数は1以上にしてください"); }
+		for (size_t k = 0; k < i; ++k) {
+			if (c.enemyCounts[k].minDepth == step.minDepth) {
+				error(name + ": 同じ開始階層の設定が複数あります");
+				break;
+			}
+		}
+	}
+	if (!c.enemyCounts.empty() && std::none_of(c.enemyCounts.begin(), c.enemyCounts.end(),
+		[](const EnemyCountStep& step) { return step.minDepth <= 1; })) {
+		warn("1階層からの敵の基本の数がありません(いちばん浅い設定の数になります)");
 	}
 
 	// 難易度

@@ -1,5 +1,6 @@
 #include "Map/FloorConfig.h"
 #include <algorithm>
+#include <cmath>
 
 namespace {
 
@@ -63,6 +64,25 @@ RoomType FloorConfig::RoomTypeAt(int depth, RoomType parent, float roll) const {
 	const std::vector<float> p = RoomTypeProbabilities(depth, parent);
 	const int index = PickIndex(p.data(), int(p.size()), roll);
 	return index >= 0 ? roomRates[index].type : RoomType::Combat; // 抽選できる物がなければ戦闘
+}
+
+int FloorConfig::BaseEnemyCount(RoomType type, int depth) const {
+	if (type == RoomType::Boss || type == RoomType::Elite) { return kSingleEnemyCount; }
+	if (enemyCounts.empty()) { return kSingleEnemyCount; }
+
+	// 開始階層が depth 以下の設定のうち、いちばん深いもの。なければ、いちばん浅い設定
+	const EnemyCountStep* shallowest = &enemyCounts.front();
+	const EnemyCountStep* current = nullptr;
+	for (const EnemyCountStep& step : enemyCounts) {
+		if (step.minDepth < shallowest->minDepth) { shallowest = &step; }
+		if (step.minDepth <= depth && (!current || step.minDepth > current->minDepth)) { current = &step; }
+	}
+	return (current ? current : shallowest)->count;
+}
+
+int FloorConfig::CombatEnemyCount(int depth, int difficulty) const {
+	const float count = float(BaseEnemyCount(RoomType::Combat, depth)) * DifficultyOf(difficulty).enemyCountRate;
+	return (std::max)(1, int(std::lround(count)));
 }
 
 int FloorConfig::ChooseDifficulty(int depth, float roll) const {

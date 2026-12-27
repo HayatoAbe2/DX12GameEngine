@@ -1,16 +1,22 @@
 {
     "IceBook": {
-        "displayName": "氷花の魔導書",
+        "displayName": "アイスブルーム",
         "modelName": "Spellbook.obj",
-        "description": "分裂:飛んでいる途中で8つの氷に分かれて広がる\n氷属性:当て続けると敵が凍って動けなくなる",
+        "modelOffset": {
+            "scale": 1.0,
+            "rotate": [0.0, 0.0, 0.0],
+            "translate": [0.0, 0.0, 0.0],
+            "color": [0.2, 0.6, 0.9]
+        },
+        "description": "分裂:途中で8つに分かれて広がる\n氷属性:当て続けると敵が凍って動けなくなる",
         "weight": 0.3,
         "shootCoolTime": 0.9,
-        "maxCharge": 2,
+        "maxCharge": 2.0,
         "chargeTime": 1.2,
         "bullet": {
-            "damage": 5,
+            "damage": 5.0,
             "radius": 0.5,
-            "speed": 11,
+            "speed": 11.0,
             "lifeTime": 60,
             "knockback": 0.1,
             "color": [0.4, 0.8, 1.0, 1.0],
@@ -21,7 +27,7 @@
                         "hitInterval": 0.5
                     },
                     "freeze": {
-                        "stack": 1.0
+                        "stack": 1.7
                     }
                 }
             },

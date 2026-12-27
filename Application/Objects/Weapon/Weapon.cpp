@@ -59,6 +59,20 @@ Matrix4x4 Weapon::ApplyModelOffsetToModel(Model* model, const WeaponModelOffset&
 	return root->localMatrix;
 }
 
+void Weapon::ApplyModelColor(Model* model, const WeaponModelOffset& o) {
+	if (!model || !model->GetData()) { return; }
+
+	// 何度変えても重ならないよう、毎回モデルデータの元の色から計算する
+	const auto& originals = model->GetData()->defaultMaterials_;
+	const std::vector<Material*> materials = model->GetMaterials();
+	for (size_t i = 0; i < materials.size() && i < originals.size(); ++i) {
+		const Vector4 original = originals[i]->GetData().color;
+		MaterialData data = materials[i]->GetData();
+		data.color = { original.x * o.color.x, original.y * o.color.y, original.z * o.color.z, original.w };
+		materials[i]->SetData(data);
+	}
+}
+
 bool Weapon::GetModelBounds(Model* model, const Matrix4x4& rootMatrix, Vector3& minPos, Vector3& maxPos) {
 	minPos = { FLT_MAX, FLT_MAX, FLT_MAX };
 	maxPos = { -FLT_MAX, -FLT_MAX, -FLT_MAX };
@@ -81,6 +95,7 @@ void Weapon::ApplyModelOffset() {
 	const WeaponModelOffset& o = data_.modelOffset;
 	const Matrix4x4 rootMatrix = ApplyModelOffsetToModel(model_.get(), o);
 	ApplyModelOffsetToModel(shadowModel_.get(), o);
+	ApplyModelColor(model_.get(), o);
 
 	// 銃口
 	if (o.useMuzzle) {

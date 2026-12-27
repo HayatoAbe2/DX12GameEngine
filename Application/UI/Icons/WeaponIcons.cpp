@@ -48,8 +48,9 @@ WeaponIcons& WeaponIcons::Get() {
 
 std::string WeaponIcons::MakeKey(const std::string& modelName, const WeaponModelOffset& o) {
 	// 銃口は見た目に関係ないので含めない
-	return std::format("{}|{}|{},{},{}|{},{},{}", modelName, o.scale,
-		o.rotate.x, o.rotate.y, o.rotate.z, o.translate.x, o.translate.y, o.translate.z);
+	return std::format("{}|{}|{},{},{}|{},{},{}|{},{},{}", modelName, o.scale,
+		o.rotate.x, o.rotate.y, o.rotate.z, o.translate.x, o.translate.y, o.translate.z,
+		o.color.x, o.color.y, o.color.z);
 }
 
 std::shared_ptr<Texture> WeaponIcons::GetTexture(const WeaponData& data) {
@@ -118,6 +119,7 @@ void WeaponIcons::Bake(Entry& entry) {
 		return;
 	}
 	const Matrix4x4 rootMatrix = Weapon::ApplyModelOffsetToModel(model.get(), entry.offset);
+	Weapon::ApplyModelColor(model.get(), entry.offset);
 	Vector3 minPos{};
 	Vector3 maxPos{};
 	if (!Weapon::GetModelBounds(model.get(), rootMatrix, minPos, maxPos)) {

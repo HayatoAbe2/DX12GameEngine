@@ -114,12 +114,14 @@ struct Pull {
 
 // 触れた相手の弾を消す(光線は消せない)
 struct EraseBullet {
-	int count = 10;		// 消せる数
-	int current = 0;	// 消した数
+	int count = 10;			// 消せる数
+	bool vanish = false;	// その数だけ消したら、自分も消えるか(1発なら相殺になる)
+	int current = 0;		// 消した数
 
 	template <class Self, class F>
 	static void Fields(Self& self, F&& f) {
 		f(DataField{ "count", "消せる数", 1.0f, 1000.0f, 0.1f }, self.count);
+		f(DataField{ "vanish", "消しきったら自分も消える(相殺)", 0.0f, 1.0f, 1.0f }, self.vanish);
 	}
 };
 

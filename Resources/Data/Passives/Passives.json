@@ -331,5 +331,21 @@
                 ]
             }
         ]
+    },
+    "IgniteGem_Copy": {
+        "name": "バーンジェム",
+        "description": "炎上のダメージを{burnDamageRate:diff}強化\n時間を{burnDurationRate:diff}延長",
+        "image": "19.png",
+        "canAppear": true,
+        "tags": [
+            "fire"
+        ],
+        "always": [
+            {
+                "type": "burnBoost",
+                "burnDamageRate": 1.5,
+                "burnDurationRate": 1.25
+            }
+        ]
     }
 }

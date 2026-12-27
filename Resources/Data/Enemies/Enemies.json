@@ -16,7 +16,7 @@
                 "index": 4
             }
         },
-        "hp": 10.0,
+        "hp": 20.0,
         "radius": 1.0,
         "moveSpeed": 3.7,
         "defaultSearchRadius": 100.0,
@@ -31,7 +31,7 @@
             "max": 1
         }
     },
-    "Golem": {
+    "Yeti": {
         "modelName": "Yeti.glb",
         "animations": {
             "idle": {
@@ -47,7 +47,7 @@
                 "index": 2
             }
         },
-        "hp": 23.0,
+        "hp": 40.0,
         "radius": 0.9,
         "moveSpeed": 1.5,
         "defaultSearchRadius": 100.0,
@@ -75,7 +75,7 @@
                 "index": 1
             }
         },
-        "hp": 5.0,
+        "hp": 10.0,
         "radius": 0.5,
         "moveSpeed": 3.5,
         "defaultSearchRadius": 100.0,
@@ -94,7 +94,7 @@
         }
     },
     "DragonBoss": {
-        "displayName": "紅蓮竜",
+        "displayName": "ドラゴン",
         "title": "迷宮の主",
         "modelName": "DragonBoss.glb",
         "animations": {
@@ -112,7 +112,7 @@
                 "index": 4
             }
         },
-        "hp": 200.0,
+        "hp": 400.0,
         "radius": 1.5,
         "moveSpeed": 3.5,
         "defaultSearchRadius": 100.0,
@@ -122,21 +122,20 @@
         "attacks": [
             "ThreeWay",
             "FourWay",
-            "LargeFireball",
+            "FlameSweep",
             "Blast"
         ],
         "attackPhases": [
             {
                 "hpRate": 0.5,
                 "order": "sequence",
-                "waitTimeRate": 1.0,
-                "moveSpeedRate": 1.0,
+                "waitTimeRate": 0.9,
+                "moveSpeedRate": 1.15,
                 "attacks": [
-                    "ThreeWay",
                     "FourWay",
                     "LargeFireball",
                     "Blast",
-                    "Spiral"
+                    "EasySpiral"
                 ]
             }
         ],
@@ -162,7 +161,7 @@
                 "index": 4
             }
         },
-        "hp": 110.0,
+        "hp": 200.0,
         "radius": 1.0,
         "moveSpeed": 7.0,
         "defaultSearchRadius": 100.0,
@@ -171,8 +170,9 @@
         "attackRadius": 9.0,
         "attacks": [
             "FourWay",
-            "FastShot",
-            "Blast"
+            "Blast",
+            "StopAndAim",
+            "EasySpiral"
         ],
         "spawnCount": {
             "min": 1,
@@ -192,7 +192,7 @@
                 "index": 1
             }
         },
-        "hp": 5.0,
+        "hp": 6.5,
         "radius": 0.5,
         "moveSpeed": 3.5,
         "defaultSearchRadius": 100.0,
@@ -246,7 +246,7 @@
             "Boomerang",
             "CrossRing",
             "EasySpiral",
-            "FlameSweep",
+            "EasySpiral",
             "GapRing",
             "HomingBall",
             "Meteor",
@@ -260,7 +260,7 @@
         }
     },
     "Summoner": {
-        "modelName": "Demon.glb",
+        "modelName": "Ghost Skull.glb",
         "animations": {
             "idle": {
                 "index": 2
@@ -276,7 +276,7 @@
                 "index": 4
             }
         },
-        "hp": 18.0,
+        "hp": 20.0,
         "radius": 1.0,
         "moveSpeed": 2.0,
         "defaultSearchRadius": 100.0,
@@ -309,8 +309,8 @@
                 "index": 3
             }
         },
-        "hp": 20.0,
-        "radius": 1.1,
+        "hp": 35.0,
+        "radius": 1.0,
         "moveSpeed": 0.0,
         "defaultSearchRadius": 100.0,
         "stunResist": 2.0,
@@ -321,6 +321,56 @@
             "Mortar",
             "Mortar",
             "LargeMortar"
+        ],
+        "spawnCount": {
+            "min": 1,
+            "max": 1
+        }
+    },
+    "DemonBoss": {
+        "displayName": "デーモン",
+        "title": "迷宮の主",
+        "modelName": "Demon.glb",
+        "animations": {
+            "idle": {
+                "index": 2
+            },
+            "attack": {
+                "index": 6,
+                "fireTime": 0.0
+            },
+            "dead": {
+                "index": 0
+            },
+            "hit": {
+                "index": 4
+            }
+        },
+        "hp": 400.0,
+        "radius": 1.5,
+        "moveSpeed": 3.5,
+        "defaultSearchRadius": 100.0,
+        "stunResist": 30.0,
+        "canFly": true,
+        "attackRadius": 9.0,
+        "attacks": [
+            "Boomerang",
+            "CrossRing",
+            "Meteor",
+            "GapRing"
+        ],
+        "attackPhases": [
+            {
+                "hpRate": 0.5,
+                "order": "sequence",
+                "waitTimeRate": 1.0,
+                "moveSpeedRate": 1.0,
+                "attacks": [
+                    "HomingBall",
+                    "StopAndAim",
+                    "SplitFlower"
+                ]
+            }
         ],
         "spawnCount": {
             "min": 1,

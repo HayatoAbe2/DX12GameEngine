@@ -2,6 +2,12 @@
     "GravityBook": {
         "displayName": "重力の魔導書",
         "modelName": "Spellbook.obj",
+        "modelOffset": {
+            "scale": 1.0,
+            "rotate": [0.0, 0.0, 0.0],
+            "translate": [0.0, 0.0, 0.0],
+            "color": [0.3, 0.1, 0.6]
+        },
         "description": "引き寄せ:飛んだ先で止まり、まわりの敵を吸い込む\n貫通:触れている敵に何度も当たる",
         "weight": 0.4,
         "shootCoolTime": 1.5,
