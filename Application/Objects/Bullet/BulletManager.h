@@ -11,7 +11,9 @@ class EffectManager;
 /// </summary>
 class BulletManager {
 public:
-	void Update(MapCheck* mapCheck, EffectManager* effectManager, DamageAreaManager* damageAreaManager, const Vector2& playerPosition);
+	// enemies: 追尾するプレイヤーの弾が狙う敵
+	void Update(MapCheck* mapCheck, EffectManager* effectManager, DamageAreaManager* damageAreaManager,
+		const Vector2& playerPosition, const std::vector<BulletTarget>& enemies);
 	void Draw();
 	void Reset();
 

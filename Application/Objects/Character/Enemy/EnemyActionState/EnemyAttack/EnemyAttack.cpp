@@ -39,7 +39,7 @@ void EnemyAttack::Update(Enemy* enemy, Player* player, MapCheck* mapCheck, Bulle
 		sightCheckTimer_ -= ctx.GetDeltatime();
 		if (sightCheckTimer_ <= 0.0f) {
 			sightCheckTimer_ = kSightCheckInterval;
-			if (mapCheck->EnemyCanSeePlayer(transform.translate, player->GetTransform().translate)) {
+			if (enemy->HasAttackLine(mapCheck, player->GetTransform().translate)) {
 				lostSightCount_ = 0;
 			} else if (++lostSightCount_ >= kLostSightLimit) {
 				// 攻撃を一旦やめる

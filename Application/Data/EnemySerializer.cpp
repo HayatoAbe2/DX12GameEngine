@@ -118,6 +118,7 @@ EnemyData FromJson(const json& j) {
 	e.status.defaultSearchRadius = Get(j, "defaultSearchRadius", e.status.defaultSearchRadius);
 	e.status.stunResist = Get(j, "stunResist", e.status.stunResist);
 	e.status.canFly = Get(j, "canFly", e.status.canFly);
+	e.status.isFixed = Get(j, "isFixed", e.status.isFixed);
 	e.status.attackRadius = Get(j, "attackRadius", e.status.attackRadius);
 
 	// 特殊性能
@@ -171,6 +172,7 @@ ojson ToJson(const EnemyData& e) {
 	j["defaultSearchRadius"] = F(e.status.defaultSearchRadius);
 	j["stunResist"] = F(e.status.stunResist);
 	j["canFly"] = e.status.canFly;
+	if (e.status.isFixed) { j["isFixed"] = true; } // 使うときだけ書く
 	j["attackRadius"] = F(e.status.attackRadius);
 
 	if (e.status.traits.contactDamage) {

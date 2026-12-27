@@ -1,0 +1,46 @@
+{
+    "GravityBook": {
+        "displayName": "重力の魔導書",
+        "modelName": "Spellbook.obj",
+        "description": "引き寄せ:飛んだ先で止まり、まわりの敵を吸い込む\n貫通:触れている敵に何度も当たる",
+        "weight": 0.4,
+        "shootCoolTime": 1.5,
+        "maxCharge": 1,
+        "chargeTime": 3.5,
+        "bullet": {
+            "damage": 3,
+            "radius": 0.8,
+            "speed": 9,
+            "lifeTime": 210,
+            "knockback": 0,
+            "color": [0.45, 0.15, 0.9, 1.0],
+            "traits": {
+                "around": {
+                    "pull": {
+                        "radius": 5.5,
+                        "speed": 5.0
+                    }
+                },
+                "onHitEnemy": {
+                    "piercing": {
+                        "count": 60,
+                        "hitInterval": 0.4
+                    }
+                }
+            },
+            "changes": [
+                {
+                    "time": 0.5,
+                    "type": "speed",
+                    "speed": 0.0,
+                    "duration": 0.3
+                }
+            ]
+        },
+        "rarity": "Legendary",
+        "tags": [
+            "area",
+            "pierce"
+        ]
+    }
+}

@@ -385,5 +385,61 @@
                 }
             }
         ]
+    },
+    "SummonHedgehogs": {
+        "name": "ハリネズミの召喚",
+        "waitTime": 2.5,
+        "moveSpeedRate": 0.3,
+        "shots": [
+            {
+                "shape": {
+                    "type": "summon",
+                    "enemy": "Hedgehog_Single",
+                    "enemyCount": 2,
+                    "maxAlive": 4,
+                    "distance": 2.0
+                }
+            }
+        ]
+    },
+    "Mortar": {
+        "name": "迫撃",
+        "waitTime": 2.0,
+        "moveSpeedRate": 0.0,
+        "shots": [
+            {
+                "bullet": "Mortar",
+                "aim": "target",
+                "repeatCount": 3,
+                "interval": 0.7,
+                "shape": {
+                    "type": "area",
+                    "radius": 2.2,
+                    "delay": 1.3,
+                    "duration": 0.0,
+                    "hitInterval": 0.5,
+                    "lobHeight": 10.0
+                }
+            }
+        ]
+    },
+    "LargeMortar": {
+        "name": "大きな迫撃",
+        "waitTime": 2.5,
+        "moveSpeedRate": 0.0,
+        "shots": [
+            {
+                "bullet": "Mortar",
+                "aim": "target",
+                "shape": {
+                    "type": "area",
+                    "radius": 4.0,
+                    "delay": 2.0,
+                    "duration": 0.0,
+                    "hitInterval": 0.5,
+                    "lobHeight": 14.0
+                }
+            }
+        ]
     }
 }

@@ -42,6 +42,10 @@ namespace {
 			// 弾の名前を設定に置き換える(見つからない弾の発射は使わない)
 			std::vector<AttackShot> shots;
 			for (AttackShot& shot : attack.shots) {
+				if (!shot.UsesBullet()) {
+					shots.push_back(std::move(shot));
+					continue;
+				}
 				const auto bullet = bullets.find(shot.bulletName);
 				if (bullet == bullets.end()) {
 					Log(std::format("{}: bullet not found: {}", key, shot.bulletName));

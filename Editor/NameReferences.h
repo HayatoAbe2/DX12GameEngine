@@ -8,7 +8,7 @@
 
 /// <summary>
 /// 名前変更のとき、その名前を参照している他のデータファイルを探して書き換える
-/// ・敵の名前     → Resources/Data/Spawn/Enemy/*.json の "spawnRates[].name"
+/// ・敵の名前     → Resources/Data/Spawn/Enemy/*.json の "spawnRates[].name" と、Resources/Data/Attacks/Attacks.json の召喚の "enemy"
 /// ・攻撃の名前   → Resources/Data/Enemies/Enemies.json の "attacks[]" と "attackPhases[].attacks[]"
 /// ・タグの識別名 → Resources/Data/Weapons/*.json と Passives.json の "tags[]"
 /// </summary>
@@ -16,6 +16,7 @@ namespace NameReferences {
 
 	constexpr const char* kSpawnDir = "Resources/Data/Spawn/Enemy";
 	constexpr const char* kEnemyFile = "Resources/Data/Enemies/Enemies.json";
+	constexpr const char* kAttackFile = "Resources/Data/Attacks/Attacks.json";
 	constexpr const char* kWeaponDir = "Resources/Data/Weapons";
 
 	struct Result {
@@ -58,7 +59,7 @@ namespace NameReferences {
 		}
 	}
 
-	// 敵の名前を使っている出現率ファイルを探す。apply が true なら書き換えて保存する
+	// 敵の名前を使っている出現率ファイルと、召喚する攻撃を探す。apply が true なら書き換えて保存する
 	// (途中で失敗したときは、書き換え済みのファイルを元に戻す)
 	inline Result FindOrRenameEnemyUsers(const std::string& oldName, const std::string& newName, bool apply) {
 		Result result;
@@ -81,6 +82,33 @@ namespace NameReferences {
 				pending.push_back({ path, std::move(root), std::move(after) });
 			}
 		}
+
+		// 召喚する攻撃
+		nlohmann::ordered_json attacks;
+		if (!EditorFile::ReadJson(kAttackFile, attacks) || !attacks.is_object()) {
+			result.ok = false;
+			result.error = std::string("読めないファイルがあります: ") + kAttackFile;
+			return result;
+		}
+		nlohmann::ordered_json afterAttacks = attacks;
+		bool usedByAttack = false;
+		for (auto& [attackName, attack] : afterAttacks.items()) {
+			if (!attack.is_object() || !attack.contains("shots") || !attack["shots"].is_array()) { continue; }
+			int count = 0;
+			for (auto& shot : attack["shots"]) {
+				if (!shot.is_object() || !shot.contains("shape") || !shot["shape"].is_object()) { continue; }
+				auto& shape = shot["shape"];
+				if (shape.contains("enemy") && shape["enemy"] == oldName) {
+					if (apply) { shape["enemy"] = newName; }
+					++count;
+				}
+			}
+			if (count > 0) {
+				result.locations.push_back("攻撃「" + attackName + "」の召喚");
+				usedByAttack = true;
+			}
+		}
+		if (usedByAttack) { pending.push_back({ kAttackFile, std::move(attacks), std::move(afterAttacks) }); }
 
 		if (apply) { detail::WriteAll(pending, result); }
 		return result;

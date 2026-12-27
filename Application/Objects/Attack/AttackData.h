@@ -70,7 +70,26 @@ struct AreaShape {
 	}
 };
 
-using ShotShape = std::variant<RingShape, FanShape, ScatterShape, AreaShape>;
+// 召喚(撃つ敵のまわりに、別の敵を出す。弾は使わない)
+// 召喚された敵は、お金・武器を落とさず、自分では召喚しない
+struct SummonShape {
+	static constexpr const char* kType = "summon";
+	static constexpr const char* kLabel = "召喚";
+	std::string enemyName;		// 召喚する敵の名前(Enemies.json)
+	int enemyCount = 2;			// 1回に召喚する数
+	int maxAlive = 4;			// 自分が召喚した敵が、同時に何体まで残れるか
+	float distance = 2.0f;		// 自分からの距離
+
+	template <class Self, class F>
+	static void Fields(Self& self, F&& f) {
+		f(DataField{ "enemy", "召喚する敵", 0.0f, 0.0f, 0.0f }, self.enemyName);
+		f(DataField{ "enemyCount", "1回に召喚する数", 1.0f, 20.0f, 0.1f }, self.enemyCount);
+		f(DataField{ "maxAlive", "同時に残れる数", 1.0f, 50.0f, 0.1f }, self.maxAlive);
+		f(DataField{ "distance", "自分からの距離", 0.5f, 20.0f, 0.05f }, self.distance);
+	}
+};
+
+using ShotShape = std::variant<RingShape, FanShape, ScatterShape, AreaShape, SummonShape>;
 
 // ------------------------------------------------------------
 // 狙い方
@@ -97,6 +116,9 @@ struct AttackShot {
 	float speedStep = 0.0f;		// 1回撃つごとに足す弾速
 
 	ShotShape shape = FanShape{ .count = 1 };
+
+	// 弾の設定を使うか(召喚は使わない)
+	bool UsesBullet() const { return !std::holds_alternative<SummonShape>(shape); }
 };
 
 // 攻撃1つ分(発射を時間差で重ねたもの)

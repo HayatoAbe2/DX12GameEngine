@@ -258,5 +258,73 @@
             "min": 1,
             "max": 1
         }
+    },
+    "Summoner": {
+        "modelName": "Demon.glb",
+        "animations": {
+            "idle": {
+                "index": 2
+            },
+            "attack": {
+                "index": 6,
+                "fireTime": 0.5
+            },
+            "dead": {
+                "index": 0
+            },
+            "hit": {
+                "index": 4
+            }
+        },
+        "hp": 18.0,
+        "radius": 1.0,
+        "moveSpeed": 2.0,
+        "defaultSearchRadius": 100.0,
+        "stunResist": 0.0,
+        "canFly": true,
+        "attackRadius": 11.0,
+        "attacks": [
+            "SummonHedgehogs",
+            "SingleShot"
+        ],
+        "spawnCount": {
+            "min": 1,
+            "max": 1
+        }
+    },
+    "Mushroom": {
+        "modelName": "Mushnub.glb",
+        "animations": {
+            "idle": {
+                "index": 4
+            },
+            "attack": {
+                "index": 5,
+                "fireTime": 0.2
+            },
+            "dead": {
+                "index": 2
+            },
+            "hit": {
+                "index": 3
+            }
+        },
+        "hp": 20.0,
+        "radius": 1.1,
+        "moveSpeed": 0.0,
+        "defaultSearchRadius": 100.0,
+        "stunResist": 2.0,
+        "canFly": false,
+        "isFixed": true,
+        "attackRadius": 100.0,
+        "attacks": [
+            "Mortar",
+            "Mortar",
+            "LargeMortar"
+        ],
+        "spawnCount": {
+            "min": 1,
+            "max": 1
+        }
     }
 }

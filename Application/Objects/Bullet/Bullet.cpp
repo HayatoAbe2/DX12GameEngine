@@ -15,6 +15,9 @@ data_(data), user_(from){
 		data_.owner = from->GetLogName(); // ログ用
 	}
 
+	launchPos_ = pos;
+	if (from) { launchUserPos_ = ToXZ(from->GetTransform().translate); }
+
 	collider_.center = pos;
 	collider_.radius = data_.radius;
 
@@ -32,11 +35,10 @@ data_(data), user_(from){
 	if (data_.traits.move.boomerang) {
 		data_.traits.move.boomerang->speed = data_.speed;
 		data_.traits.move.boomerang->returning = false;
-		launchPos_ = pos;
 	}
 
 	// 途中変化は速度を書き換えるので、速度を使わない動きの弾では使わない
-	if (!data_.traits.move.orbit && !data_.traits.move.boomerang) {
+	if (!data_.traits.move.orbit && !PassesThrough()) {
 		changeRunner_.Start(data_.changes, direction);
 	}
 
@@ -75,6 +77,12 @@ Vector2 Bullet::MoveDirection() const {
 }
 
 void Bullet::EmitBody() {
+	if (IsBeam()) {
+		EmitBeam();
+		return;
+	}
+	if (data_.traits.around.pull) { EmitPull(); }
+
 	Vector3 pos = { collider_.center.x, DrawHeight(), collider_.center.y };
 	const Vector4& color = data_.color;
 	float r = data_.radius;
@@ -114,6 +122,53 @@ void Bullet::EmitBody() {
 	}
 	trailPrev_ = pos;
 	hasTrailPrev_ = true;
+}
+
+void Bullet::EmitBeam() {
+	const float r = data_.radius;
+	const Vector3 start = { prePos_.x, DrawHeight(), prePos_.y };
+	const Vector3 end = { collider_.center.x, DrawHeight(), collider_.center.y };
+	const Vector3 diff = end - start;
+	const Vector4 core = MixWhite(data_.color, kCoreWhiteness);
+	const int count = (std::max)(int(std::ceil(Length(diff) / (std::max)(r * kBeamInterval, 0.05f))), 1);
+
+	ParticleEmitParam p;
+	p.lifeTime = 1;
+	for (int i = 0; i <= count; ++i) {
+		const Vector3 pos = start + diff * (float(i) / float(count));
+		p.transform = { Vector3{ r, r, r } * kGlowScale, {}, pos };
+		p.color = { data_.color.x, data_.color.y, data_.color.z, kBeamGlowAlpha };
+		particles_->Emit(p);
+		p.transform = { Vector3{ r, r, r } * kCoreScale, {}, pos };
+		p.color = { core.x, core.y, core.z, kBeamCoreAlpha };
+		particles_->Emit(p);
+	}
+	// 終わりの光
+	p.transform = { Vector3{ r, r, r } * kBeamEndScale, {}, end };
+	p.color = { core.x, core.y, core.z, kBeamCoreAlpha };
+	particles_->Emit(p);
+}
+
+void Bullet::EmitPull() {
+	auto& ctx = GameContext::GetInstance();
+	const Vector3 center = { collider_.center.x, DrawHeight(), collider_.center.y };
+	for (int i = 0; i < kPullParticlePerFrame; ++i) {
+		const float angle = ctx.RandomFloat(0.0f, 2.0f * std::numbers::pi_v<float>);
+		const float distance = data_.traits.around.pull->radius * ctx.RandomFloat(0.5f, 1.0f);
+		const Vector3 outward = { std::cos(angle), 0.0f, std::sin(angle) };
+		const Vector3 side = { -outward.z, 0.0f, outward.x };
+		const float inSpeed = distance / float(kPullParticleLifeTime);
+
+		ParticleEmitParam p;
+		p.transform = { Vector3{ kPullParticleSize, kPullParticleSize, kPullParticleSize }, {}, center + outward * distance };
+		// 横への流れは、途中で逆向きの加速で戻して、中心に集める
+		p.velocity = outward * -inSpeed + side * (inSpeed * kPullSwirl);
+		p.acceleration = side * (-2.0f * inSpeed * kPullSwirl / float(kPullParticleLifeTime));
+		p.color = MixWhite(data_.color, 0.3f);
+		p.lifeTime = kPullParticleLifeTime;
+		p.endScale = 0.3f;
+		particles_->Emit(p);
+	}
 }
 
 void Bullet::EmitSplash(int count, float power) {
@@ -183,8 +238,8 @@ bool Bullet::CanHit(const Character* target) const {
 }
 
 void Bullet::RecordHit(const Character* target) {
-	// ブーメランは、行き・帰りのそれぞれで同じ敵に1回だけ当たる(戻り始めるときに記録を消す)
-	if (data_.traits.move.boomerang) {
+	// ブーメランは、行き・帰りのそれぞれで同じ敵に1回だけ当たる(戻り始めるときに記録を消す)。光線は1回だけ
+	if (PassesThrough()) {
 		if (CanHit(target)) {
 			hitRecords_.push_back({ target, std::numeric_limits<float>::infinity() });
 		}
@@ -207,7 +262,7 @@ void Bullet::RecordHit(const Character* target) {
 }
 
 void Bullet::Update(MapCheck* mapCheck, EffectManager* effectManager, DamageAreaManager* damageAreaManager,
-	const Vector2& playerPosition, std::vector<std::unique_ptr<Bullet>>& splitBullets) {
+	const Vector2& playerPosition, const std::vector<BulletTarget>& enemies, std::vector<std::unique_ptr<Bullet>>& splitBullets) {
 	auto& ctx = GameContext::GetInstance();
 
 	// 同じ敵に当たれない時間を進める
@@ -218,12 +273,13 @@ void Bullet::Update(MapCheck* mapCheck, EffectManager* effectManager, DamageArea
 	}
 
 	if (!isDead_ && !UpdateChanges(playerPosition, splitBullets)) {
+		UpdateHoming(mapCheck, playerPosition, enemies);
 		Move(mapCheck, effectManager, damageAreaManager);
 
 		lifeTime_--;
 		if (lifeTime_ <= 0 && !isDead_) {
 			isDead_ = true;
-			EmitVanish();
+			if (!IsBeam()) { EmitVanish(); }
 		}
 	}
 }
@@ -260,8 +316,71 @@ void Bullet::Split(const SplitChange& split, std::vector<std::unique_ptr<Bullet>
 	EmitVanish();
 }
 
-void Bullet::Hit() {
+void Bullet::UpdateHoming(const MapCheck* mapCheck, const Vector2& playerPosition, const std::vector<BulletTarget>& enemies) {
+	if (!data_.traits.move.homing || !mapCheck || Length(velocity_) <= 0.0001f) { return; }
+	const Homing& homing = *data_.traits.move.homing;
+
+	// いちばん近い相手(壁の向こうの相手と、貫通した直後の相手は狙わない)
+	std::optional<Vector2> target;
+	float nearest = homing.range;
+	auto check = [&](const Vector2& position) {
+		const float distance = Length(position - collider_.center);
+		if (distance > nearest || mapCheck->LineHitWall(collider_.center, position) <= 1.0f) { return; }
+		nearest = distance;
+		target = position;
+		};
+	if (team_ == Team::Enemy) {
+		check(playerPosition);
+	} else {
+		for (const BulletTarget& enemy : enemies) {
+			if (CanHit(enemy.character)) { check(enemy.position); }
+		}
+	}
+	if (!target) { return; }
+
+	// 1フレームに曲がれる角度まで、相手の方へ曲げる
+	const Vector2 toTarget = *target - collider_.center;
+	const float cross = velocity_.x * toTarget.y - velocity_.y * toTarget.x;
+	const float dot = velocity_.x * toTarget.x + velocity_.y * toTarget.y;
+	const float maxTurn = homing.turnSpeed * std::numbers::pi_v<float> / 180.0f * GameContext::GetInstance().GetDeltatime();
+	const float turn = std::clamp(std::atan2(cross, dot), -maxTurn, maxTurn);
+	const float c = std::cos(turn);
+	const float s = std::sin(turn);
+	velocity_ = { velocity_.x * c - velocity_.y * s, velocity_.x * s + velocity_.y * c };
+}
+
+void Bullet::UpdateBeam(const MapCheck* mapCheck) {
+	Vector2 start = launchPos_;
+	// 敵は倒されて先に消えることがあるので、撃った位置のままにする
+	if (team_ == Team::Player && user_) { start += ToXZ(user_->GetTransform().translate) - launchUserPos_; }
+
+	const Vector2 direction = Length(velocity_) > 0.0001f ? Normalize(velocity_) : Vector2{ 1.0f, 0.0f };
+	const Vector2 line = direction * data_.traits.move.beam->length;
+	const float hitRate = mapCheck ? mapCheck->LineHitWall(start, start + line) : 1.0f;
+
+	// 当たり判定は、前の位置から今の位置までの線分で取る
+	prePos_ = start;
+	collider_.center = start + line * (std::min)(hitRate, 1.0f);
+}
+
+Vector2 Bullet::GetHitPosition(const Vector2& targetCenter) const {
+	if (!IsBeam()) { return collider_.center; }
+	const Vector2 line = collider_.center - prePos_;
+	const float lengthSq = line.x * line.x + line.y * line.y;
+	if (lengthSq <= 0.0001f) { return collider_.center; }
+	const Vector2 toTarget = targetCenter - prePos_;
+	return prePos_ + line * std::clamp((toTarget.x * line.x + toTarget.y * line.y) / lengthSq, 0.0f, 1.0f);
+}
+
+void Bullet::Erase() {
 	if (isDead_) { return; }
+	isDead_ = true;
+	EmitSplash(kSplashCount / 2, 0.7f);
+}
+
+void Bullet::Hit() {
+	// 光線は、突き抜けて消えない(飛び散りは、当たった場所のヒットエフェクトで足りる)
+	if (isDead_ || IsBeam()) { return; }
 
 	bool pierced = false;
 	if (data_.traits.move.boomerang) {
@@ -293,6 +412,12 @@ void Bullet::Hit() {
 void Bullet::Move(MapCheck* mapCheck, EffectManager* effectManager, DamageAreaManager* damageAreaManager) {
 	auto& ctx = GameContext::GetInstance();
 	prePos_ = collider_.center;
+
+	// 光線
+	if (IsBeam()) {
+		UpdateBeam(mapCheck);
+		return;
+	}
 
 	// 軌道回転
 	if (data_.traits.move.orbit) {
@@ -354,7 +479,13 @@ void Bullet::Move(MapCheck* mapCheck, EffectManager* effectManager, DamageAreaMa
 	} else {
 		collider_.center += velocity_ * ctx.GetDeltatime();
 		if (mapCheck->IsHitWall(collider_.center, collider_.radius)) {
-			OnHitWall(effectManager, damageAreaManager);
+			if (data_.traits.around.pull) {
+				// 引き寄せる弾は、壁の手前で止まって残る
+				collider_.center = prePos_;
+				velocity_ = {};
+			} else {
+				OnHitWall(effectManager, damageAreaManager);
+			}
 		}
 
 	}
@@ -429,7 +560,7 @@ void Bullet::OnHitWall(EffectManager* effectManager, DamageAreaManager* damageAr
 }
 
 void Bullet::OnHitAnything(EffectManager* effectManager, DamageAreaManager* damageAreaManager) {
-	if (data_.traits.onHitAnything.explode) {
+	if (data_.traits.onHitAnything.explode && !IsBeam()) {
 		effectManager->SpawnExplodeEffect({ collider_.center.x, 0.5f, collider_.center.y }, data_.traits.onHitAnything.explode->radius);
 
 		DamageAreaParam param;

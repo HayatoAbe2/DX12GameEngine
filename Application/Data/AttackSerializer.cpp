@@ -50,8 +50,11 @@ bool ReadShot(const json& j, AttackShot& shot) {
 ojson WriteShot(const AttackShot& shot) {
 	const AttackShot defaults;
 	ojson j = ojson::object();
-	j["bullet"] = shot.bulletName;
-	j["aim"] = kAimNames[size_t(shot.aim)];
+	// 召喚は、弾と狙い方を使わない
+	if (shot.UsesBullet()) {
+		j["bullet"] = shot.bulletName;
+		j["aim"] = kAimNames[size_t(shot.aim)];
+	}
 
 	// 既定値と違うものだけ書く
 	auto write = [&j](const char* key, auto value, auto defaultValue) {

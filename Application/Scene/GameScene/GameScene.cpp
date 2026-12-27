@@ -200,6 +200,8 @@ void GameScene::Initialize() {
 	passiveEditor_->SetOnApplied([this] { reloadPassivesRequested_ = true; });
 	attackEditor_->SetOnApplied([this] { enemyManager_->ReloadEnemyData(); }); // 攻撃も一緒に読み直す
 	attackEditor_->SetOnAttackRenamed([this](const std::string& oldName, const std::string& newName) { enemyEditor_->RenameAttack(oldName, newName); });
+	attackEditor_->SetEnemyNames([this] { return enemyManager_->GetEnemyNames(); });
+	enemyEditor_->SetOnEnemyRenamed([this](const std::string& oldName, const std::string& newName) { attackEditor_->RenameEnemy(oldName, newName); });
 	itemTagEditor_->SetFindUsers([this](const std::string& tagKey) {
 		std::vector<std::string> users = weaponEditor_->FindTagUsers(tagKey);
 		for (std::string& name : passiveEditor_->FindTagUsers(tagKey)) { users.push_back(std::move(name)); }
@@ -374,7 +376,11 @@ void GameScene::Update() {
 				attackTester_->Update(ctx.GetDeltatime(), ToXZ(player_->GetTransform().translate), bulletManager_.get());
 
 				// 弾の処理
-				bulletManager_->Update(mapCheck_.get(), effectManager_.get(), damageAreaManager_.get(), ToXZ(player_->GetTransform().translate));
+				std::vector<BulletTarget> bulletTargets; // 追尾する弾が狙える敵
+				for (const Enemy* enemy : enemyManager_->GetEnemies()) {
+					if (!enemy->IsDead() && enemy->IsCollidable()) { bulletTargets.push_back({ enemy, ToXZ(enemy->GetTransform().translate) }); }
+				}
+				bulletManager_->Update(mapCheck_.get(), effectManager_.get(), damageAreaManager_.get(), ToXZ(player_->GetTransform().translate), bulletTargets);
 
 				// ダメージエリア処理
 				damageAreaManager_->Update(effectManager_.get());

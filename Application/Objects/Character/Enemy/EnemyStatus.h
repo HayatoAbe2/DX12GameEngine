@@ -29,6 +29,8 @@ struct EnemyStatus {
 	float stunResist = 0;
 	// 飛行する
 	bool canFly = false;
+	// その場から動かない(歩かず、押されてもノックバックでも動かない。壁越しでも攻撃する)
+	bool isFixed = false;
 	// 特殊性能
 	EnemyTrait traits;
 };

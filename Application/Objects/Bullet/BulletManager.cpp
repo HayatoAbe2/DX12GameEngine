@@ -4,9 +4,10 @@
 #include <algorithm>
 #include <iterator>
 
-void BulletManager::Update(MapCheck* mapCheck, EffectManager* effectManager, DamageAreaManager* damageAreaManager, const Vector2& playerPosition) {
+void BulletManager::Update(MapCheck* mapCheck, EffectManager* effectManager, DamageAreaManager* damageAreaManager,
+	const Vector2& playerPosition, const std::vector<BulletTarget>& enemies) {
 	for (const auto& bullet : bullets_) {
-		bullet->Update(mapCheck, effectManager, damageAreaManager, playerPosition, splitBullets_);
+		bullet->Update(mapCheck, effectManager, damageAreaManager, playerPosition, enemies, splitBullets_);
 	}
 	// 消えた弾を取り除く(飛び散りなどの粒は particles_ に残る)
 	std::erase_if(bullets_, [](const std::unique_ptr<Bullet>& bullet) { return bullet->IsDead(); });

@@ -36,13 +36,13 @@ void AttackRunner::Update(float deltaTime, const AttackContext& context) {
 		while (count < shot.repeatCount && time_ >= shot.startTime + shot.interval * float(count)) {
 			Fire(shot, count, context);
 			++count;
-			fired = true;
+			if (shot.UsesBullet()) { fired = true; }
 		}
 		if (count < shot.repeatCount) { finished = false; }
 	}
 	time_ += deltaTime;
 
-	// 効果音(同じフレームに重なっても1回だけ)
+	// 弾の効果音(同じフレームに重なっても1回だけ)
 	if (fired) { SePlayer::Play(L"Resources/Sounds/SE/shoot.mp3"); }
 	if (finished) { Stop(); }
 }
@@ -119,6 +119,10 @@ void AttackRunner::Emit(const AreaShape& shape, const BulletData& bullet, float 
 	param.source = bullet.source;
 	param.owner = context.user->GetLogName();
 	damageAreaManager->AddArea(param, param.team);
+}
+
+void AttackRunner::Emit(const SummonShape& shape, const BulletData&, float, const Vector2&, const AttackContext& context) const {
+	if (context.summon && context.summon(shape)) { SePlayer::Play(L"Resources/Sounds/SE/warp.mp3"); }
 }
 
 void AttackRunner::AddBullet(const BulletData& bullet, float direction, const AttackContext& context) const {

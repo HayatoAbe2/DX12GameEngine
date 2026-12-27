@@ -84,7 +84,15 @@ private:
 	static EnemyAnimator::Animations LoadAnimations(const EnemyData& data);
 
 	// 名前から敵を生成する(見つからなければ空)
-	std::vector<std::unique_ptr<Enemy>> MakeEnemies(Vector3 pos, const std::string& name, const DifficultyLevel& difficulty = {});
+	// count: 出す数(0なら、敵データの出現数の幅から抽選する)
+	std::vector<std::unique_ptr<Enemy>> MakeEnemies(Vector3 pos, const std::string& name, const DifficultyLevel& difficulty = {}, int count = 0);
+
+	// 敵が、自分のまわりに別の敵を召喚する(次の更新で出現する)。1体でも出せたら true
+	bool Summon(const Enemy& summoner, const SummonShape& shape);
+	// 召喚する位置を、angle の向きから順に探す(壁の向こうや穴の上には出さない)。無ければ false
+	bool FindSummonPosition(const Vector2& center, float angle, float distance, const EnemyStatus& status, Vector2& outPos) const;
+	static constexpr int kSummonDirectionCount = 12;	// 位置を探す向きの数
+	static constexpr float kSummonDistanceRates[] = { 1.0f, 0.6f };	// 位置を探す距離(設定の何倍か)
 
 	// 今の部屋に出る敵の格
 	EnemyRank GetRoomEnemyRank() const;
@@ -111,5 +119,15 @@ private:
 		float hpRate = 1.0f;
 	};
 	std::vector<SpawnRequest> spawnRequests_;
+
+	// 召喚の予約(敵の更新の途中で敵を増やさないため、次の更新で処理する)
+	struct SummonRequest {
+		Vector3 pos;
+		std::string name;
+		uint32_t summonerId = 0;
+	};
+	std::vector<SummonRequest> summonRequests_;
+	uint32_t nextEnemyId_ = 1;	// 次に作る敵の番号
+	const MapCheck* mapCheck_ = nullptr;	// 今の部屋の地形(Update で受け取る)
 };
 

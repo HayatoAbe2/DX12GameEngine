@@ -1,0 +1,46 @@
+{
+    "IceBook": {
+        "displayName": "氷花の魔導書",
+        "modelName": "Spellbook.obj",
+        "description": "分裂:飛んでいる途中で8つの氷に分かれて広がる\n氷属性:当て続けると敵が凍って動けなくなる",
+        "weight": 0.3,
+        "shootCoolTime": 0.9,
+        "maxCharge": 2,
+        "chargeTime": 1.2,
+        "bullet": {
+            "damage": 5,
+            "radius": 0.5,
+            "speed": 11,
+            "lifeTime": 60,
+            "knockback": 0.1,
+            "color": [0.4, 0.8, 1.0, 1.0],
+            "traits": {
+                "onHitEnemy": {
+                    "piercing": {
+                        "count": 1,
+                        "hitInterval": 0.5
+                    },
+                    "freeze": {
+                        "stack": 1.0
+                    }
+                }
+            },
+            "changes": [
+                {
+                    "time": 0.4,
+                    "type": "split",
+                    "count": 8,
+                    "angle": 360.0,
+                    "speed": 9.0,
+                    "radiusRate": 0.7,
+                    "damageRate": 0.8
+                }
+            ]
+        },
+        "rarity": "Rare",
+        "tags": [
+            "ice",
+            "multiShot"
+        ]
+    }
+}

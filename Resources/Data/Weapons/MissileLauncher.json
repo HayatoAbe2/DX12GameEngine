@@ -1,0 +1,49 @@
+{
+    "MissileLauncher": {
+        "displayName": "ミサイルランチャー",
+        "modelName": "LongPistol_small.obj",
+        "modelOffset": {
+            "scale": 0.2,
+            "rotate": [0.0, 180.0, 0.0],
+            "translate": [0.0, 0.0, -0.2]
+        },
+        "description": "追尾:近くの敵へ曲がる弾を3発続けて撃つ\n爆発:着弾すると小さく爆発する",
+        "weight": 0.4,
+        "shootCoolTime": 1,
+        "maxCharge": 2,
+        "chargeTime": 1.4,
+        "bullet": {
+            "damage": 3,
+            "radius": 0.3,
+            "speed": 10,
+            "lifeTime": 150,
+            "knockback": 0.2,
+            "color": [1.0, 0.45, 0.2, 1.0],
+            "traits": {
+                "move": {
+                    "homing": {
+                        "turnSpeed": 220.0,
+                        "range": 10.0
+                    }
+                },
+                "onHitAnything": {
+                    "explode": {
+                        "damage": 4.0,
+                        "radius": 1.5
+                    }
+                }
+            }
+        },
+        "traits": {
+            "burst": {
+                "count": 3,
+                "interval": 0.12
+            }
+        },
+        "rarity": "Epic",
+        "tags": [
+            "trajectory",
+            "area"
+        ]
+    }
+}

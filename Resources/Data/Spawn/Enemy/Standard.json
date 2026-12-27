@@ -11,6 +11,14 @@
         {
             "name": "Hedgehog_Group",
             "weight": 1.0
+        },
+        {
+            "name": "Summoner",
+            "weight": 0.5
+        },
+        {
+            "name": "Mushroom",
+            "weight": 0.5
         }
     ]
 }

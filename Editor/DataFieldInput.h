@@ -2,6 +2,7 @@
 #ifdef USE_IMGUI
 #include "Data/DataField.h"
 #include "Editor/EditorUtil.h"
+#include <string>
 #include <variant>
 
 /// <summary>
@@ -16,6 +17,8 @@ namespace DataFieldInput {
 	inline void DrawField(const DataField& field, int& value) {
 		EditorUtil::DragInt(field.label, &value, field.speed, int(field.min), int(field.max));
 	}
+	// 名前は選択肢が要るので、使う側で入力欄を出す
+	inline void DrawField(const DataField&, std::string&) {}
 
 	// 今の種類の表示名
 	template <class Variant>

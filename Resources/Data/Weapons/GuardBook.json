@@ -1,0 +1,36 @@
+{
+    "GuardBook": {
+        "displayName": "守りの魔導書",
+        "modelName": "Spellbook.obj",
+        "description": "弾消し:ゆっくり進む大きな玉が、触れた敵の弾を消す(12発まで)\n貫通:敵を突き抜ける",
+        "weight": 0.3,
+        "shootCoolTime": 1.2,
+        "maxCharge": 2,
+        "chargeTime": 1.5,
+        "bullet": {
+            "damage": 6,
+            "radius": 1.1,
+            "speed": 5,
+            "lifeTime": 150,
+            "knockback": 0.3,
+            "color": [0.3, 0.9, 0.5, 1.0],
+            "traits": {
+                "around": {
+                    "eraseBullet": {
+                        "count": 12
+                    }
+                },
+                "onHitEnemy": {
+                    "piercing": {
+                        "count": 6,
+                        "hitInterval": 0.6
+                    }
+                }
+            }
+        },
+        "rarity": "Common",
+        "tags": [
+            "pierce"
+        ]
+    }
+}

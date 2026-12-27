@@ -23,6 +23,7 @@ Enemy::Enemy(std::unique_ptr<Model> model, std::unique_ptr<Model> shadowModel, V
 	status_ = status;
 	maxHp_ = status_.hp;
 	hp_ = status_.hp;
+	if (status_.isFixed) { status_.moveSpeed = 0.0f; }
 	baseMoveSpeed_ = status_.moveSpeed;
 	radius_ = status_.radius;
 	canFly_ = status_.canFly;
@@ -206,7 +207,8 @@ float Enemy::GetAttackMoveRate() const {
 void Enemy::UpdateRunningAttack(const Vector2& target, BulletManager* bulletManager) {
 	if (!attackRunner_.IsRunning()) { return; }
 
-	attackRunner_.Update(GameContext::GetInstance().GetDeltatime(), { this, target, bulletManager });
+	attackRunner_.Update(GameContext::GetInstance().GetDeltatime(), { this, target, bulletManager,
+		[this](const SummonShape& shape) { return summon_ && summon_(*this, shape); } });
 
 	if (attackRunner_.IsRunning()) {
 		// 長い攻撃の間は、攻撃アニメーションを繰り返す
@@ -218,6 +220,10 @@ void Enemy::UpdateRunningAttack(const Vector2& target, BulletManager* bulletMana
 	const float waitTime = attackSelector_.GetAttack()->waitTime;
 	if (!UpdateAttackPhase()) { attackSelector_.SelectNext(); }
 	attackCoolTimer_.Start(waitTime * attackSelector_.GetWaitTimeRate());
+}
+
+bool Enemy::HasAttackLine(const MapCheck* mapCheck, const Vector3& target) const {
+	return status_.isFixed || mapCheck->EnemyCanSeePlayer(transform_.translate, target);
 }
 
 void Enemy::Attack() {
@@ -340,7 +346,8 @@ void Enemy::Hit(float damage, const Vector2& from, const float knockback) {
 		const float stunFrames = tuning.stunBaseFrames - status_.stunResist;
 		if (stunFrames > 0.0f) {
 			// ノックバック
-			Vector2 knockbackVelocity = Normalize(ToXZ(model_->GetTransform().translate) - from) * knockback;
+			Vector2 knockbackVelocity{};
+			if (!status_.isFixed) { knockbackVelocity = Normalize(ToXZ(model_->GetTransform().translate) - from) * knockback; }
 
 			// 行動不能
 			Character::Stun(stunFrames / kFramesPerSecond, knockbackVelocity);

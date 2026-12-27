@@ -32,10 +32,29 @@ const json* Obj(const json& j, const char* key) {
 	return (it != j.end() && it->is_object()) ? &(*it) : nullptr;
 }
 
+// Fields を持つ性質1つ分の読み書き
+template <class T>
+void ReadTrait(const json& parent, const char* key, std::optional<T>& out) {
+	const json* v = Obj(parent, key);
+	if (!v) { return; }
+	T value{};
+	T::Fields(value, [v](const DataField& field, auto& x) { DataFieldJson::ReadField(*v, field, x); });
+	out = value;
+}
+template <class T>
+void WriteTrait(ojson& parent, const char* key, const std::optional<T>& trait) {
+	if (!trait) { return; }
+	ojson v = ojson::object();
+	T::Fields(*trait, [&v](const DataField& field, const auto& x) { v[field.key] = DataFieldJson::WriteField(x); });
+	parent[key] = std::move(v);
+}
+
 // 1フレームの時間(弾の寿命はフレーム数なので、秒に直すときに使う)
 constexpr float kFrameTime = 1.0f / 60.0f;
 // 分裂でこれより増えるなら警告する(1発あたり)
 constexpr double kMaxSplitTotal = 100.0;
+// 光線の寿命の最小(最後のフレームは消えた扱いで当たらないため、2フレームは要る)
+constexpr int kMinBeamLifeTime = 2;
 
 // [x, y, z] の配列(無い・形が違うときは既定値)
 Vector3 GetVec3(const json& j, const char* key, const Vector3& defaultValue) {
@@ -111,6 +130,13 @@ BulletData BulletFromJson(const json& j) {
 				o.returnSpeed = Get(*v, "returnSpeed", 15.0f);
 				t.move.boomerang = o;
 			}
+			ReadTrait(*move, "homing", t.move.homing);
+			ReadTrait(*move, "beam", t.move.beam);
+		}
+
+		if (const json* around = Obj(*traits, "around")) {
+			ReadTrait(*around, "pull", t.around.pull);
+			ReadTrait(*around, "eraseBullet", t.around.eraseBullet);
 		}
 
 		if (const json* any = Obj(*traits, "onHitAnything")) {
@@ -156,12 +182,7 @@ BulletData BulletFromJson(const json& j) {
 				o.stack = Get(*v, "stack", 1.0f);
 				t.onHitEnemy.freeze = o;
 			}
-			if (const json* v = Obj(*enemy, "volt")) {
-				Volt o{};
-				o.range = Get(*v, "range", 3.0f);
-				o.damage = Get(*v, "damage", 0.5f);
-				t.onHitEnemy.volt = o;
-			}
+			ReadTrait(*enemy, "volt", t.onHitEnemy.volt);
 		}
 	}
 
@@ -288,7 +309,14 @@ ojson BulletToJson(const BulletData& b) {
 	if (t.move.boomerang) {
 		move["boomerang"] = { { "distance", FixFloat(t.move.boomerang->distance) }, { "returnSpeed", FixFloat(t.move.boomerang->returnSpeed) } };
 	}
+	WriteTrait(move, "homing", t.move.homing);
+	WriteTrait(move, "beam", t.move.beam);
 	if (!move.empty()) { traits["move"] = move; }
+
+	ojson around = ojson::object();
+	WriteTrait(around, "pull", t.around.pull);
+	WriteTrait(around, "eraseBullet", t.around.eraseBullet);
+	if (!around.empty()) { traits["around"] = around; }
 
 	if (t.onHitAnything.explode) {
 		traits["onHitAnything"] = { { "explode", { { "damage", FixFloat(t.onHitAnything.explode->damage) }, { "radius", FixFloat(t.onHitAnything.explode->radius) } } } };
@@ -312,9 +340,7 @@ ojson BulletToJson(const BulletData& b) {
 	if (t.onHitEnemy.freeze) {
 		onHitEnemy["freeze"] = { { "stack", FixFloat(t.onHitEnemy.freeze->stack) } };
 	}
-	if (t.onHitEnemy.volt) {
-		onHitEnemy["volt"] = { { "range", FixFloat(t.onHitEnemy.volt->range) }, { "damage", FixFloat(t.onHitEnemy.volt->damage) } };
-	}
+	WriteTrait(onHitEnemy, "volt", t.onHitEnemy.volt);
 	if (!onHitEnemy.empty()) { traits["onHitEnemy"] = onHitEnemy; }
 
 	if (!traits.empty()) { bullet["traits"] = traits; }
@@ -386,6 +412,7 @@ ojson ToJson(const WeaponData& w) {
 }
 
 float EstimateRange(const BulletData& b) {
+	if (b.traits.move.beam) { return b.traits.move.beam->length; }
 	if (b.traits.move.orbit) { return b.traits.move.orbit->radius; }
 	if (b.traits.move.boomerang) { return b.traits.move.boomerang->distance; }
 
@@ -457,6 +484,19 @@ std::vector<DataIssue> ValidateBullet(const BulletData& b) {
 	if (t.onHitEnemy.burn && t.onHitEnemy.burn->stack <= 0.0f) { warn("炎上の蓄積量が0以下のため、炎上しません"); }
 	if (t.onHitEnemy.freeze && t.onHitEnemy.freeze->stack <= 0.0f) { warn("凍結のスタック数が0以下のため、凍結しません"); }
 
+	if (t.move.beam) {
+		if (b.lifeTime < kMinBeamLifeTime) { error(std::format("光線の寿命は{}フレーム以上にしてください(当たる前に消えます)", kMinBeamLifeTime)); }
+		if (hasOrbit || hasWave || t.move.accel || t.move.boomerang || t.move.homing || t.onHitWall.ricochet || !b.changes.empty()) {
+			warn("光線は、ほかの移動・跳弾・途中変化が効きません");
+		}
+		if (t.onHitAnything.explode) { warn("光線は、爆発が効きません"); }
+		if (t.around.pull || t.around.eraseBullet) { warn("光線は、引き寄せと、弾を消す効果が効きません"); }
+	}
+	if (t.move.homing) {
+		if (hasOrbit || t.move.boomerang) { warn("軌道弾・ブーメランは、追尾が効きません"); }
+		if (!b.changes.empty()) { warn("途中変化で向きや速さを変えると、追尾で曲がった向きが戻ることがあります"); }
+	}
+
 	// 途中変化
 	if (!b.changes.empty() && (hasOrbit || t.move.boomerang)) { warn("軌道弾・ブーメランは、途中変化が効きません"); }
 	const float lifeSeconds = float(b.lifeTime) * kFrameTime;
@@ -520,7 +560,8 @@ std::vector<DataIssue> Validate(const WeaponData& w) {
 		if (a.lob && a.delay <= 0.0f) { warn("判定が出るまでの時間が0のため、弓なりの弾は見えません(飛ぶ時間 = 判定が出るまで)"); }
 		const auto& bt = w.bullet.traits;
 		const bool hasBulletTrait = bt.move.orbit || bt.move.wave || bt.move.accel || bt.move.boomerang || bt.onHitAnything.explode ||
-			bt.onHitWall.ricochet || bt.onHitEnemy.piercing || bt.onHitEnemy.slow || bt.onHitEnemy.volt;
+			bt.onHitWall.ricochet || bt.onHitEnemy.piercing || bt.onHitEnemy.slow || bt.onHitEnemy.volt ||
+			bt.move.homing || bt.move.beam || bt.around.pull || bt.around.eraseBullet;
 		if (hasBulletTrait) { warn("範囲攻撃を置く武器は弾を撃たないため、弾の性質(移動・ヒット時)は効きません"); }
 	}
 

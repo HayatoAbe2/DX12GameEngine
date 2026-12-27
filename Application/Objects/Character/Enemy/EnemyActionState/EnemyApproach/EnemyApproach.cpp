@@ -20,10 +20,12 @@ void EnemyApproach::Update(Enemy* enemy, Player* player, MapCheck* mapCheck, Bul
 		const bool inAttackRange = Length(playerPos - enemyPos) <= enemy->GetStatus().attackRadius;
 
 		// 攻撃範囲内で、壁に遮られていなければ攻撃に移行
-		if (inAttackRange && mapCheck->EnemyCanSeePlayer(enemyPos, playerPos)) {
+		if (inAttackRange && enemy->HasAttackLine(mapCheck, playerPos)) {
 			StartAttack(enemy, player);
 			return;
 		}
+		// 動かない敵は、攻撃範囲に入ってくるのを待つ
+		if (enemy->GetStatus().isFixed) { return; }
 
 		// 直進できなければ迂回路を探す
 		UpdateRoute(enemy, player, mapCheck);

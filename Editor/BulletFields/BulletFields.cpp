@@ -13,6 +13,15 @@
 namespace {
 	constexpr float kMaxChangeTime = 60.0f;			// 途中変化の時間の入力の上限(秒)
 	constexpr float kNewChangeInterval = 0.5f;		// 追加した変化を、最後の変化から何秒後にするか
+
+	// Fields を持つ性質1つ分の入力欄。note: 説明
+	template <class T>
+	void DrawTrait(const char* label, std::optional<T>& trait, const char* note) {
+		EditorUtil::Section(label, trait, T{}, [note](T& value) {
+			ImGui::TextDisabled("%s", note);
+			T::Fields(value, [](const DataField& field, auto& v) { DataFieldInput::DrawField(field, v); });
+		});
+	}
 }
 
 void BulletFields::DrawBasic(BulletData& b) {
@@ -64,6 +73,12 @@ void BulletFields::DrawTraits(BulletData& bullet, User user) {
 		EditorUtil::DragFloat("飛ぶ距離", &b.distance, 0.05f, 0.0f, 50.0f);
 		EditorUtil::DragFloat("戻る速さ(最高)", &b.returnSpeed, 0.1f, 0.0f, 200.0f, "%.1f");
 	});
+	DrawTrait("追尾(homing)", t.move.homing, isPlayer ? "近くの敵の方へ曲がります。壁の向こうの敵は狙いません" : "プレイヤーの方へ曲がります。壁の向こうにいる間は狙いません");
+	DrawTrait("光線(beam)", t.move.beam, "撃った瞬間に壁まで届き、相手を突き抜けます。寿命は光が残る時間です");
+
+	ImGui::SeparatorText("飛んでいる間");
+	if (isPlayer) { DrawTrait("引き寄せ(pull)", t.around.pull, "まわりの敵を弾の方へ引き寄せます。強敵・ボスには効きにくくなります。壁に当たると消えずに止まります"); }
+	DrawTrait("弾を消す(eraseBullet)", t.around.eraseBullet, "触れた相手の弾を消します(光線は消せません)");
 
 	ImGui::SeparatorText("何かに当たったとき");
 	Explode explodeDefault{};
@@ -136,6 +151,7 @@ void BulletFields::DrawTraits(BulletData& bullet, User user) {
 			ImGui::Text("凍る時間: %.1f 秒 / 凍る直前の速さ: %.0f%%", tuning.stack.duration, tuning.minSpeedRate * 100.0f);
 		}
 	});
+	if (isPlayer) { DrawTrait("電撃(volt)", t.onHitEnemy.volt, "当たった敵から、近くの敵へ次々に伝わります"); }
 }
 
 void BulletFields::DrawChanges(std::vector<BulletChange>& changes) {

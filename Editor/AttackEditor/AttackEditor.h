@@ -26,6 +26,10 @@ public:
 	void SetOnApplied(std::function<void()> onApplied) { onApplied_ = std::move(onApplied); }
 	// 攻撃の名前を変えた後に呼ばれる(引数は前の名前と新しい名前)
 	void SetOnAttackRenamed(std::function<void(const std::string&, const std::string&)> onRenamed) { onAttackRenamed_ = std::move(onRenamed); }
+	// 召喚する敵の候補(登録されている敵の名前)を返す処理
+	void SetEnemyNames(std::function<std::vector<std::string>()> enemyNames) { enemyNames_ = std::move(enemyNames); }
+	// 敵の名前が変わったので、編集中の内容も合わせる(ファイルは書き換え済み)
+	void RenameEnemy(const std::string& oldName, const std::string& newName);
 
 private:
 	using AttackList = JsonEntryList<AttackData>;
@@ -67,5 +71,6 @@ private:
 
 	std::string status_;	// 直前の操作結果
 	std::function<void()> onApplied_;
+	std::function<std::vector<std::string>()> enemyNames_;
 	std::function<void(const std::string&, const std::string&)> onAttackRenamed_;
 };

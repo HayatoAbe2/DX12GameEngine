@@ -30,6 +30,8 @@ public:
 	void SpawnPickupEffect(const Vector3& pos, const Vector4& color);
 	// 敵が凍った(pos: 足元 radius: 敵の半径)
 	void SpawnFreezeEffect(const Vector3& pos, float radius);
+	// 電撃が敵から敵へ伝わった(path: 伝わった順の、敵の足元)
+	void SpawnLightningEffect(const std::vector<Vector3>& path, const Vector4& color);
 	// 戦闘バリアの出現・消滅(positions: バリアの各タイルの位置)
 	void SpawnBarrierEffect(const std::vector<Vector3>& positions, bool isAppear);
 	// 漂う光の粒を出す範囲の中心(毎フレーム、プレイヤーの位置を渡す)

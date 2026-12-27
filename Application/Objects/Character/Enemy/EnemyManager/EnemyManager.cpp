@@ -19,6 +19,7 @@
 #include <fstream>
 #include <limits>
 #include <cassert>
+#include <numbers>
 #include <Externals/nlohmann/json.hpp>
 
 std::vector<std::string> EnemyManager::GetEnemyNames() const {
@@ -45,6 +46,19 @@ void EnemyManager::Update(MapCheck* mapCheck, Player* player, BulletManager* bul
 	}
 	spawnRequests_.clear();
 
+	// 召喚された敵(強さは部屋の難易度に合わせる。お金は落とさず、格は部屋の種類に関係なく通常)
+	for (const auto& request : summonRequests_) {
+		const DifficultyLevel& difficulty = floorManager_->GetConfig().DifficultyOf(floorManager_->GetCurrentPlan().difficulty);
+		std::vector<std::unique_ptr<Enemy>> enemies = MakeEnemies(request.pos, request.name, difficulty, 1);
+		for (auto& enemy : enemies) {
+			enemy->SetSummonerId(request.summonerId);
+			enemy->SetMoneyRate(0.0f);
+		}
+		Spawn(std::move(enemies));
+	}
+	summonRequests_.clear();
+
+	mapCheck_ = mapCheck;
 	for (const auto& enemy : activeEnemies_) {
 		enemy->Update(mapCheck, player, bulletManager);
 	}
@@ -74,6 +88,9 @@ void EnemyManager::Update(MapCheck* mapCheck, Player* player, BulletManager* bul
 					if (money > 0) {
 						itemManager->SpawnMoney(enemy->GetTransform().translate, money);
 					}
+
+					// 召喚された敵は、武器も落とさない(抽選もしない)
+					if (enemy->IsSummoned()) { return true; }
 
 					// 武器ドロップ(穴に落ちた敵からは出さない)
 					// 抽選は落ちたかどうかに関係なく行う(シードで再現したとき、後の抽選がずれないように)
@@ -131,6 +148,49 @@ void EnemyManager::RequestSpawn(Vector3 pos, const std::string& name, bool isPra
 	spawnRequests_.push_back({ pos, name, isPractice, hpRate });
 }
 
+bool EnemyManager::Summon(const Enemy& summoner, const SummonShape& shape) {
+	// 召喚された敵が、さらに召喚して増え続けないようにする
+	if (summoner.IsSummoned() || !mapCheck_) { return false; }
+	const auto data = enemyDataMap_.find(shape.enemyName);
+	if (data == enemyDataMap_.end()) { return false; }
+
+	// 残りの数(生きている敵と、これから出る敵を数える)
+	const auto isMine = [&](const auto& enemy) { return enemy->GetSummonerId() == summoner.GetId() && !enemy->IsDead(); };
+	const auto isReserved = [&](const SummonRequest& request) { return request.summonerId == summoner.GetId(); };
+	const int aliveCount = int(std::count_if(activeEnemies_.begin(), activeEnemies_.end(), isMine)
+		+ std::count_if(summonRequests_.begin(), summonRequests_.end(), isReserved));
+	const int count = (std::min)(shape.enemyCount, shape.maxAlive - aliveCount);
+
+	// 自分のまわりに等間隔で出す
+	constexpr float kFullAngle = 2.0f * std::numbers::pi_v<float>;
+	const Vector2 center = ToXZ(summoner.GetTransform().translate);
+	const float startAngle = RunRandom::Get().Float(RandomStream::AI, 0.0f, kFullAngle);
+	bool summoned = false;
+	for (int i = 0; i < count; ++i) {
+		Vector2 pos{};
+		if (!FindSummonPosition(center, startAngle + kFullAngle * float(i) / float(count), shape.distance, data->second.status, pos)) { continue; }
+		summonRequests_.push_back({ { pos.x, 0.0f, pos.y }, shape.enemyName, summoner.GetId() });
+		summoned = true;
+	}
+	return summoned;
+}
+
+bool EnemyManager::FindSummonPosition(const Vector2& center, float angle, float distance, const EnemyStatus& status, Vector2& outPos) const {
+	constexpr float kStep = 2.0f * std::numbers::pi_v<float> / float(kSummonDirectionCount);
+	for (float rate : kSummonDistanceRates) {
+		for (int i = 0; i < kSummonDirectionCount; ++i) {
+			const float direction = angle + kStep * float(i);
+			const Vector2 pos = center + Vector2{ std::cos(direction), std::sin(direction) } * (distance * rate);
+			// 途中の壁は越えない。穴は、飛べない敵が落ちないよう着く位置だけ調べる
+			if (!mapCheck_->CanWalkStraight(center, pos, status.radius, true)) { continue; }
+			if (!status.canFly && !mapCheck_->CanWalkStraight(pos, pos, status.radius, false)) { continue; }
+			outPos = pos;
+			return true;
+		}
+	}
+	return false;
+}
+
 void EnemyManager::CreateEnemy(Vector3 pos, const std::string& name, const DifficultyLevel& difficulty) {
 	std::vector<std::unique_ptr<Enemy>> enemies = MakeEnemies(pos, name, difficulty);
 
@@ -182,7 +242,7 @@ std::unique_ptr<Model> EnemyManager::CreateDisplayModel(const std::string& name)
 	return model;
 }
 
-std::vector<std::unique_ptr<Enemy>> EnemyManager::MakeEnemies(Vector3 pos, const std::string& name, const DifficultyLevel& difficulty) {
+std::vector<std::unique_ptr<Enemy>> EnemyManager::MakeEnemies(Vector3 pos, const std::string& name, const DifficultyLevel& difficulty, int count) {
 	std::vector<std::unique_ptr<Enemy>> enemies;
 
 	auto it = enemyDataMap_.find(name);
@@ -201,7 +261,7 @@ std::vector<std::unique_ptr<Enemy>> EnemyManager::MakeEnemies(Vector3 pos, const
 
 	const EnemyAnimator::Animations enemyAnimations = LoadAnimations(data);
 
-	int n = RunRandom::Get().Int(RandomStream::Spawn, data.minSpawnCount, data.maxSpawnCount);
+	int n = count > 0 ? count : RunRandom::Get().Int(RandomStream::Spawn, data.minSpawnCount, data.maxSpawnCount);
 	for (int i = 0; i < n; ++i) {
 		auto model = asset.LoadModel("Resources/Models/Enemy", data.modelName);
 		auto shadow = asset.LoadModel("Resources/Models/Enemy", data.modelName);
@@ -228,6 +288,9 @@ std::vector<std::unique_ptr<Enemy>> EnemyManager::MakeEnemies(Vector3 pos, const
 		enemies.back()->SetLogName(name);
 		enemies.back()->SetDisplayName(data.displayName.empty() ? name : data.displayName, data.title);
 		enemies.back()->SetMoneyRate(difficulty.moneyRate);
+		// 召喚
+		enemies.back()->SetId(nextEnemyId_++);
+		enemies.back()->SetSummonFunc([this](const Enemy& summoner, const SummonShape& shape) { return Summon(summoner, shape); });
 	}
 
 	return enemies;
@@ -235,6 +298,7 @@ std::vector<std::unique_ptr<Enemy>> EnemyManager::MakeEnemies(Vector3 pos, const
 
 void EnemyManager::Reset() {
 	spawnRequests_.clear();
+	summonRequests_.clear();
 	activeEnemies_.clear();
 	isSpawned_.clear();
 }
@@ -300,6 +364,7 @@ void EnemyManager::Load(RandomSettings* random, const MapTile& mapTile) {
 	isSpawned_.clear();
 	spawnArea_.clear();
 	spawnPos_.clear();
+	summonRequests_.clear();
 	activeEnemies_.clear();
 	inactiveEnemies_.clear();
 

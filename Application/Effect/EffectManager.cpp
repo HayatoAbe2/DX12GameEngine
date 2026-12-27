@@ -428,3 +428,51 @@ void EffectManager::SpawnExplodeEffect(const Vector3 pos, float radius) {
 	// 小さすぎる・大きすぎる爆発でも見えるように、粒の大きさの倍率は範囲を決めておく
 	SpawnExplodeBurst(pos, radius, std::clamp(radius / kExplodeBaseRadius, 0.4f, 2.0f));
 }
+
+void EffectManager::SpawnLightningEffect(const std::vector<Vector3>& path, const Vector4& color) {
+	auto& ctx = GameContext::GetInstance();
+	constexpr float kHeight = 0.8f;			// 稲妻の高さ
+	constexpr float kBendInterval = 0.7f;	// 折れ曲がる間隔
+	constexpr float kBendWidth = 0.35f;		// 折れ曲がる幅
+	constexpr float kGrainInterval = 0.12f;	// 粒の間隔
+	constexpr float kGrainSize = 0.45f;
+	constexpr int kLifeTime = 14;
+
+	// 敵と敵の間を、ジグザグの点でつなぐ
+	std::vector<Vector3> points;
+	for (size_t i = 0; i < path.size(); ++i) {
+		const Vector3 to = path[i] + Vector3{ 0.0f, kHeight, 0.0f };
+		if (i > 0) {
+			const Vector3 from = path[i - 1] + Vector3{ 0.0f, kHeight, 0.0f };
+			const Vector3 diff = to - from;
+			const float length = Length(diff);
+			const Vector3 side = length > 0.0f ? Vector3{ -diff.z / length, 0.0f, diff.x / length } : Vector3{};
+			const int bends = int(length / kBendInterval);
+			for (int k = 1; k < bends; ++k) {
+				points.push_back(from + diff * (float(k) / float(bends)) + side * ctx.RandomFloat(-kBendWidth, kBendWidth)
+					+ Vector3{ 0.0f, ctx.RandomFloat(-kBendWidth, kBendWidth), 0.0f });
+			}
+		}
+		points.push_back(to);
+	}
+
+	// 点の間に粒を並べる
+	std::vector<ParticleEmitParam> grains;
+	for (size_t i = 1; i < points.size(); ++i) {
+		const Vector3 diff = points[i] - points[i - 1];
+		const int count = (std::max)(int(std::ceil(Length(diff) / kGrainInterval)), 1);
+		for (int k = 0; k < count; ++k) {
+			ParticleEmitParam p;
+			p.transform = { Vector3{ kGrainSize, kGrainSize, kGrainSize }, {}, points[i - 1] + diff * (float(k) / float(count)) };
+			p.color = MixWhite(color, 0.5f);
+			p.lifeTime = ctx.RandomInt(kLifeTime / 2, kLifeTime - 2);
+			p.endScale = 0.2f;
+			grains.push_back(p);
+		}
+	}
+	if (grains.empty()) { return; }
+
+	auto burst = std::make_unique<ParticleBurst>(int(grains.size()), kLifeTime);
+	for (const ParticleEmitParam& grain : grains) { burst->Emit(grain); }
+	bursts_.push_back(std::move(burst));
+}

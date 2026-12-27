@@ -18,6 +18,9 @@ public:
 	// 保存・削除した後に呼ばれる(ゲームの敵データの再読み込み用)
 	void SetOnApplied(std::function<void()> onApplied) { onApplied_ = std::move(onApplied); }
 
+	// 敵の名前を変えた後に呼ばれる(引数は前の名前と新しい名前。参照元のファイルも書き換えたときだけ)
+	void SetOnEnemyRenamed(std::function<void(const std::string&, const std::string&)> onRenamed) { onEnemyRenamed_ = std::move(onRenamed); }
+
 	// 攻撃の名前が変わったので、編集中の内容も合わせる(ファイルは書き換え済み)
 	void RenameAttack(const std::string& oldName, const std::string& newName);
 
@@ -78,5 +81,6 @@ private:
 
 	std::string status_;
 	std::function<void()> onApplied_;
+	std::function<void(const std::string&, const std::string&)> onEnemyRenamed_;
 	std::function<void(const std::string&, float)> onSpawn_;
 };

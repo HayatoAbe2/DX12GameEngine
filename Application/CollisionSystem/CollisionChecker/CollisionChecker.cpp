@@ -46,7 +46,7 @@ void CollisionChecker::CheckPlayer(Player* player, Bullet* bullet) {
 		return;
 	}
 
-	// 突き抜ける弾(ブーメラン)は、同じ相手に続けて当たらない
+	// 突き抜ける弾(ブーメラン・光線)は、同じ相手に続けて当たらない
 	if (bullet->IsDead() || !bullet->CanHit(player)) return;
 
 	Segment2D segment = { bullet->GetPrePos(), bullet->GetCollider().center };
@@ -64,7 +64,7 @@ void CollisionChecker::CheckPlayer(Player* player, Bullet* bullet) {
 			if (bullet->GetData().traits.onHitEnemy.slow) { player->Slow(); }
 			ApplyStatus(player, bullet->GetData().traits.onHitEnemy.GetStatusStack(), nullptr);
 			HitStop::Request(HitStop::kPlayerHit);
-			if (bullet->GetData().traits.move.boomerang) {
+			if (bullet->GetData().traits.move.boomerang || bullet->IsBeam()) {
 				bullet->RecordHit(player);
 			}
 			bullet->Hit();
@@ -73,7 +73,8 @@ void CollisionChecker::CheckPlayer(Player* player, Bullet* bullet) {
 			CameraShake::Start(camera_, CameraShake::kPlayerHit);
 			// 爆発のエフェクトは OnHitAnything の中で出す(ここでも出すと2回になる)
 			if (!bullet->GetData().traits.onHitAnything.explode) {
-				effectManager_->SpawnHitEffect({ bullet->GetCollider().center.x, kHitEffectHeight, bullet->GetCollider().center.y });
+				const Vector2 hitPos = bullet->GetHitPosition(circle.center);
+				effectManager_->SpawnHitEffect({ hitPos.x, kHitEffectHeight, hitPos.y });
 			}
 
 			SePlayer::Play(L"Resources/Sounds/SE/hit.mp3");
@@ -118,15 +119,17 @@ void CollisionChecker::CheckPlayer(Player* player, DamageArea* area) {
 	}
 }
 
-void CollisionChecker::CheckEnemy(Enemy* enemy, Bullet* bullet, Player* player) {
+bool CollisionChecker::CheckEnemy(Enemy* enemy, Bullet* bullet, Player* player) {
 
 	// 死亡演出中の敵・敵の弾は判定しない
-	if (enemy->IsDead() || bullet->GetTeam() == Team::Enemy || bullet->IsDead() || !bullet->CanHit(enemy)) { return; }
+	if (enemy->IsDead() || bullet->GetTeam() == Team::Enemy || bullet->IsDead() || !bullet->CanHit(enemy)) { return false; }
 
 	Segment2D segment = { bullet->GetPrePos(), bullet->GetCollider().center };
 	Circle circle = { enemy->GetRadius() + bullet->GetCollider().radius, ToXZ(enemy->GetTransform().translate) };
 
-	if (CheckCollision(segment, circle)) {
+	if (!CheckCollision(segment, circle)) { return false; }
+
+	{
 		float enemyHpBefore = enemy->GetStatus().hp;
 		const float damageRate = player->GetAttackModifier().GetDamageRate(enemy->IsBurning(), enemy->IsFrozen());
 		enemy->Hit(bullet->GetDamage() * damageRate, bullet->GetPrePos(), bullet->GetKnockback());
@@ -146,7 +149,8 @@ void CollisionChecker::CheckEnemy(Enemy* enemy, Bullet* bullet, Player* player) 
 		CameraShake::Start(camera_, CameraShake::kEnemyHit);
 		// 爆発のエフェクトは OnHitAnything の中で出す(ここでも出すと2回になる)
 		if (!bullet->GetData().traits.onHitAnything.explode) {
-			effectManager_->SpawnHitEffect({ bullet->GetCollider().center.x, kHitEffectHeight, bullet->GetCollider().center.y });
+			const Vector2 hitPos = bullet->GetHitPosition(circle.center);
+			effectManager_->SpawnHitEffect({ hitPos.x, kHitEffectHeight, hitPos.y });
 		}
 
 		SePlayer::Play(L"Resources/Sounds/SE/hit.mp3");
@@ -162,6 +166,87 @@ void CollisionChecker::CheckEnemy(Enemy* enemy, Bullet* bullet, Player* player) 
 			HitStop::Request(HitStop::kEnemyKill);
 		}
 	}
+	return true;
+}
+
+void CollisionChecker::SpreadVolt(Enemy* first, Bullet* bullet, Player* player, const std::vector<Enemy*>& enemies, const MapCheck* mapCheck) {
+	const BulletData& data = bullet->GetData();
+	if (!data.traits.onHitEnemy.volt) { return; }
+	const Volt& volt = *data.traits.onHitEnemy.volt;
+
+	std::vector<Enemy*> hitEnemies = { first };
+	std::vector<Vector3> path = { first->GetTransform().translate };
+	for (int i = 0; i < volt.count; ++i) {
+		// まだ伝わっていない、いちばん近い敵(壁の向こうには伝わらない)
+		const Vector2 from = ToXZ(path.back());
+		Enemy* next = nullptr;
+		float nearest = volt.range;
+		for (Enemy* enemy : enemies) {
+			if (enemy->IsDead() || !enemy->IsCollidable()) { continue; }
+			if (std::find(hitEnemies.begin(), hitEnemies.end(), enemy) != hitEnemies.end()) { continue; }
+			const Vector2 to = ToXZ(enemy->GetTransform().translate);
+			// 大きい敵にも届くよう、敵の端までの距離で見る
+			const float distance = Length(to - from) - enemy->GetRadius();
+			if (distance > nearest || mapCheck->LineHitWall(from, to) <= 1.0f) { continue; }
+			nearest = distance;
+			next = enemy;
+		}
+		if (!next) { break; }
+		hitEnemies.push_back(next);
+		path.push_back(next->GetTransform().translate);
+
+		const float hpBefore = next->GetStatus().hp;
+		const float damageRate = player->GetAttackModifier().GetDamageRate(next->IsBurning(), next->IsFrozen());
+		next->Hit(data.damage * volt.damage * damageRate, from, 0.0f);
+		LogDealt(next, hpBefore, data.source + "(電撃)");
+
+		const Vector2 hitPos = ToXZ(path.back());
+		const bool isKilled = next->IsDead();
+		player->OnDealDamage(hitPos, data.isFromPassive);
+		if (isKilled) {
+			player->OnEliminate(hitPos, data.isFromPassive);
+			HitStop::Request(HitStop::kEnemyKill);
+		}
+	}
+	if (path.size() > 1) { effectManager_->SpawnLightningEffect(path, data.color); }
+}
+
+void CollisionChecker::CheckEraseBullet(Bullet* eraser, Bullet* other) {
+	EraseBullet& erase = *eraser->GetData().traits.around.eraseBullet;
+	if (erase.current >= erase.count) { return; }
+	if (eraser->GetTeam() == other->GetTeam() || other->IsDead() || other->IsBeam()) { return; }
+
+	const Segment2D segment = { other->GetPrePos(), other->GetCollider().center };
+	const Circle circle = { eraser->GetCollider().radius + other->GetCollider().radius, eraser->GetCollider().center };
+	if (!CheckCollision(segment, circle)) { return; }
+	other->Erase();
+	++erase.current;
+}
+
+void CollisionChecker::PullEnemy(Enemy* enemy, Bullet* bullet, const MapCheck* mapCheck) {
+	if (bullet->GetTeam() != Team::Player || enemy->IsDead() || enemy->IsAppearing() || !enemy->IsCollidable()) { return; }
+	const Pull& pull = *bullet->GetData().traits.around.pull;
+
+	Vector2 pos = ToXZ(enemy->GetTransform().translate);
+	const Vector2 toCenter = bullet->GetCollider().center - pos;
+	const float distance = Length(toCenter);
+	if (distance > pull.radius || distance <= 0.0001f) { return; }
+
+	float speed = pull.speed;
+	switch (enemy->GetRank()) {
+	case EnemyRank::Elite: speed *= kPullRateElite; break;
+	case EnemyRank::Boss:  speed *= kPullRateBoss; break;
+	default: break;
+	}
+	// 中心を通り過ぎない
+	const Vector2 move = toCenter / distance * (std::min)(speed * GameContext::GetInstance().GetDeltatime(), distance);
+
+	// 壁と、飛べない敵は穴の手前で止まる
+	pos.x += move.x;
+	mapCheck->ResolveCollisionX(pos, enemy->GetRadius(), enemy->CanFly());
+	pos.y += move.y;
+	mapCheck->ResolveCollisionY(pos, enemy->GetRadius(), enemy->CanFly());
+	enemy->SetPosition(pos);
 }
 
 void CollisionChecker::CheckEnemy(Enemy* enemy, DamageArea* area, Player* player) {

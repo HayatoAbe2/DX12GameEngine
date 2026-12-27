@@ -1,5 +1,6 @@
 #pragma once
 #include "Objects/Character/Character.h"
+#include <vector>
 
 class Player;
 class Enemy;
@@ -26,8 +27,14 @@ public:
 	// プレイヤーとエリア
 	void CheckPlayer(Player* player, DamageArea* area);
 
-	// 敵と自弾
-	void CheckEnemy(Enemy* enemy, Bullet* bullet, Player* player);
+	// 敵と自弾。当たったら true
+	bool CheckEnemy(Enemy* enemy, Bullet* bullet, Player* player);
+	// 電撃を、弾が当たった敵(first)から近くの敵へ伝える(電撃の弾でなければ何もしない)
+	void SpreadVolt(Enemy* first, Bullet* bullet, Player* player, const std::vector<Enemy*>& enemies, const MapCheck* mapCheck);
+	// 弾が、触れた相手の弾を消す
+	void CheckEraseBullet(Bullet* eraser, Bullet* other);
+	// 弾が、まわりの敵を引き寄せる
+	void PullEnemy(Enemy* enemy, Bullet* bullet, const MapCheck* mapCheck);
 	// 敵とエリア
 	void CheckEnemy(Enemy* enemy, DamageArea* area, Player* player);
 
@@ -44,6 +51,10 @@ private:
 	// 攻撃に付いた状態異常を溜める(凍った瞬間にエフェクトを出す)
 	// attacker: 炎上の補正(パッシブ)を持つ攻撃者。敵の攻撃なら nullptr
 	void ApplyStatus(Character* target, const StatusStack& stack, const Player* attacker);
+
+	// 引き寄せる速さの倍率(強敵・ボスには効きにくくする)
+	static constexpr float kPullRateElite = 0.5f;
+	static constexpr float kPullRateBoss = 0.2f;
 
 	EffectManager* effectManager_;
 	DamageAreaManager* damageAreaManager_;

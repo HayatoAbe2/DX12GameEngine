@@ -1,6 +1,7 @@
 #pragma once
 #include "GameCommon.h"
 #include "Objects/Attack/AttackData.h"
+#include <functional>
 #include <memory>
 #include <vector>
 
@@ -12,6 +13,7 @@ struct AttackContext {
 	Character* user = nullptr;	// 撃つキャラ
 	Vector2 target{};			// 狙う相手の位置(XZ)
 	BulletManager* bulletManager = nullptr;
+	std::function<bool(const SummonShape&)> summon;	// 敵を召喚する(1体でも出せたら true。無ければ召喚しない)
 };
 
 /// <summary>
@@ -38,6 +40,7 @@ private:
 	void Emit(const FanShape& shape, const BulletData& bullet, float direction, const Vector2& target, const AttackContext& context) const;
 	void Emit(const ScatterShape& shape, const BulletData& bullet, float direction, const Vector2& target, const AttackContext& context) const;
 	void Emit(const AreaShape& shape, const BulletData& bullet, float direction, const Vector2& target, const AttackContext& context) const;
+	void Emit(const SummonShape& shape, const BulletData& bullet, float direction, const Vector2& target, const AttackContext& context) const;
 
 	// 弾を1発撃つ
 	void AddBullet(const BulletData& bullet, float direction, const AttackContext& context) const;

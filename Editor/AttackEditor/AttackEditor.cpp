@@ -17,7 +17,7 @@
 
 namespace {
 	bool UsesBullet(const AttackData& attack, const std::string& bulletKey) {
-		return std::any_of(attack.shots.begin(), attack.shots.end(), [&](const AttackShot& shot) { return shot.bulletName == bulletKey; });
+		return std::any_of(attack.shots.begin(), attack.shots.end(), [&](const AttackShot& shot) { return shot.UsesBullet() && shot.bulletName == bulletKey; });
 	}
 
 	void ReplaceBulletName(AttackData& attack, const std::string& oldName, const std::string& newName) {
@@ -166,6 +166,7 @@ std::shared_ptr<const AttackData> AttackEditor::MakeTestAttack() {
 
 	auto attack = std::make_shared<AttackData>(entry->data);
 	for (AttackShot& shot : attack->shots) {
+		if (!shot.UsesBullet()) { continue; }
 		shot.bullet = bullets_.Find(shot.bulletName)->data; // 無い弾は ValidateAttack でエラーになる
 		shot.bullet.source = attack->name;
 	}
@@ -175,7 +176,14 @@ std::shared_ptr<const AttackData> AttackEditor::MakeTestAttack() {
 std::vector<DataIssue> AttackEditor::ValidateAttack(const AttackData& attack) {
 	std::vector<DataIssue> issues = AttackSerializer::Validate(attack);
 	std::vector<std::string> checked; // 同じ弾の問題を何度も出さない
+	const std::vector<std::string> enemyNames = enemyNames_ ? enemyNames_() : std::vector<std::string>();
 	for (const AttackShot& shot : attack.shots) {
+		if (const SummonShape* summon = std::get_if<SummonShape>(&shot.shape)) {
+			if (std::find(enemyNames.begin(), enemyNames.end(), summon->enemyName) == enemyNames.end()) {
+				issues.push_back({ true, std::format("召喚する敵「{}」が見つかりません", summon->enemyName) });
+			}
+			continue;
+		}
 		if (std::find(checked.begin(), checked.end(), shot.bulletName) != checked.end()) { continue; }
 		checked.push_back(shot.bulletName);
 
@@ -269,6 +277,15 @@ void AttackEditor::RenameBullet(const std::string& newKey) {
 	attacks_.TransformAll([&](AttackData& attack) { ReplaceBulletName(attack, oldKey, newKey); });
 	status_ = "名前を変えました: 弾 " + oldKey + " → " + newKey;
 	NotifyApplied();
+}
+
+void AttackEditor::RenameEnemy(const std::string& oldName, const std::string& newName) {
+	attacks_.TransformAll([&](AttackData& attack) {
+		for (AttackShot& shot : attack.shots) {
+			SummonShape* summon = std::get_if<SummonShape>(&shot.shape);
+			if (summon && summon->enemyName == oldName) { summon->enemyName = newName; }
+		}
+		});
 }
 
 // ----------------------------------------------------------------
@@ -469,7 +486,8 @@ void AttackEditor::DrawShots([[maybe_unused]] AttackData& attack) {
 	for (int i = 0; i < count; ++i) {
 		ImGui::PushID(i);
 		// ### から後ろだけがIDになるので、形や弾を変えても開いたまま
-		const std::string label = std::format("発射{}: {} / {}###shot", i + 1, DataFieldInput::TypeLabel(shots[i].shape), shots[i].bulletName);
+		const SummonShape* summon = std::get_if<SummonShape>(&shots[i].shape);
+		const std::string label = std::format("発射{}: {} / {}###shot", i + 1, DataFieldInput::TypeLabel(shots[i].shape), summon ? summon->enemyName : shots[i].bulletName);
 		if (ImGui::CollapsingHeader(label.c_str(), ImGuiTreeNodeFlags_DefaultOpen)) {
 			ImGui::Indent();
 			ImGui::BeginDisabled(i == 0);
@@ -499,7 +517,7 @@ void AttackEditor::DrawShots([[maybe_unused]] AttackData& attack) {
 
 	if (ImGui::Button("発射を追加")) {
 		AttackShot shot;
-		if (!shots.empty()) {
+		if (!shots.empty() && !shots.back().bulletName.empty()) {
 			shot.bulletName = shots.back().bulletName;
 		} else if (!bullets_.Entries().empty()) {
 			shot.bulletName = bullets_.Entries().front().key;
@@ -512,13 +530,22 @@ void AttackEditor::DrawShots([[maybe_unused]] AttackData& attack) {
 void AttackEditor::DrawShot([[maybe_unused]] AttackShot& shot) {
 #ifdef USE_IMGUI
 	// ---- 何を ----
-	if (ImGui::BeginCombo("弾", shot.bulletName.c_str())) {
+	SummonShape* summon = std::get_if<SummonShape>(&shot.shape);
+	if (summon) {
+		if (ImGui::BeginCombo("召喚する敵", summon->enemyName.c_str())) {
+			for (const std::string& name : enemyNames_ ? enemyNames_() : std::vector<std::string>()) {
+				if (ImGui::Selectable(name.c_str(), name == summon->enemyName)) { summon->enemyName = name; }
+			}
+			ImGui::EndCombo();
+		}
+		EditorUtil::Note("試し撃ちでは召喚しません。敵エディタで、この攻撃を使う敵を出して確かめてください");
+	} else if (ImGui::BeginCombo("弾", shot.bulletName.c_str())) {
 		for (const BulletList::Entry& bullet : bullets_.Entries()) {
 			if (ImGui::Selectable(bullet.key.c_str(), bullet.key == shot.bulletName)) { shot.bulletName = bullet.key; }
 		}
 		ImGui::EndCombo();
 	}
-	if (const BulletList::Entry* bullet = bullets_.Find(shot.bulletName)) {
+	if (const BulletList::Entry* bullet = summon ? nullptr : bullets_.Find(shot.bulletName)) {
 		const BulletData& b = bullet->data;
 		ImGui::ColorButton("##color", ImVec4(b.color.x, b.color.y, b.color.z, b.color.w));
 		ImGui::SameLine();
@@ -539,7 +566,8 @@ void AttackEditor::DrawShot([[maybe_unused]] AttackShot& shot) {
 	const bool isRepeat = shot.repeatCount > 1;
 	if (isRepeat) { EditorUtil::DragFloat("撃つ間隔(秒)", &shot.interval, 0.005f, 0.0f, kMaxShotTime); }
 
-	// ---- どこへ ----
+	// ---- どこへ ----(召喚は狙わない)
+	if (!shot.UsesBullet()) { return; }
 	if (ImGui::BeginCombo("狙い方", kAimTexts[size_t(shot.aim)].label)) {
 		for (size_t i = 0; i < kAimTexts.size(); ++i) {
 			if (ImGui::Selectable(kAimTexts[i].label, size_t(shot.aim) == i)) { shot.aim = ShotAim(i); }

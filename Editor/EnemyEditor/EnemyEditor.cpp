@@ -9,6 +9,7 @@
 #include <cmath>
 #include <filesystem>
 #include <format>
+#include <limits>
 
 #ifdef USE_IMGUI
 #include "imgui.h"
@@ -28,11 +29,11 @@ namespace {
 		});
 	}
 
-	// 攻撃の射程の目安(いちばん遠くまで届く発射。範囲攻撃は相手の足元に置くので届かないことはない)
+	// 攻撃の射程の目安(いちばん遠くまで届く発射。範囲攻撃は相手の足元に置き、召喚は相手に届かなくてよいので、制限なし)
 	float EstimateRange(const AttackData& attack) {
 		float range = 0.0f;
 		for (const AttackShot& shot : attack.shots) {
-			if (std::holds_alternative<AreaShape>(shot.shape)) { return WeaponSerializer::kMaxRange; }
+			if (std::holds_alternative<AreaShape>(shot.shape) || !shot.UsesBullet()) { return WeaponSerializer::kMaxRange; }
 			range = (std::max)(range, WeaponSerializer::EstimateRange(shot.bullet));
 		}
 		return range;
@@ -62,16 +63,27 @@ namespace {
 	// 攻撃の目安(表示名・1発のダメージ・射程)
 	void DrawAttackSummary(const AttackData& attack) {
 		if (attack.shots.empty()) { return; }
-		float minDamage = attack.shots.front().bullet.damage;
-		float maxDamage = minDamage;
+		float minDamage = (std::numeric_limits<float>::max)();
+		float maxDamage = 0.0f;
+		std::string summonText;
+		bool hasBullet = false;
 		for (const AttackShot& shot : attack.shots) {
+			if (const SummonShape* summon = std::get_if<SummonShape>(&shot.shape)) {
+				summonText += std::format(" / {}を{}体召喚", summon->enemyName, summon->enemyCount);
+				continue;
+			}
+			hasBullet = true;
 			minDamage = (std::min)(minDamage, shot.bullet.damage);
 			maxDamage = (std::max)(maxDamage, shot.bullet.damage);
+		}
+		if (!hasBullet) {
+			ImGui::TextDisabled("    %s%s", attack.name.c_str(), summonText.c_str());
+			return;
 		}
 		const std::string damage = minDamage == maxDamage ? std::format("{:.1f}", minDamage) : std::format("{:.1f}〜{:.1f}", minDamage, maxDamage);
 		const float range = EstimateRange(attack);
 		const std::string rangeText = range >= WeaponSerializer::kMaxRange ? "制限なし" : std::format("{:.1f}", range);
-		ImGui::TextDisabled("    %s / ダメージ %s / 射程 %s", attack.name.c_str(), damage.c_str(), rangeText.c_str());
+		ImGui::TextDisabled("    %s / ダメージ %s / 射程 %s%s", attack.name.c_str(), damage.c_str(), rangeText.c_str(), summonText.c_str());
 	}
 
 	// 使う攻撃の一覧(選択・並べ替え・削除・追加)
@@ -327,7 +339,7 @@ bool EnemyEditor::Rename(const std::string& newKey, bool updateRefs) {
 		return false;
 	}
 
-	// 先に参照元(出現率のファイル)を書き換える。失敗したら何も変わらない
+	// 先に参照元(出現率のファイルと、召喚する攻撃)を書き換える。失敗したら何も変わらない
 	if (updateRefs) {
 		const NameReferences::Result r = NameReferences::FindOrRenameEnemyUsers(oldKey, newKey, true);
 		if (!r.ok) { status_ = "名前を変えられませんでした: " + r.error; return false; }
@@ -347,6 +359,7 @@ bool EnemyEditor::Rename(const std::string& newKey, bool updateRefs) {
 	entry->key = newKey;
 	entry->history.MarkSaved();
 	status_ = "名前を変えました: " + oldKey + " → " + newKey;
+	if (updateRefs && onEnemyRenamed_) { onEnemyRenamed_(oldKey, newKey); }
 	if (onApplied_) { onApplied_(); }
 	return true;
 }
@@ -488,13 +501,13 @@ void EnemyEditor::DrawPopups() {
 				ImGui::TextColored(EditorUtil::kErrorColor, "%s", problem.c_str());
 			}
 
-			// この敵を使っている出現率ファイル
+			// この敵を使っている出現率ファイルと、召喚する攻撃
 			const NameReferences::Result users = NameReferences::FindOrRenameEnemyUsers(e->key, std::string(), false);
 			if (!users.locations.empty()) {
-				ImGui::Checkbox("出現率のファイルも新しい名前に書き換える", &renameUpdateRefs_);
+				ImGui::Checkbox("使っている場所も新しい名前に書き換える", &renameUpdateRefs_);
 				for (const std::string& location : users.locations) { ImGui::BulletText("%s", location.c_str()); }
 				if (!renameUpdateRefs_) {
-					ImGui::TextColored(EditorUtil::kWarnColor, "書き換えないと、これらのファイルでこの敵が出なくなります");
+					ImGui::TextColored(EditorUtil::kWarnColor, "書き換えないと、これらの場所でこの敵が出なくなります");
 				}
 			}
 			if (!e->isNew) {
@@ -516,7 +529,7 @@ void EnemyEditor::DrawPopups() {
 	if (ImGui::BeginPopupModal("敵を削除", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
 		if (const Entry* e = Selected()) {
 			ImGui::Text("「%s」を削除します。", e->key.c_str());
-			if (!e->isNew) { ImGui::TextDisabled("出現率のファイルがこの名前を使っていないか確認してください。"); }
+			if (!e->isNew) { ImGui::TextDisabled("出現率のファイルと、召喚する攻撃がこの名前を使っていないか確認してください。"); }
 		}
 		if (ImGui::Button("削除する")) {
 			DeleteSelected();
@@ -663,6 +676,8 @@ void EnemyEditor::DrawEditor(Entry& entry) {
 			EditorUtil::DragFloat("攻撃範囲", &s.attackRadius, 0.1f, -1.0f, 1000.0f, "%.1f");
 			EditorUtil::DragFloat("スタン耐性", &s.stunResist, 0.1f, 0.0f, 100.0f, "%.1f");
 			ImGui::Checkbox("飛行", &s.canFly);
+			ImGui::Checkbox("固定(その場から動かない)", &s.isFixed);
+			if (ImGui::IsItemHovered()) { ImGui::SetTooltip("歩かず、押されてもノックバックでも動きません。移動速度は使いません\nプレイヤーを見つけた後は、壁越しでも攻撃します"); }
 
 			ContactDamage contactDefault{};
 			contactDefault.damage = 3.0f;
