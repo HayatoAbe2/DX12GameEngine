@@ -127,6 +127,16 @@ FloorConfig FromJson(const json& j) {
 			d.damageRate = Get(item, "damageRate", d.damageRate);
 			d.hpRate = Get(item, "hpRate", d.hpRate);
 			d.moneyRate = Get(item, "moneyRate", d.moneyRate);
+			ParseRoomSize(Get<std::string>(item, "roomSize", ""), d.roomSize); // 書かれていなければ既定のまま
+			d.minDepth = Get(item, "minDepth", d.minDepth);
+		}
+	}
+
+	// 大きさごとの戦闘部屋(書かれた大きさだけ置き換える)
+	const auto combatRooms = j.find("combatRooms");
+	if (combatRooms != j.end() && combatRooms->is_object()) {
+		for (int i = 0; i < kRoomSizeCount; ++i) {
+			c.combatRooms[i] = Get(*combatRooms, RoomSizeKey(RoomSize(i)), c.combatRooms[i]);
 		}
 	}
 
@@ -166,7 +176,16 @@ ojson ToJson(const FloorConfig& c) {
 			{ "enemyCountRate", F(d.enemyCountRate) },
 			{ "damageRate", F(d.damageRate) },
 			{ "hpRate", F(d.hpRate) },
-			{ "moneyRate", F(d.moneyRate) } });
+			{ "moneyRate", F(d.moneyRate) },
+			{ "roomSize", RoomSizeKey(d.roomSize) },
+			{ "minDepth", d.minDepth } });
+	}
+
+	j["combatRooms"] = ojson::object();
+	for (int i = 0; i < kRoomSizeCount; ++i) {
+		std::vector<int> rooms = c.combatRooms[i];
+		std::sort(rooms.begin(), rooms.end());
+		j["combatRooms"][RoomSizeKey(RoomSize(i))] = rooms;
 	}
 	return j;
 }
@@ -244,10 +263,34 @@ std::vector<DataIssue> Validate(const FloorConfig& c) {
 		if (d.damageRate < 0.0f) { error(name + ": 攻撃力の倍率は0以上にしてください"); }
 		if (d.hpRate <= 0.0f) { error(name + ": HPの倍率は0より大きくしてください"); }
 		if (d.moneyRate < 0.0f) { error(name + ": お金の倍率は0以上にしてください"); }
+		if (d.minDepth < 1) { error(name + ": 出現開始階層は1以上にしてください"); }
 		if (d.weight > 0.0f) { anyDifficulty = true; }
 	}
 	if (!anyDifficulty) {
 		warn("難易度の重みが全て0です(全て難易度" + std::to_string(kBaseDifficulty) + "になります)");
+	}
+
+	if (anyDifficulty && std::none_of(c.difficulties.begin(), c.difficulties.end(),
+		[](const DifficultyLevel& d) { return d.weight > 0.0f && d.minDepth <= 1; })) {
+		warn("1階層から出る難易度がありません(出る階層までは難易度" + std::to_string(kBaseDifficulty) + "になります)");
+	}
+
+	// 大きさごとの戦闘部屋
+	bool anyCombatRoom = false;
+	for (const auto& rooms : c.combatRooms) {
+		if (!rooms.empty()) { anyCombatRoom = true; }
+		for (int number : rooms) {
+			if (number < 1) { error("戦闘部屋の番号は1以上にしてください"); }
+		}
+	}
+	if (!anyCombatRoom) { error("戦闘部屋が1つも選ばれていません"); }
+	for (int i = 0; i < kRoomSizeCount; ++i) {
+		const RoomSize size = RoomSize(i);
+		const bool isUsed = std::any_of(c.difficulties.begin(), c.difficulties.end(),
+			[size](const DifficultyLevel& d) { return d.weight > 0.0f && d.roomSize == size; });
+		if (anyCombatRoom && isUsed && c.combatRooms[i].empty()) {
+			warn(std::string("大きさ「") + RoomSizeLabel(size) + "」の戦闘部屋がありません(近い大きさの部屋になります)");
+		}
 	}
 
 	return issues;

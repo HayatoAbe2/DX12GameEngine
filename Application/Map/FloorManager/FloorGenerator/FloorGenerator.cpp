@@ -102,11 +102,21 @@ RoomType FloorGenerator::SelectRoomType() {
 	}
 }
 
-void FloorGenerator::LoadRoom(Room* room, Direction enterDir, std::vector<Room>& nextRooms, const std::vector<SideExit>& sideExits) {
+int FloorGenerator::SelectRoomNumber(const Room& room, const FloorConfig& config) {
+	if (room.type == RoomType::Combat) {
+		const std::vector<int>& rooms = config.CombatRoomsOf(config.DifficultyOf(room.plan.difficulty).roomSize);
+		if (!rooms.empty()) {
+			return rooms[RunRandom::Get().Int(RandomStream::Map, 0, int(rooms.size()) - 1)];
+		}
+	}
+	return RunRandom::Get().Int(RandomStream::Map, 1, int(roomNumberRange[int(room.type)]));
+}
+
+void FloorGenerator::LoadRoom(Room* room, Direction enterDir, std::vector<Room>& nextRooms, const FloorConfig& config, const std::vector<SideExit>& sideExits) {
 	auto& ctx = GameContext::GetInstance();
 	auto& scene = ctx.Scene();
 
-	int num = RunRandom::Get().Int(RandomStream::Map, 1, int(roomNumberRange[int(room->type)]));
+	const int num = SelectRoomNumber(*room, config);
 	std::string roomName;
 	switch (room->type) {
 	case RoomType::Start:

@@ -9,7 +9,7 @@
 /// <summary>
 /// フロアエディタ(ImGui)。Resources/Data/Floor/FloorConfig.json を編集して保存する
 /// ・固定設定: ボス部屋(最後の部屋)の階層、階層ごとに種類を固定する部屋(確定ショップなど)
-/// ・確率設定: 部屋タイプの出現確率と連続の補正、報酬の確率(部屋タイプごと)
+/// ・確率設定: 部屋タイプの出現確率と連続の補正、難易度、戦闘部屋の大きさ、報酬の確率(部屋タイプごと)
 /// </summary>
 class FloorEditor {
 public:
@@ -28,9 +28,11 @@ private:
 	bool Save();
 	std::string Snapshot() const;
 	std::vector<DataIssue> CollectIssues() const;
+	void ScanCombatRooms();	// 戦闘部屋のファイルを探す
 
 	void DrawFixedTab();
 	void DrawRateTab();
+	void DrawCombatRooms();
 	void DrawReward(const char* title, RoomType type);
 	void DrawPopups();
 	void AddFixedRoom();
@@ -40,6 +42,7 @@ private:
 	EditHistory history_;     // 保存済みとの差分(未保存の判定用)
 	std::string status_;
 	bool hasError_ = false;
+	std::vector<int> combatRoomFiles_;	// ある戦闘部屋のファイルの番号(combatRoom番号.json)
 
 	// 確率プレビュー
 	int previewDepth_ = 1;

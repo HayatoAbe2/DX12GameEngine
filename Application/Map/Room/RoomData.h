@@ -88,5 +88,5 @@ struct SideExit {
 	Room* room = nullptr;
 };
 
-// 抽選範囲の数
-constexpr unsigned int roomNumberRange[int(RoomType::Count)] = {1,7,1,1,1,1,1,1};
+// 抽選範囲の数(戦闘部屋は大きさごとに FloorConfig::combatRooms から選ぶので、ここの値は使わない)
+constexpr unsigned int roomNumberRange[int(RoomType::Count)] = {1,1,1,1,1,1,1,1};

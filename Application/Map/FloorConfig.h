@@ -45,6 +45,10 @@ struct RewardRate {
 	int moneyAmount = 30;
 };
 
+// 戦闘部屋の大きさ(どの部屋がどの大きさかは FloorConfig::combatRooms で決める)
+enum class RoomSize { Small, Medium, Large, Count };
+constexpr int kRoomSizeCount = int(RoomSize::Count);
+
 // 難易度1つ分の設定(通常の戦闘部屋だけに使う)
 struct DifficultyLevel {
 	float weight = 1.0f;		// 選ばれる重み
@@ -52,6 +56,8 @@ struct DifficultyLevel {
 	float damageRate = 1.0f;	// 敵の攻撃力の倍率
 	float hpRate = 1.0f;		// 敵のHPの倍率
 	float moneyRate = 1.0f;		// お金の倍率(敵が落とすお金・部屋の報酬のお金)
+	RoomSize roomSize = RoomSize::Medium;	// 使う部屋の大きさ
+	int minDepth = 1;			// この階層より前には出さない
 };
 
 /// <summary>
@@ -84,17 +90,23 @@ struct FloorConfig {
 		.common = 0, .rare = 0, .epic = 0, .legendary = 0, .moneyAmount = 30 }; // ボスはパッシブ固定
 
 	// 通常の戦闘部屋の難易度(1〜5)。3が敵データそのまま。
-	// 1段階ごとに 攻撃力±10%、HP±25%、出現数±20%、お金±15%
+	// 高いほど敵が多く・強く、部屋も広い
 	std::array<DifficultyLevel, kMaxDifficulty> difficulties = { {
-		{ 10.0f, 0.6f, 0.8f, 0.50f, 0.70f },
-		{ 20.0f, 0.8f, 0.9f, 0.75f, 0.85f },
-		{ 40.0f, 1.0f, 1.0f, 1.00f, 1.00f },
-		{ 20.0f, 1.2f, 1.1f, 1.25f, 1.15f },
-		{ 10.0f, 1.4f, 1.2f, 1.50f, 1.30f },
+		{ 10.0f, 0.5f,  0.8f, 0.50f, 0.70f, RoomSize::Small },
+		{ 20.0f, 0.75f, 0.9f, 0.75f, 0.85f, RoomSize::Small },
+		{ 40.0f, 1.0f,  1.0f, 1.00f, 1.00f, RoomSize::Medium },
+		{ 20.0f, 1.4f,  1.1f, 1.25f, 1.15f, RoomSize::Medium, 2 },
+		{ 10.0f, 1.8f,  1.2f, 1.50f, 1.30f, RoomSize::Large, 2 },
 	} };
 
-	// 難易度を決める(1〜5)。roll は 0以上1未満。重みが全て0なら基準の難易度
-	int ChooseDifficulty(float roll) const;
+	// 大きさごとの戦闘部屋の番号(combatRoom番号.json)。ここにない部屋は使わない
+	std::array<std::vector<int>, kRoomSizeCount> combatRooms = { { { 1, 2, 3 }, { 4, 5, 6, 7 }, { 8 } } };
+
+	// その大きさの戦闘部屋の番号。1つもなければ、近い大きさのもの(同じ近さなら小さい方)。全て空なら空
+	const std::vector<int>& CombatRoomsOf(RoomSize size) const;
+
+	// 階層 depth の部屋の難易度を決める(1〜5)。roll は 0以上1未満。選べる難易度がなければ基準の難易度
+	int ChooseDifficulty(int depth, float roll) const;
 
 	// 難易度の設定(範囲外・難易度なしなら、全て等倍の設定)
 	const DifficultyLevel& DifficultyOf(int difficulty) const;
@@ -124,3 +136,8 @@ const char* RoomTypeKey(RoomType type);                  // "Combat" など
 const char* RoomTypeLabel(RoomType type);                // 「戦闘」など
 const char* RoomFilePrefix(RoomType type);               // "combatRoom" など(+ 番号 + .json)。強敵はボスの部屋を使う
 bool ParseRoomType(const std::string& text, RoomType& out);
+
+// 戦闘部屋の大きさの名前(ファイルのキー・表示用)
+const char* RoomSizeKey(RoomSize size);                  // "Small" など
+const char* RoomSizeLabel(RoomSize size);                // 「小」など
+bool ParseRoomSize(const std::string& text, RoomSize& out);

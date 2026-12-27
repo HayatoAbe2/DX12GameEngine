@@ -65,9 +65,11 @@ RoomType FloorConfig::RoomTypeAt(int depth, RoomType parent, float roll) const {
 	return index >= 0 ? roomRates[index].type : RoomType::Combat; // 抽選できる物がなければ戦闘
 }
 
-int FloorConfig::ChooseDifficulty(float roll) const {
+int FloorConfig::ChooseDifficulty(int depth, float roll) const {
 	float weights[kMaxDifficulty] = {};
-	for (int i = 0; i < kMaxDifficulty; ++i) { weights[i] = difficulties[i].weight; }
+	for (int i = 0; i < kMaxDifficulty; ++i) {
+		if (depth >= difficulties[i].minDepth) { weights[i] = difficulties[i].weight; }
+	}
 	const int index = PickIndex(weights, kMaxDifficulty, roll);
 	return index >= 0 ? index + kMinDifficulty : kBaseDifficulty;
 }
@@ -76,6 +78,16 @@ const DifficultyLevel& FloorConfig::DifficultyOf(int difficulty) const {
 	static const DifficultyLevel kNormal{};
 	if (difficulty < kMinDifficulty || difficulty > kMaxDifficulty) { return kNormal; }
 	return difficulties[difficulty - kMinDifficulty];
+}
+
+const std::vector<int>& FloorConfig::CombatRoomsOf(RoomSize size) const {
+	const int base = std::clamp(int(size), 0, kRoomSizeCount - 1);
+	for (int distance = 0; distance < kRoomSizeCount; ++distance) {
+		for (int index : { base - distance, base + distance }) {
+			if (index >= 0 && index < kRoomSizeCount && !combatRooms[index].empty()) { return combatRooms[index]; }
+		}
+	}
+	return combatRooms[base];
 }
 
 const RewardRate& FloorConfig::RewardOf(RoomType type) const {
@@ -158,6 +170,32 @@ const char* RoomFilePrefix(RoomType type) {
 	case RoomType::Tutorial: return "tutorialRoom";
 	default:               return "combatRoom";
 	}
+}
+
+const char* RoomSizeKey(RoomSize size) {
+	switch (size) {
+	case RoomSize::Small: return "Small";
+	case RoomSize::Large: return "Large";
+	default:              return "Medium";
+	}
+}
+
+const char* RoomSizeLabel(RoomSize size) {
+	switch (size) {
+	case RoomSize::Small: return "小";
+	case RoomSize::Large: return "大";
+	default:              return "中";
+	}
+}
+
+bool ParseRoomSize(const std::string& text, RoomSize& out) {
+	for (int i = 0; i < kRoomSizeCount; ++i) {
+		if (text == RoomSizeKey(RoomSize(i))) {
+			out = RoomSize(i);
+			return true;
+		}
+	}
+	return false;
 }
 
 bool ParseRoomType(const std::string& text, RoomType& out) {

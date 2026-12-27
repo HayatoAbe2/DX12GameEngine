@@ -16,6 +16,13 @@ namespace {
 // 部屋ファイルのフォルダ(FloorGenerator::LoadRoom と同じ)
 constexpr const char* kRoomDir = "Resources/Debug/SceneEditor/";
 
+// 戦闘部屋のファイルを探す番号の上限
+constexpr int kMaxCombatRoomNumber = 99;
+
+std::string CombatRoomPath(int number) {
+	return std::string(kRoomDir) + RoomFilePrefix(RoomType::Combat) + std::to_string(number) + ".json";
+}
+
 } // namespace
 
 FloorEditor::FloorEditor(const std::string& filePath) : path_(filePath) {
@@ -23,7 +30,17 @@ FloorEditor::FloorEditor(const std::string& filePath) : path_(filePath) {
 	status_.clear();
 }
 
+void FloorEditor::ScanCombatRooms() {
+	combatRoomFiles_.clear();
+	for (int number = 1; number <= kMaxCombatRoomNumber; ++number) {
+		std::error_code ec;
+		if (std::filesystem::exists(CombatRoomPath(number), ec)) { combatRoomFiles_.push_back(number); }
+	}
+}
+
 void FloorEditor::Load() {
+	ScanCombatRooms();
+
 	FloorConfig loaded;
 	if (!FloorConfigSerializer::Load(path_, loaded)) {
 		status_ = "読み込めません(JSONが壊れています): " + path_;
@@ -64,6 +81,14 @@ std::vector<DataIssue> FloorEditor::CollectIssues() const {
 	for (const auto& fixed : config_.fixedRooms) { used.insert(int(fixed.type)); }
 	for (const auto& rate : config_.roomRates) {
 		if (rate.weight > 0.0f) { used.insert(int(rate.type)); }
+	}
+	used.erase(int(RoomType::Combat)); // 戦闘部屋は、下で使う番号を全て調べる
+	for (const auto& rooms : config_.combatRooms) {
+		for (int number : rooms) {
+			if (std::find(combatRoomFiles_.begin(), combatRoomFiles_.end(), number) == combatRoomFiles_.end()) {
+				issues.push_back({ true, "戦闘部屋のファイルがありません: " + CombatRoomPath(number) });
+			}
+		}
 	}
 	for (int t : used) {
 		const std::string file = std::string(kRoomDir) + RoomFilePrefix(RoomType(t)) + "1.json";
@@ -303,7 +328,7 @@ void FloorEditor::DrawRateTab() {
 		float difficultyTotal = 0.0f;
 		for (const auto& d : config_.difficulties) { difficultyTotal += (std::max)(d.weight, 0.0f); }
 
-		if (ImGui::BeginTable("difficulties", 7, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) {
+		if (ImGui::BeginTable("difficulties", 9, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) {
 			ImGui::TableSetupColumn("難易度");
 			ImGui::TableSetupColumn("重み");
 			ImGui::TableSetupColumn("確率");
@@ -311,6 +336,8 @@ void FloorEditor::DrawRateTab() {
 			ImGui::TableSetupColumn("攻撃力(倍)");
 			ImGui::TableSetupColumn("HP(倍)");
 			ImGui::TableSetupColumn("お金(倍)");
+			ImGui::TableSetupColumn("部屋");
+			ImGui::TableSetupColumn("開始階層");
 			ImGui::TableHeadersRow();
 
 			for (int i = 0; i < int(config_.difficulties.size()); ++i) {
@@ -352,13 +379,34 @@ void FloorEditor::DrawRateTab() {
 				ImGui::InputFloat("##money", &d.moneyRate, 0.0f, 0.0f, "%.2f");
 				d.moneyRate = (std::max)(d.moneyRate, 0.0f);
 
+				ImGui::TableSetColumnIndex(7);
+				ImGui::SetNextItemWidth(-FLT_MIN);
+				if (ImGui::BeginCombo("##roomSize", RoomSizeLabel(d.roomSize))) {
+					for (int s = 0; s < kRoomSizeCount; ++s) {
+						const bool selected = (RoomSize(s) == d.roomSize);
+						if (ImGui::Selectable(RoomSizeLabel(RoomSize(s)), selected)) { d.roomSize = RoomSize(s); }
+						if (selected) { ImGui::SetItemDefaultFocus(); }
+					}
+					ImGui::EndCombo();
+				}
+
+				ImGui::TableSetColumnIndex(8);
+				ImGui::SetNextItemWidth(-FLT_MIN);
+				ImGui::InputInt("##minDepth", &d.minDepth, 0, 0);
+				d.minDepth = (std::max)(d.minDepth, 1);
+
 				ImGui::PopID();
 			}
 			ImGui::EndTable();
 		}
 		Note("出現数: 部屋で出る敵の種類の数に掛けて四捨五入します(最低1)。群れで出る敵は、それぞれの出現数のままです。");
+		Note("部屋に置いた出現地点より敵が多いときは、足りない分を空いた床に自動で足します。");
 		Note("お金: 敵が落とすお金と、部屋の報酬がお金のときの額に掛けて四捨五入します。");
+		Note("部屋: 使う戦闘部屋の大きさです。どの部屋がどの大きさかは、下の「戦闘部屋の大きさ」で決めます。");
+		Note("開始階層: この階層より前には選ばれません。確率は、全ての難易度が選べる階層での値です。");
 	}
+
+	DrawCombatRooms();
 
 	// 報酬の確率
 	ImGui::SeparatorText("報酬の確率");
@@ -366,6 +414,56 @@ void FloorEditor::DrawRateTab() {
 	DrawReward("戦闘", RoomType::Combat);
 	DrawReward("強敵", RoomType::Elite);
 	DrawReward("ボス", RoomType::Boss);
+}
+
+void FloorEditor::DrawCombatRooms() {
+	ImGui::SeparatorText("戦闘部屋の大きさ");
+	Note("部屋ファイルごとに、大・中・小のどれで使うかを選びます。同じ大きさの部屋からは、同じ確率で選ばれます。");
+	Note("部屋ファイル(combatRoom番号.json)を増やしたときは、「再読込」で一覧に出ます。");
+
+	constexpr const char* kUnusedLabel = "使わない";
+	if (ImGui::BeginTable("combatRooms", 2, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingFixedFit)) {
+		ImGui::TableSetupColumn("部屋ファイル");
+		ImGui::TableSetupColumn("大きさ", ImGuiTableColumnFlags_WidthFixed, 140.0f);
+		ImGui::TableHeadersRow();
+
+		// ファイルがなくても、設定に書かれている番号は出す(外せるように)
+		std::set<int> numbers(combatRoomFiles_.begin(), combatRoomFiles_.end());
+		for (const auto& rooms : config_.combatRooms) { numbers.insert(rooms.begin(), rooms.end()); }
+
+		for (int number : numbers) {
+			int current = -1; // 使わない
+			for (int s = 0; s < kRoomSizeCount; ++s) {
+				const auto& rooms = config_.combatRooms[s];
+				if (std::find(rooms.begin(), rooms.end(), number) != rooms.end()) { current = s; break; }
+			}
+
+			ImGui::PushID(number);
+			ImGui::TableNextRow();
+			ImGui::TableSetColumnIndex(0);
+			ImGui::Text("%s%d", RoomFilePrefix(RoomType::Combat), number);
+
+			ImGui::TableSetColumnIndex(1);
+			ImGui::SetNextItemWidth(-FLT_MIN);
+			if (ImGui::BeginCombo("##size", current >= 0 ? RoomSizeLabel(RoomSize(current)) : kUnusedLabel)) {
+				for (int s = -1; s < kRoomSizeCount; ++s) {
+					const bool selected = (s == current);
+					if (ImGui::Selectable(s >= 0 ? RoomSizeLabel(RoomSize(s)) : kUnusedLabel, selected) && !selected) {
+						for (auto& rooms : config_.combatRooms) { std::erase(rooms, number); }
+						if (s >= 0) {
+							// 番号順に入れる(ファイルの並びと同じ)
+							auto& rooms = config_.combatRooms[s];
+							rooms.insert(std::lower_bound(rooms.begin(), rooms.end(), number), number);
+						}
+					}
+					if (selected) { ImGui::SetItemDefaultFocus(); }
+				}
+				ImGui::EndCombo();
+			}
+			ImGui::PopID();
+		}
+		ImGui::EndTable();
+	}
 }
 
 void FloorEditor::DrawReward(const char* title, RoomType type) {

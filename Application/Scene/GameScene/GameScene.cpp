@@ -430,7 +430,7 @@ void GameScene::Update() {
 			if (!isLoaded_) {
 				 itemManager_->SetReward(floorManager_->GetCurrentPlan().reward);
 				itemManager_->Load();
-				enemyManager_->Load(randomSettings_.get());
+				enemyManager_->Load(randomSettings_.get(), *mapTile_);
 				// チュートリアル部屋の床の武器・ダミーの敵(読み込みで消えるので、その後に置く)
 				tutorial_->PlaceRoomObjects(itemManager_.get(), enemyManager_.get());
 			}

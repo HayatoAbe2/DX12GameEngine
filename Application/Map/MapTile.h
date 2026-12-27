@@ -34,7 +34,7 @@ public:
 	const std::vector<std::vector<Tile>>& GetMap() const { return map_; }
 	int GetWidth() { return mapWidth_; }
 	int GetHeight() { return mapHeight_; }
-	float GetTileSize() { return tileSize_; }
+	float GetTileSize() const { return tileSize_; }
 
 private:
 	std::vector<std::vector<Tile>> map_;

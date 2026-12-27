@@ -7,6 +7,7 @@
 #include "Objects/Attack/AttackCatalog.h"
 #include "Objects/Bullet/BulletManager.h"
 #include "Map/MapCheck.h"
+#include "Map/MapTile.h"
 #include "Engine/Scene/BaseScene/BaseScene.h"
 #include "Engine/SceneObject/SceneObject.h"
 #include "Objects/Item/ItemManager.h"
@@ -16,6 +17,7 @@
 
 #include <algorithm>
 #include <fstream>
+#include <limits>
 #include <cassert>
 #include <Externals/nlohmann/json.hpp>
 
@@ -237,7 +239,62 @@ void EnemyManager::Reset() {
 	isSpawned_.clear();
 }
 
-void EnemyManager::Load(RandomSettings* random) {
+void EnemyManager::AddExtraSpawnPositions(std::vector<Vector2>& positions, int count, const MapTile& mapTile) const {
+	if (int(positions.size()) >= count) { return; }
+
+	const auto& map = mapTile.GetMap();
+	const int height = int(map.size());
+	const int width = height > 0 ? int(map[0].size()) : 0;
+	const float tileSize = mapTile.GetTileSize();
+	const Vector2 startPos = floorManager_->GetStartPos();
+
+	// 候補: 出現範囲の中で、周り8マスも床で、部屋の入り口から離れた床
+	std::vector<Vector2> candidates;
+	for (int y = 1; y < height - 1; ++y) {
+		for (int x = 1; x < width - 1; ++x) {
+			bool isOpen = true;
+			for (int dy = -1; dy <= 1 && isOpen; ++dy) {
+				for (int dx = -1; dx <= 1; ++dx) {
+					if (map[y + dy][x + dx] != Tile::Floor) { isOpen = false; break; }
+				}
+			}
+			if (!isOpen) { continue; }
+
+			const Vector2 pos = { float(x - width / 2) * tileSize, float(y - height / 2) * tileSize };
+			for (const AABB2D& area : spawnArea_) {
+				if (!CheckCollision(area, pos)) { continue; }
+				// プレイヤーが出現範囲に入る位置
+				const Vector2 entrance = {
+					std::clamp(startPos.x, area.min.x, area.max.x),
+					std::clamp(startPos.y, area.min.y, area.max.y) };
+				if (Length(pos - entrance) >= kExtraSpawnEntranceDistance) { candidates.push_back(pos); }
+				break;
+			}
+		}
+	}
+
+	while (int(positions.size()) < count && !candidates.empty()) {
+		// 他の出現地点から離れている候補。なければ、その中でいちばん離れているもの
+		std::vector<Vector2> spaced;
+		Vector2 farthest = candidates[0];
+		float farthestDistance = -1.0f;
+		for (const Vector2& candidate : candidates) {
+			float nearest = (std::numeric_limits<float>::max)();
+			for (const Vector2& pos : positions) { nearest = (std::min)(nearest, Length(candidate - pos)); }
+			if (nearest >= kExtraSpawnInterval) { spaced.push_back(candidate); }
+			if (nearest > farthestDistance) {
+				farthestDistance = nearest;
+				farthest = candidate;
+			}
+		}
+		if (farthestDistance <= 0.0f) { return; } // 全ての候補が埋まっている
+
+		positions.push_back(spaced.empty() ? farthest
+			: spaced[RunRandom::Get().Int(RandomStream::Spawn, 0, int(spaced.size()) - 1)]);
+	}
+}
+
+void EnemyManager::Load(RandomSettings* random, const MapTile& mapTile) {
 	LoadEnemyData();
 
 	isSpawned_.clear();
@@ -294,6 +351,8 @@ void EnemyManager::Load(RandomSettings* random) {
 		}
 		if (floorManager_->GetCurrentType() == RoomType::Boss) { spawnCount = kBossSpawnCount; }
 	}
+	// 部屋に置いた出現地点より敵が多いときは、足りない分を足す
+	AddExtraSpawnPositions(positions, spawnCount, mapTile);
 	spawnCount = min(spawnCount, int(positions.size()));
 
 	for (size_t i = 0; i < spawnCount; ++i) {

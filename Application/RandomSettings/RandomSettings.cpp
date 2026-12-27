@@ -75,7 +75,7 @@ RoomPlan RandomSettings::PlanRoom(RoomType type, int depth, const FloorConfig& c
 	// 通常の戦闘部屋だけ難易度を決め、敵の数に倍率をかける
 	int count = EnemyCount(type, depth);
 	if (type == RoomType::Combat) {
-		plan.difficulty = config.ChooseDifficulty(RunRandom::Get().Float(RandomStream::Map, 0.0f, 1.0f));
+		plan.difficulty = config.ChooseDifficulty(depth, RunRandom::Get().Float(RandomStream::Map, 0.0f, 1.0f));
 		const float rate = config.DifficultyOf(plan.difficulty).enemyCountRate;
 		count = (std::max)(1, int(std::lround(float(count) * rate)));
 	}

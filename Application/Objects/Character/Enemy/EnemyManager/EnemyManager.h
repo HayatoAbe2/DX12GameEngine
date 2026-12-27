@@ -5,6 +5,7 @@
 #include "Map/FloorManager/FloorManager.h"
 
 class MapCheck;
+class MapTile;
 class Player;
 class BulletManager;
 class ItemManager;
@@ -44,7 +45,8 @@ public:
 	// hpRate: 出てきたときの残りHPの割合(攻撃の途中の段階を試す用)
 	void RequestSpawn(Vector3 pos, const std::string& name, bool isPractice = false, float hpRate = 1.0f);
 	void Reset();
-	void Load(RandomSettings* random);
+	// mapTile: 今の部屋の地形(出現地点が足りないとき、空いた床を探す)
+	void Load(RandomSettings* random, const MapTile& mapTile);
 	void SpawnCheck(const Vector3& playerPos, MapCheck* mapCheck);
 
 	std::vector<Enemy*> GetEnemies();
@@ -68,7 +70,13 @@ private:
 	static constexpr int kDefaultSpawnCount = 3;				// 基本
 	static constexpr int kSpawnIncreaseDepths[] = { 2, 4, 6 };	// この深さを超えるごとに1体増やす
 	static constexpr int kBossSpawnCount = 1;					// ボス部屋
+	// 出現地点を足すときの、他の出現地点との間隔と、部屋の入り口からの距離
+	static constexpr float kExtraSpawnInterval = 3.0f;
+	static constexpr float kExtraSpawnEntranceDistance = 6.0f;
 	EffectManager* effectManager_ = nullptr;
+
+	// 出現地点が count に足りない分を、空いた床に足す(足せる床がなければ、足りないまま)
+	void AddExtraSpawnPositions(std::vector<Vector2>& positions, int count, const MapTile& mapTile) const;
 
 	void LoadEnemyData();
 

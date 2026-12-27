@@ -144,7 +144,7 @@ void FloorManager::LoadRoom(Room* room, Direction enterDir) {
 	if (room == rootRoom_) {
 		sideExits.push_back({ kTutorialDirection, &tutorialRoom_ });
 	}
-	generator_->LoadRoom(room, enterDir, NextRoomsOf(*room), sideExits);
+	generator_->LoadRoom(room, enterDir, NextRoomsOf(*room), config_, sideExits);
 }
 
 Vector2 FloorManager::GetStartPos() {

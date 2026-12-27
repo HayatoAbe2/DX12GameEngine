@@ -83,18 +83,22 @@
         {
             "level": 1,
             "weight": 10.0,
-            "enemyCountRate": 0.6,
+            "enemyCountRate": 0.5,
             "damageRate": 0.8,
             "hpRate": 0.5,
-            "moneyRate": 0.7
+            "moneyRate": 0.7,
+            "roomSize": "Small",
+            "minDepth": 1
         },
         {
             "level": 2,
             "weight": 20.0,
-            "enemyCountRate": 0.8,
+            "enemyCountRate": 0.75,
             "damageRate": 0.9,
             "hpRate": 0.75,
-            "moneyRate": 0.85
+            "moneyRate": 0.85,
+            "roomSize": "Small",
+            "minDepth": 1
         },
         {
             "level": 3,
@@ -102,23 +106,34 @@
             "enemyCountRate": 1.0,
             "damageRate": 1.0,
             "hpRate": 1.0,
-            "moneyRate": 1.0
+            "moneyRate": 1.0,
+            "roomSize": "Medium",
+            "minDepth": 1
         },
         {
             "level": 4,
             "weight": 20.0,
-            "enemyCountRate": 1.2,
+            "enemyCountRate": 1.4,
             "damageRate": 1.1,
             "hpRate": 1.25,
-            "moneyRate": 1.15
+            "moneyRate": 1.15,
+            "roomSize": "Medium",
+            "minDepth": 2
         },
         {
             "level": 5,
             "weight": 10.0,
-            "enemyCountRate": 1.4,
+            "enemyCountRate": 1.8,
             "damageRate": 1.25,
             "hpRate": 1.5,
-            "moneyRate": 1.3
+            "moneyRate": 1.3,
+            "roomSize": "Large",
+            "minDepth": 2
         }
-    ]
+    ],
+    "combatRooms": {
+        "Small": [1, 2, 3],
+        "Medium": [4, 5, 6, 7],
+        "Large": [8]
+    }
 }
