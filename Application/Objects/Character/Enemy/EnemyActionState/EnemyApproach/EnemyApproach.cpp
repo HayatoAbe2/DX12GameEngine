@@ -52,10 +52,7 @@ void EnemyApproach::Update(Enemy* enemy, Player* player, MapCheck* mapCheck, Bul
 void EnemyApproach::StartAttack(Enemy* enemy, Player* player) {
 	enemy->SetState(std::make_unique<EnemyAttack>());
 	enemy->ResetAttackAnimation();
-
-	if (enemy->CanAttack()) {
-		enemy->GetAttackTimer().Start(enemy->GetFirstAttackWait());
-	}
+	enemy->StartAttackWait();
 
 	// 攻撃の向き
 	Vector2 attackDirection = ToXZ(Normalize(player->GetTransform().translate - enemy->GetTransform().translate));

@@ -12,6 +12,8 @@
     "approachTurnIntervalMax": 0.33333334,
     "attackWindupTime": 0.5,
     "attackWindupScale": 1.7,
+    "firstAttackWaitRateMin": 0.3,
+    "firstAttackWaitRateMax": 0.7,
     "attackMoveIntervalMin": 0.5,
     "attackMoveIntervalMax": 0.8
 }

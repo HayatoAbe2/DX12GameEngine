@@ -1,6 +1,6 @@
 {
     "Spiral": {
-        "damage": 4.0,
+        "damage": 5.0,
         "radius": 0.4,
         "speed": 8.0,
         "lifeTime": 180,
@@ -140,7 +140,7 @@
         ]
     },
     "FlameSweep": {
-        "damage": 5.0,
+        "damage": 7.5,
         "radius": 0.7,
         "speed": 11.0,
         "lifeTime": 75,
@@ -163,7 +163,7 @@
         "color": [0.78431374, 0.078431375, 0.078431375, 1.0]
     },
     "CrossRingLeft": {
-        "damage": 5.0,
+        "damage": 8.0,
         "radius": 0.45,
         "speed": 6.0,
         "lifeTime": 210,
@@ -179,7 +179,7 @@
         ]
     },
     "CrossRingRight": {
-        "damage": 5.0,
+        "damage": 8.0,
         "radius": 0.45,
         "speed": 6.0,
         "lifeTime": 210,
@@ -275,7 +275,7 @@
         ]
     },
     "EasySpiral": {
-        "damage": 5.0,
+        "damage": 7.0,
         "radius": 0.5,
         "speed": 6.0,
         "lifeTime": 210,

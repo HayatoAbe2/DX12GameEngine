@@ -24,6 +24,8 @@ EnemyTuning& EnemyTuning::Get() {
 
 		p.Bind(g, "attackWindupTime", "攻撃前の予備動作の時間(秒)", &t.attackWindupTime);
 		p.Bind(g, "attackWindupScale", "予備動作で膨らむ大きさ(倍率)", &t.attackWindupScale);
+		p.Bind(g, "firstAttackWaitRateMin", "最初の攻撃までの待ち時間 最小(通常の倍率。強敵・ボスは除く)", &t.firstAttackWaitRateMin);
+		p.Bind(g, "firstAttackWaitRateMax", "最初の攻撃までの待ち時間 最大(通常の倍率。強敵・ボスは除く)", &t.firstAttackWaitRateMax);
 		p.Bind(g, "attackMoveIntervalMin", "攻撃中に向きを変える間隔 最小(秒)", &t.attackMoveIntervalMin);
 		p.Bind(g, "attackMoveIntervalMax", "攻撃中に向きを変える間隔 最大(秒)", &t.attackMoveIntervalMax);
 		return true;

@@ -196,8 +196,22 @@ bool Enemy::UpdateAttackPhase() {
 	return true;
 }
 
-float Enemy::GetFirstAttackWait() const {
-	return CanAttack() ? attackSelector_.GetAttack()->waitTime * attackSelector_.GetWaitTimeRate() : 0.0f;
+void Enemy::StartAttackWait() {
+	// 待っている途中で壁越しになって中断していたら、続きから待つ
+	if (!CanAttack() || attackCoolTimer_.GetState() == TimerState::Running) { return; }
+	attackCoolTimer_.Start(RollFirstAttackWait());
+}
+
+float Enemy::RollFirstAttackWait() const {
+	const float waitTime = attackSelector_.GetAttack()->waitTime * attackSelector_.GetWaitTimeRate();
+	// 強敵・ボスは撃つ前に倒されることがないので、通常の待ち時間のまま
+	if (rank_ != EnemyRank::Normal) { return waitTime; }
+
+	const EnemyTuning& tuning = EnemyTuning::Get();
+	const auto [rateMin, rateMax] = std::minmax({ tuning.firstAttackWaitRateMin, tuning.firstAttackWaitRateMax });
+	const float rate = RunRandom::Get().Float(RandomStream::AI, rateMin, rateMax);
+	// 予備動作の時間は必ず残す
+	return (std::max)(waitTime * rate, tuning.attackWindupTime);
 }
 
 float Enemy::GetAttackMoveRate() const {

@@ -27,6 +27,8 @@ struct EnemyTuning {
 	// ---- 攻撃 ----
 	float attackWindupTime = 0.5f;			// 攻撃前の予備動作(膨らむ)を始める、攻撃までの残り時間(秒)
 	float attackWindupScale = 1.7f;			// 予備動作で最大どれだけ大きくなるか
+	float firstAttackWaitRateMin = 0.3f;	// 出現して最初の攻撃までの待ち時間(攻撃の待ち時間の何倍か。この間でランダム。強敵・ボスは除く)
+	float firstAttackWaitRateMax = 0.7f;
 	float attackMoveIntervalMin = 0.5f;		// 攻撃中に移動の向きを変える間隔(秒)
 	float attackMoveIntervalMax = 0.8f;
 

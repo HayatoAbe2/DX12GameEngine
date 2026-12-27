@@ -68,8 +68,8 @@ public:
 	void UpdateRunningAttack(const Vector2& target, BulletManager* bulletManager);
 	// 攻撃の手段を持っているか
 	bool CanAttack() const { return attackSelector_.GetAttack() != nullptr; }
-	// 攻撃状態に入ってから、最初に撃つまでの時間(秒)
-	float GetFirstAttackWait() const;
+	// 攻撃状態に入ったときに、撃つまでの待ち時間を始める(壁越しで中断していたら、残り時間の続きから)
+	void StartAttackWait();
 	// 予備動作中・攻撃中の移動速度(通常の何倍か)
 	float GetAttackMoveRate() const;
 
@@ -158,6 +158,8 @@ private:
 
 	// 射撃クールダウン
 	Timer attackCoolTimer_;
+	// 出現してから最初に撃つまでの待ち時間(秒)。通常の敵は短めのランダム
+	float RollFirstAttackWait() const;
 
 	// 攻撃方向
 	Vector2 attackDir_;
