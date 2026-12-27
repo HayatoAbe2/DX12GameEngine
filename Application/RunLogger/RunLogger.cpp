@@ -10,10 +10,10 @@
 namespace {
 	using ojson = nlohmann::ordered_json;
 
-	// 出力先: (実行ディレクトリの1つ上)/generated/gameLogs
+	// ビルドで作られるフォルダ: (実行ディレクトリの1つ上)/generated
 	// エンジンのログ(generated/logs)と同じ場所の決め方にしている
-	std::filesystem::path LogDirectory() {
-		return std::filesystem::current_path().parent_path() / "generated" / "gameLogs";
+	std::filesystem::path GeneratedDirectory() {
+		return std::filesystem::current_path().parent_path() / "generated";
 	}
 
 	const char* RoomTypeName(RoomType type) {
@@ -106,11 +106,16 @@ void RunLogger::StartRun(uint32_t seed) {
 	lastDamageAttacker_.clear();
 	isRunning_ = true;
 
-	if (!enabled_) { filePath_.clear(); return; }
+	filePath_.clear();
+	if (!enabled_) { return; }
 
+	// generated がない環境(配布したゲームなど)では、ログのためにフォルダを作らない
 	std::error_code ec;
-	std::filesystem::path dir = LogDirectory();
-	std::filesystem::create_directories(dir, ec);
+	const std::filesystem::path generated = GeneratedDirectory();
+	if (!std::filesystem::is_directory(generated, ec)) { return; }
+
+	const std::filesystem::path dir = generated / "gameLogs";
+	std::filesystem::create_directory(dir, ec);
 	std::filesystem::path path = dir / std::format("run_{}_{}.jsonl", Now("%Y%m%d_%H%M%S"), seed);
 	file_.open(path, std::ios::out | std::ios::trunc);
 	// 表示用(UTF-8)
