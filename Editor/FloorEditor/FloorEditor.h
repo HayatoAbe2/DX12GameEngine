@@ -9,7 +9,7 @@
 /// <summary>
 /// フロアエディタ(ImGui)。Resources/Data/Floor/FloorConfig.json を編集して保存する
 /// ・固定設定: ボス部屋(最後の部屋)の階層、階層ごとに種類を固定する部屋(確定ショップなど)
-/// ・確率設定: 部屋タイプの出現確率と連続の補正、敵の基本の数、難易度、戦闘部屋の大きさ、報酬の確率(部屋タイプごと)
+/// ・確率設定: 部屋タイプの出現確率と連続の補正、敵の基本の数、敵が落とすお金、ショップの価格、難易度、戦闘部屋の大きさ、報酬の確率(部屋タイプごと)
 /// </summary>
 class FloorEditor {
 public:
@@ -33,6 +33,8 @@ private:
 	void DrawFixedTab();
 	void DrawRateTab();
 	void DrawEnemyCounts();
+	void DrawEnemyMoney();
+	void DrawShopPrices();
 	void DrawCombatRooms();
 	void DrawReward(const char* title, RoomType type);
 	void DrawPopups();

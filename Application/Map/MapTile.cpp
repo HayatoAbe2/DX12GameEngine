@@ -84,6 +84,13 @@ void MapTile::UpdateMapChange(bool isEditMode) {
 		// チュートリアルの区切りのゲートも、開けるまでは壁と同じ
 		const bool isClosedBarrier = model->tag == kClosedBarrierTag || model->tag == kTutorialGateTag;
 		if (model->tag == "barrier" || isClosedBarrier) {
+			// 編集モードでは、戦闘中と同じ大きさで全て見せる(大きさ0で隠れたバリアに気づけて、その場で消せるように)
+			if (isEditMode) {
+				for (int i = 0; i < model->GetNumInstance(); ++i) {
+					model->SetScale(i, Vector3{ tileSize_, tileSize_, tileSize_ });
+				}
+			}
+
 			for (const Transform& t : model->GetTransforms()) {
 				int tileX = static_cast<int>(std::floor(t.translate.x / tileSize_ + 0.5f));
 				int tileY = static_cast<int>(std::floor(t.translate.z / tileSize_ + 0.5f));

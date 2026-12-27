@@ -3,7 +3,7 @@
 #include "UI/UISettings.h"
 #include "UI/Icons/UIIcons.h"
 
-WorldItem::WorldItem(Vector3 pos, Rarity rarity, bool isForSale) {
+WorldItem::WorldItem(Vector3 pos, Rarity rarity, std::optional<int> price) {
 	position_ = ToXZ(pos);
 	rarity_ = rarity;
 
@@ -26,13 +26,13 @@ WorldItem::WorldItem(Vector3 pos, Rarity rarity, bool isForSale) {
 		}
 	}
 
-	isForSale_ = isForSale;
+	isForSale_ = price.has_value();
 
 	// 光の柱(レア度の色)
 	beacon_ = std::make_unique<ItemBeacon>(Vector3{ position_.x, 0.0f, position_.y }, UIIcons::RarityColor(rarity_), isForSale_);
 
 	if (isForSale_) {
-		price_ = 100;
+		price_ = *price;
 
 		coinIcon_ = asset.LoadSprite("Resources/Images/Items/Coin.png");
 		coinIcon_->SetSize({ iconSize_, iconSize_ });

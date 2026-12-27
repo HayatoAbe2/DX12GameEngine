@@ -1,11 +1,10 @@
 #include "WorldPassiveChoice.h"
 #include "Objects/Item/ItemManager.h"
-#include "RunRandom/RunRandom.h"
 #include <algorithm>
 #include <format>
 
-WorldPassiveChoice::WorldPassiveChoice(Vector3 pos, ItemManager* itemManager) :
-	WorldItem(pos, Rarity::Rare, true),
+WorldPassiveChoice::WorldPassiveChoice(Vector3 pos, int price, ItemManager* itemManager) :
+	WorldItem(pos, Rarity::Rare, price),
 	itemManager_(itemManager) {
 
 	auto& asset = GameContext::GetInstance().Asset();
@@ -20,8 +19,6 @@ WorldPassiveChoice::WorldPassiveChoice(Vector3 pos, ItemManager* itemManager) :
 	background_->SetColor(kBackgroundColor);
 
 	description_ = std::format("買うと、{}つの中から1つ選べる", ItemManager::kPassiveChoiceCount);
-
-	price_ = int(price_ * RunRandom::Get().Float(RandomStream::Loot, valueRangeMin_, valueRangeMax_));
 }
 
 void WorldPassiveChoice::DrawBillboard() {

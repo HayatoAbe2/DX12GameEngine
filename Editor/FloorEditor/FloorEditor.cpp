@@ -22,6 +22,16 @@ constexpr int kMaxCombatRoomNumber = 99;
 // 敵の基本の数の上限(入力ミスで大量に出ないように)
 constexpr int kMaxBaseEnemyCount = 30;
 
+// 敵が落とすお金の基本の額の上限と、入力欄の幅
+constexpr int kMaxEnemyMoney = 9999;
+constexpr float kEnemyMoneyInputWidth = 140.0f;
+
+// ショップの価格の列の幅と、値段のばらつきの上限・入力欄の幅
+constexpr float kShopItemColumnWidth = 190.0f;
+constexpr float kShopPriceColumnWidth = 110.0f;
+constexpr float kMaxShopPriceRate = 10.0f;
+constexpr float kShopRateInputWidth = 80.0f;
+
 std::string CombatRoomPath(int number) {
 	return std::string(kRoomDir) + RoomFilePrefix(RoomType::Combat) + std::to_string(number) + ".json";
 }
@@ -341,6 +351,8 @@ void FloorEditor::DrawRateTab() {
 	}
 
 	DrawEnemyCounts();
+	DrawEnemyMoney();
+	DrawShopPrices();
 
 	// 難易度
 	ImGui::SeparatorText("戦闘部屋の難易度");
@@ -488,6 +500,73 @@ void FloorEditor::DrawEnemyCounts() {
 
 	Note("難1〜難5: 基本の数に、下の難易度1〜5の倍率を掛けた後の数です。");
 	Note("群れで出る敵は1つと数えるので、実際の数はこれより多くなることがあります。");
+}
+
+void FloorEditor::DrawEnemyMoney() {
+	ImGui::SeparatorText("敵が落とすお金");
+	ImGui::SetNextItemWidth(kEnemyMoneyInputWidth);
+	ImGui::InputInt("基本の額(1体あたり)", &config_.enemyMoney);
+	config_.enemyMoney = std::clamp(config_.enemyMoney, 0, kMaxEnemyMoney);
+
+	// 難易度の倍率を掛けた額(ゲームと同じ計算)
+	std::string amounts;
+	for (int i = 0; i < int(config_.difficulties.size()); ++i) {
+		if (i > 0) { amounts += " / "; }
+		amounts += "難" + std::to_string(i + kMinDifficulty) + ": " + std::to_string(config_.EnemyMoney(config_.difficulties[i].moneyRate));
+	}
+	ImGui::TextUnformatted(amounts.c_str());
+	Note("強敵とボスの部屋は基本の額のままです。召喚された敵は落としません。部屋の報酬のお金には影響しません。");
+}
+
+void FloorEditor::DrawShopPrices() {
+	ImGui::SeparatorText("ショップの価格");
+	Note("価格に、ばらつきの倍率をランダムに掛けたものが店の値段になります。次に入るショップから反映されます。");
+
+	ShopPrices& prices = config_.shopPrices;
+	struct Row { const char* label; int* price; };
+	const Row rows[] = {
+		{ "武器 Common", &prices.common },
+		{ "武器 Rare", &prices.rare },
+		{ "武器 Epic", &prices.epic },
+		{ "武器 Legendary", &prices.legendary },
+		{ "パッシブの3択", &prices.passiveChoice },
+	};
+
+	if (ImGui::BeginTable("shopPrices", 3, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingFixedFit)) {
+		ImGui::TableSetupColumn("商品", ImGuiTableColumnFlags_WidthFixed, kShopItemColumnWidth);
+		ImGui::TableSetupColumn("価格", ImGuiTableColumnFlags_WidthFixed, kShopPriceColumnWidth);
+		ImGui::TableSetupColumn("店の値段");
+		ImGui::TableHeadersRow();
+
+		for (const Row& row : rows) {
+			ImGui::PushID(row.label);
+			ImGui::TableNextRow();
+			ImGui::TableSetColumnIndex(0);
+			ImGui::TextUnformatted(row.label);
+
+			ImGui::TableSetColumnIndex(1);
+			ImGui::SetNextItemWidth(-FLT_MIN);
+			ImGui::InputInt("##price", row.price, 0, 0);
+			*row.price = std::clamp(*row.price, 0, kMaxShopPrice);
+
+			// ばらつきを掛けた範囲(ゲームと同じ計算)
+			ImGui::TableSetColumnIndex(2);
+			ImGui::Text("%d 〜 %d", ShopPrices::Apply(*row.price, prices.minRate), ShopPrices::Apply(*row.price, prices.maxRate));
+			ImGui::PopID();
+		}
+		ImGui::EndTable();
+	}
+
+	ImGui::SetNextItemWidth(kShopRateInputWidth);
+	ImGui::InputFloat("最小##shopRate", &prices.minRate, 0.0f, 0.0f, "%.2f");
+	prices.minRate = std::clamp(prices.minRate, 0.0f, kMaxShopPriceRate);
+	ImGui::SameLine();
+	ImGui::SetNextItemWidth(kShopRateInputWidth);
+	ImGui::InputFloat("最大##shopRate", &prices.maxRate, 0.0f, 0.0f, "%.2f");
+	prices.maxRate = std::clamp(prices.maxRate, 0.0f, kMaxShopPriceRate);
+	ImGui::SameLine();
+	ImGui::TextUnformatted("値段のばらつき(倍)");
+	Note("最小と最大を両方1にすると、いつも価格どおりになります。");
 }
 
 void FloorEditor::DrawCombatRooms() {

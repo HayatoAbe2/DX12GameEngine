@@ -3,13 +3,15 @@
 #include "Rarity.h"
 #include "Objects/Character/Player/Player.h"
 #include "Effect/ItemBeacon/ItemBeacon.h"
+#include <optional>
 
 /// <summary>
 /// 落ちているアイテム
 /// </summary>
 class WorldItem {
 public:
-	WorldItem(Vector3 pos, Rarity rarity, bool isForSale = false);
+	// price: 売り物のときの値段(std::nullopt なら売り物ではない)
+	WorldItem(Vector3 pos, Rarity rarity, std::optional<int> price = std::nullopt);
 	virtual ~WorldItem();
 
 	virtual void Update();
@@ -66,7 +68,7 @@ protected:
 	// 売り物フラグ
 	bool isForSale_ = false;
 	// 売値
-	int price_ = 10;
+	int price_ = 0;
 	// スプライト
 	std::unique_ptr<Sprite> coinIcon_;
 	std::array<std::unique_ptr<Sprite>, 3> numbers_;
@@ -78,9 +80,6 @@ protected:
 
 	// オフセット
 	float valueOffsetY_ = -1.0f;
-
-	float valueRangeMin_ = 0.85f;
-	float valueRangeMax_ = 1.15f;
 
 	float moveSpeed_ = 0.3f;
 };

@@ -13,6 +13,7 @@
 #include "Objects/Item/World/WorldHeal/WorldHeal.h"
 #include "Objects/Item/Passive/PassiveCatalog.h"
 #include "Effect/EffectManager.h"
+#include "Map/FloorManager/FloorManager.h"
 #include "Engine/App/WindowConfig.h"
 #include "UI/Icons/ControlIcons.h"
 
@@ -26,10 +27,11 @@ namespace {
 ItemManager::ItemManager() = default;
 ItemManager::~ItemManager() = default;
 
-void ItemManager::Initialize(WeaponManager* weaponManager, EnemyManager* enemyManager, BulletManager* bulletManager) {
+void ItemManager::Initialize(WeaponManager* weaponManager, EnemyManager* enemyManager, BulletManager* bulletManager, const FloorManager* floorManager) {
 	weaponManager_ = weaponManager;
 	enemyManager_ = enemyManager;
 	bulletManager_ = bulletManager;
+	floorManager_ = floorManager;
 
 	auto& ctx = GameContext::GetInstance();
 	auto& asset = ctx.Asset();
@@ -211,8 +213,15 @@ void ItemManager::SpawnWeapon(Vector3 pos, int index, std::optional<Rarity> rari
 	// 設置する
 	std::unique_ptr<Weapon> weapon = weaponManager_->GetWeapon(index, rarity);
 	if (!weapon) { return; }
-	std::unique_ptr<WorldItem> newItem = std::make_unique<WorldWeapon>(std::move(weapon), pos, isForSale);
+	std::optional<int> price;
+	if (isForSale) { price = RollShopPrice(floorManager_->GetConfig().shopPrices.WeaponPrice(weapon->GetData().rarity)); }
+	std::unique_ptr<WorldItem> newItem = std::make_unique<WorldWeapon>(std::move(weapon), pos, price);
 	items_.push_back(std::move(newItem));
+}
+
+int ItemManager::RollShopPrice(int price) const {
+	const ShopPrices& prices = floorManager_->GetConfig().shopPrices;
+	return ShopPrices::Apply(price, RunRandom::Get().Float(RandomStream::Loot, prices.minRate, prices.maxRate));
 }
 
 void ItemManager::SpawnMoney(Vector3 pos, int amount) {
@@ -254,7 +263,8 @@ void ItemManager::SpawnPassive(Vector3 pos) {
 }
 
 void ItemManager::SpawnPassiveChoice(Vector3 pos) {
-	items_.push_back(std::make_unique<WorldPassiveChoice>(pos, this));
+	const int price = RollShopPrice(floorManager_->GetConfig().shopPrices.passiveChoice);
+	items_.push_back(std::make_unique<WorldPassiveChoice>(pos, price, this));
 }
 
 std::vector<std::shared_ptr<const PassiveData>> ItemManager::CollectOfferable(const Player& player) const {
@@ -341,7 +351,7 @@ void ItemManager::Load() {
 				int size = int(model->GetTransforms().size());
 				for (int i = 0; i < size; ++i) {
 					Transform t = model->GetTransforms()[i];
-					if (t.scale == Vector3{ 0,0,0 } || t.translate == Vector3{ 0,0,0 }) continue;
+					if (t.scale == Vector3{ 0,0,0 }) continue; // 大きさ0は空き(置いていない)
 					if (int(weaponSpawned_.size()) < i + 1) weaponSpawned_.resize(i + 1);
 
 					Vector3 pos = Vector3{ t.translate.x, 0.5f, t.translate.z };
@@ -357,7 +367,7 @@ void ItemManager::Load() {
 
 				for (int i = 0; i < size; ++i) {
 					Transform t = model->GetTransforms()[i];
-					if (t.scale == Vector3{ 0,0,0 } || t.translate == Vector3{ 0,0,0 }) continue;
+					if (t.scale == Vector3{ 0,0,0 }) continue; // 大きさ0は空き(置いていない)
 					if (int(weaponSaleSpawned_.size()) < i + 1) weaponSaleSpawned_.resize(i + 1);
 					Vector3 pos = Vector3{ t.translate.x, 0.5f, t.translate.z };
 					if (!weaponSaleSpawned_[i]) {
@@ -372,7 +382,7 @@ void ItemManager::Load() {
 
 				for (int i = 0; i < size; ++i) {
 					Transform t = model->GetTransforms()[i];
-					if (t.scale == Vector3{ 0,0,0 } || t.translate == Vector3{ 0,0,0 }) continue;
+					if (t.scale == Vector3{ 0,0,0 }) continue; // 大きさ0は空き(置いていない)
 					if (int(passiveSpawned_.size()) < i + 1) passiveSpawned_.resize(i + 1);
 					Vector3 pos = Vector3{ t.translate.x, 0.5f, t.translate.z };
 					if (!passiveSpawned_[i]) {
@@ -387,7 +397,7 @@ void ItemManager::Load() {
 
 				for (int i = 0; i < size; ++i) {
 					Transform t = model->GetTransforms()[i];
-					if (t.scale == Vector3{ 0,0,0 } || t.translate == Vector3{ 0,0,0 }) continue;
+					if (t.scale == Vector3{ 0,0,0 }) continue; // 大きさ0は空き(置いていない)
 					if (int(passiveSaleSpawned_.size()) < i + 1) passiveSaleSpawned_.resize(i + 1);
 					Vector3 pos = Vector3{ t.translate.x, 0.5f, t.translate.z };
 					if (!passiveSaleSpawned_[i]) {

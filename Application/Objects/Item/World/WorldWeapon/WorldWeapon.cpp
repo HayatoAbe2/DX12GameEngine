@@ -1,10 +1,9 @@
 #include "WorldWeapon.h"
-#include "RunRandom/RunRandom.h"
 #include <numbers>
 
-WorldWeapon::WorldWeapon(std::unique_ptr<Weapon> weapon, Vector3 pos, bool isForSale) :
+WorldWeapon::WorldWeapon(std::unique_ptr<Weapon> weapon, Vector3 pos, std::optional<int> price) :
 	// 基底クラスは weapon を受け取る前に作られるので、ここではまだ weapon を読める
-	WorldItem(pos, weapon ? weapon->GetData().rarity : Rarity::None, isForSale),
+	WorldItem(pos, weapon ? weapon->GetData().rarity : Rarity::None, price),
 	weapon_(std::move(weapon)) {
 
 	weapon_->GetModel()->SetTranslate(pos);
@@ -12,10 +11,6 @@ WorldWeapon::WorldWeapon(std::unique_ptr<Weapon> weapon, Vector3 pos, bool isFor
 	if (weapon_ && weapon_->GetData().name == "Spellbook") {
 	} else {
 		weapon_->GetModel()->SetRotate({ 0,std::numbers::pi_v<float> / 2.0f,0 });
-	}
-
-	if (isForSale_) {
-		price_ = int(price_ * RunRandom::Get().Float(RandomStream::Loot, valueRangeMin_, valueRangeMax_));
 	}
 }
 

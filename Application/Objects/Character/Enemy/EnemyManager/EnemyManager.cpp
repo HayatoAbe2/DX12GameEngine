@@ -83,8 +83,8 @@ void EnemyManager::Update(MapCheck* mapCheck, Player* player, BulletManager* bul
 						effectManager_->SpawnDeathEffect(enemy->GetTransform().translate, enemy->GetRadius());
 					}
 
-					// お金(難易度で額が変わる)
-					int money = int(std::lround(float(kDropMoney) * enemy->GetMoneyRate()));
+					// お金(基本の額は FloorConfig。難易度で変わる)
+					int money = floorManager_->GetConfig().EnemyMoney(enemy->GetMoneyRate());
 					if (money > 0) {
 						itemManager->SpawnMoney(enemy->GetTransform().translate, money);
 					}

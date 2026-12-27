@@ -35,9 +35,9 @@
     "rewards": {
         "Combat": {
             "kind": {
-                "Money": 40.0,
+                "Money": 30.0,
                 "Weapon": 40.0,
-                "Passive": 20.0,
+                "Passive": 15.0,
                 "Heal": 15.0
             },
             "rarity": {
@@ -46,14 +46,14 @@
                 "Epic": 5.0,
                 "Legendary": 1.0
             },
-            "moneyAmount": 30
+            "moneyAmount": 50
         },
         "Elite": {
             "kind": {
-                "Money": 20.0,
-                "Weapon": 40.0,
-                "Passive": 40.0,
-                "Heal": 10.0
+                "Money": 0.0,
+                "Weapon": 0.0,
+                "Passive": 1.0,
+                "Heal": 0.0
             },
             "rarity": {
                 "Common": 10.0,
@@ -65,9 +65,9 @@
         },
         "Boss": {
             "kind": {
-                "Money": 0.0,
+                "Money": 1.0,
                 "Weapon": 0.0,
-                "Passive": 1.0,
+                "Passive": 0.0,
                 "Heal": 0.0
             },
             "rarity": {
@@ -101,6 +101,18 @@
             "count": 7
         }
     ],
+    "enemyMoney": 4,
+    "shopPrices": {
+        "weapon": {
+            "Common": 150,
+            "Rare": 250,
+            "Epic": 350,
+            "Legendary": 450
+        },
+        "passiveChoice": 200,
+        "minRate": 0.85,
+        "maxRate": 1.15
+    },
     "difficulties": [
         {
             "level": 1,
@@ -118,7 +130,7 @@
             "enemyCountRate": 0.75,
             "damageRate": 0.9,
             "hpRate": 0.75,
-            "moneyRate": 0.85,
+            "moneyRate": 0.8,
             "roomSize": "Small",
             "minDepth": 1
         },
@@ -138,7 +150,7 @@
             "enemyCountRate": 1.4,
             "damageRate": 1.1,
             "hpRate": 1.25,
-            "moneyRate": 1.15,
+            "moneyRate": 1.2,
             "roomSize": "Medium",
             "minDepth": 2
         },

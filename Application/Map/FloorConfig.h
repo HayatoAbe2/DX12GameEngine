@@ -6,6 +6,7 @@
 #include <utility>
 #include <vector>
 #include "Map/Room/RoomData.h"
+#include "Rarity.h"
 
 // フロア設定ファイル(FloorEditorが編集)
 constexpr const char* kFloorConfigPath = "Resources/Data/Floor/FloorConfig.json";
@@ -58,6 +59,31 @@ struct EnemyCountStep {
 	int count = 3;		// 基本の数
 };
 
+// ショップの値段の上限(値段の表示が3桁まで)
+constexpr int kMaxShopPrice = 999;
+
+// ショップの価格
+struct ShopPrices {
+	// 武器(レアリティごと)
+	int common = 100;
+	int rare = 100;
+	int epic = 100;
+	int legendary = 100;
+
+	// パッシブの3択
+	int passiveChoice = 100;
+
+	// 値段のばらつき(価格に掛ける倍率の範囲)
+	float minRate = 0.85f;
+	float maxRate = 1.15f;
+
+	// 武器の価格(ばらつきを掛ける前)
+	int WeaponPrice(Rarity rarity) const;
+
+	// 並ぶときの値段(価格 × ばらつきの倍率。小数は切り捨てで、0〜kMaxShopPrice)
+	static int Apply(int price, float rate);
+};
+
 // 難易度1つ分の設定(通常の戦闘部屋だけに使う)
 struct DifficultyLevel {
 	float weight = 1.0f;		// 選ばれる重み
@@ -101,6 +127,12 @@ struct FloorConfig {
 	// 階層ごとの、戦闘部屋の敵の基本の数(難易度の倍率を掛ける前)
 	std::vector<EnemyCountStep> enemyCounts = { { 1, 3 }, { 3, 4 }, { 5, 5 }, { 7, 6 } };
 
+	// 敵1体が落とすお金の基本の額(難易度のお金の倍率を掛ける前)
+	int enemyMoney = 15;
+
+	// ショップの価格
+	ShopPrices shopPrices;
+
 	// 通常の戦闘部屋の難易度(1〜5)。3が敵データそのまま。
 	// 高いほど敵が多く・強く、部屋も広い
 	std::array<DifficultyLevel, kMaxDifficulty> difficulties = { {
@@ -122,6 +154,9 @@ struct FloorConfig {
 
 	// 通常の戦闘部屋の敵の数(基本の数 × 難易度の倍率。四捨五入で最低1)
 	int CombatEnemyCount(int depth, int difficulty) const;
+
+	// 敵1体が落とすお金の額(基本の額 × 倍率。四捨五入で、0なら落とさない)
+	int EnemyMoney(float moneyRate) const;
 
 	// 階層 depth の部屋の難易度を決める(1〜5)。roll は 0以上1未満。選べる難易度がなければ基準の難易度
 	int ChooseDifficulty(int depth, float roll) const;

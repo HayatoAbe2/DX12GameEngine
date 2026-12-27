@@ -148,7 +148,7 @@
     },
     "StopAndAim": {
         "name": "止まって狙う輪",
-        "waitTime": 2.5,
+        "waitTime": 2.0,
         "moveSpeedRate": 0.0,
         "shots": [
             {

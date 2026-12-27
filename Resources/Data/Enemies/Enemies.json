@@ -170,10 +170,12 @@
         "attackRadius": 9.0,
         "attacks": [
             "FourWay",
-            "Blast",
             "StopAndAim",
-            "EasySpiral"
+            "EasySpiral",
+            "CrossRing",
+            "Ricochet"
         ],
+        "attackOrder": "random",
         "spawnCount": {
             "min": 1,
             "max": 1

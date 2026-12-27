@@ -12,6 +12,7 @@ class WeaponManager;
 class EnemyManager;
 class BulletManager;
 class EffectManager;
+class FloorManager;
 struct PassiveData;
 class Passive;
 class Camera;
@@ -24,7 +25,7 @@ public:
 	ItemManager();
 	~ItemManager();
 
-	void Initialize(WeaponManager* weaponManager, EnemyManager* enemyManager, BulletManager* bulletManager);
+	void Initialize(WeaponManager* weaponManager, EnemyManager* enemyManager, BulletManager* bulletManager, const FloorManager* floorManager);
 	// 拾ったときのエフェクトを出す先
 	void SetEffectManager(EffectManager* effectManager) { effectManager_ = effectManager; }
 	void Update(Player* player, RoomState roomState);
@@ -88,6 +89,8 @@ public:
 private:
 	// 宝箱からの出現
 	void ChestItemDrop(Chest* chest);
+	// 売り物の値段(ばらつきを抽選する)
+	int RollShopPrice(int price) const;
 	// 抽選で出せるパッシブか
 	bool CanSpawnPassive(const PassiveData& data) const;
 	// 選択肢にできるパッシブ(抽選で出せて、まだ持っていないもの)
@@ -107,6 +110,7 @@ private:
 	EnemyManager* enemyManager_ = nullptr;
 	BulletManager* bulletManager_ = nullptr;
 	EffectManager* effectManager_ = nullptr;
+	const FloorManager* floorManager_ = nullptr;	// ショップの価格の設定を読む
 
 	// 落ちているアイテム
 	std::vector<std::unique_ptr<WorldItem>> items_;

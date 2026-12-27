@@ -85,6 +85,23 @@ int FloorConfig::CombatEnemyCount(int depth, int difficulty) const {
 	return (std::max)(1, int(std::lround(count)));
 }
 
+int FloorConfig::EnemyMoney(float moneyRate) const {
+	return int(std::lround(float(enemyMoney) * moneyRate));
+}
+
+int ShopPrices::WeaponPrice(Rarity rarity) const {
+	switch (rarity) {
+	case Rarity::Rare:      return rare;
+	case Rarity::Epic:      return epic;
+	case Rarity::Legendary: return legendary;
+	default:                return common;
+	}
+}
+
+int ShopPrices::Apply(int price, float rate) {
+	return std::clamp(int(float(price) * rate), 0, kMaxShopPrice);
+}
+
 int FloorConfig::ChooseDifficulty(int depth, float roll) const {
 	float weights[kMaxDifficulty] = {};
 	for (int i = 0; i < kMaxDifficulty; ++i) {

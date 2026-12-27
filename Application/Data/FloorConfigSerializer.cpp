@@ -61,6 +61,31 @@ ojson WriteReward(const RewardRate& r) {
 	return j;
 }
 
+// ショップの価格
+void ReadShopPrices(const json& j, ShopPrices& s) {
+	if (!j.is_object()) { return; }
+
+	const auto weapon = j.find("weapon");
+	if (weapon != j.end() && weapon->is_object()) {
+		s.common = Get(*weapon, "Common", s.common);
+		s.rare = Get(*weapon, "Rare", s.rare);
+		s.epic = Get(*weapon, "Epic", s.epic);
+		s.legendary = Get(*weapon, "Legendary", s.legendary);
+	}
+	s.passiveChoice = Get(j, "passiveChoice", s.passiveChoice);
+	s.minRate = Get(j, "minRate", s.minRate);
+	s.maxRate = Get(j, "maxRate", s.maxRate);
+}
+
+ojson WriteShopPrices(const ShopPrices& s) {
+	ojson j = ojson::object();
+	j["weapon"] = { { "Common", s.common }, { "Rare", s.rare }, { "Epic", s.epic }, { "Legendary", s.legendary } };
+	j["passiveChoice"] = s.passiveChoice;
+	j["minRate"] = F(s.minRate);
+	j["maxRate"] = F(s.maxRate);
+	return j;
+}
+
 } // namespace
 
 namespace FloorConfigSerializer {
@@ -127,6 +152,13 @@ FloorConfig FromJson(const json& j) {
 		}
 	}
 
+	// 敵1体が落とすお金の基本の額
+	c.enemyMoney = Get(j, "enemyMoney", c.enemyMoney);
+
+	// ショップの価格
+	const auto shopPrices = j.find("shopPrices");
+	if (shopPrices != j.end()) { ReadShopPrices(*shopPrices, c.shopPrices); }
+
 	// 難易度(1〜5の順の配列。書かれた分だけ上書きする)
 	const auto difficulties = j.find("difficulties");
 	if (difficulties != j.end() && difficulties->is_array()) {
@@ -186,6 +218,10 @@ ojson ToJson(const FloorConfig& c) {
 	for (const auto& step : enemyCounts) {
 		j["enemyCounts"].push_back({ { "minDepth", step.minDepth }, { "count", step.count } });
 	}
+
+	j["enemyMoney"] = c.enemyMoney;
+
+	j["shopPrices"] = WriteShopPrices(c.shopPrices);
 
 	j["difficulties"] = ojson::array();
 	for (size_t i = 0; i < c.difficulties.size(); ++i) {
@@ -290,6 +326,24 @@ std::vector<DataIssue> Validate(const FloorConfig& c) {
 	if (!c.enemyCounts.empty() && std::none_of(c.enemyCounts.begin(), c.enemyCounts.end(),
 		[](const EnemyCountStep& step) { return step.minDepth <= 1; })) {
 		warn("1階層からの敵の基本の数がありません(いちばん浅い設定の数になります)");
+	}
+
+	// 敵が落とすお金
+	if (c.enemyMoney < 0) { error("敵が落とすお金は0以上にしてください"); }
+
+	// ショップの価格
+	{
+		const ShopPrices& s = c.shopPrices;
+		const int prices[] = { s.common, s.rare, s.epic, s.legendary, s.passiveChoice };
+		if (std::any_of(std::begin(prices), std::end(prices), [](int price) { return price < 0; })) {
+			error("ショップの価格は0以上にしてください");
+		}
+		if (s.minRate < 0.0f) { error("ショップの値段のばらつきは0以上にしてください"); }
+		if (s.minRate > s.maxRate) { error("ショップの値段のばらつきは、最小を最大以下にしてください"); }
+		const int highest = *std::max_element(std::begin(prices), std::end(prices));
+		if (float(highest) * s.maxRate > float(kMaxShopPrice)) {
+			warn("ショップの値段が" + std::to_string(kMaxShopPrice) + "を超えることがあります(超えた分は" + std::to_string(kMaxShopPrice) + "になります)");
+		}
 	}
 
 	// 難易度

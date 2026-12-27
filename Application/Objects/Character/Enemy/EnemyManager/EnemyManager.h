@@ -61,8 +61,6 @@ public:
 	void SetEffectManager(EffectManager* effectManager) { effectManager_ = effectManager; }
 	bool HasRemainEnemies() const { return !inactiveEnemies_.empty(); }
 private:
-	// 敵1体が落とすお金(難易度の倍率を掛ける)
-	static constexpr int kDropMoney = 15;
 	// 武器を落とす抽選(0~kWeaponDropRollMax の乱数が kWeaponDropThreshold 以上なら落とす)
 	static constexpr int kWeaponDropRollMax = 100;
 	static constexpr int kWeaponDropThreshold = 95;

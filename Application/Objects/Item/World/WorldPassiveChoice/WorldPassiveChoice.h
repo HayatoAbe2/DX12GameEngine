@@ -10,7 +10,7 @@ class ItemManager;
 /// </summary>
 class WorldPassiveChoice : public WorldItem {
 public:
-	WorldPassiveChoice(Vector3 pos, ItemManager* itemManager);
+	WorldPassiveChoice(Vector3 pos, int price, ItemManager* itemManager);
 
 	// アイコンの描画(カメラに向けた板ポリ)
 	void DrawBillboard() override;

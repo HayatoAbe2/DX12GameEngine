@@ -126,7 +126,7 @@ void GameScene::Initialize() {
 
 	// アイテムマネージャー
 	itemManager_ = std::make_unique<ItemManager>();
-	itemManager_->Initialize(weaponManager_.get(), enemyManager_.get(), bulletManager_.get());
+	itemManager_->Initialize(weaponManager_.get(), enemyManager_.get(), bulletManager_.get(), floorManager_.get());
 
 	// マップ判定
 	mapCheck_ = std::make_unique<MapCheck>(mapTile_->GetMap(), mapTile_->GetTileSize());
