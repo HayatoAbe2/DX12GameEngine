@@ -15,6 +15,7 @@
 #include "CollisionSystem/CollisionSystem.h"
 #include "UI/UIDrawer/UIDrawer.h"
 #include "UI/BossCutIn/BossCutIn.h"
+#include "UI/PassiveSelect/PassiveSelectUI.h"
 #include "Map/FloorManager/FloorManager.h"
 #include "Fade/Fade.h"
 #include "RandomSettings/RandomSettings.h"
@@ -127,6 +128,8 @@ private:
 	std::unique_ptr<UIDrawer> uiDrawer_ = nullptr;
 	// ボスの登場のカットイン(出ている間はゲームを止める)
 	std::unique_ptr<BossCutIn> bossCutIn_ = nullptr;
+	// 買ったパッシブを選ぶ画面(出ている間はゲームを止める)
+	std::unique_ptr<PassiveSelectUI> passiveSelect_ = nullptr;
 
 	// カメラ
 	std::unique_ptr<Camera> camera_ = nullptr;

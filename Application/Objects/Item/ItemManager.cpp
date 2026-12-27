@@ -8,6 +8,7 @@
 #include "Engine/SceneObject/SceneObject.h"
 #include "Objects/Item/World/WorldWeapon/WorldWeapon.h"
 #include "Objects/Item/World/WorldPassive/WorldPassive.h"
+#include "Objects/Item/World/WorldPassiveChoice/WorldPassiveChoice.h"
 #include "Objects/Item/World/WorldMoney/WorldMoney.h"
 #include "Objects/Item/World/WorldHeal/WorldHeal.h"
 #include "Objects/Item/Passive/PassiveCatalog.h"
@@ -21,6 +22,9 @@ namespace {
 	constexpr float kInteractIconY = 260.0f;	// アイコンの上端の高さ
 	constexpr Vector2 kInteractIconPos = { WindowConfig::kCenter.x - kInteractIconSize.x * 0.5f, kInteractIconY };
 }
+
+ItemManager::ItemManager() = default;
+ItemManager::~ItemManager() = default;
 
 void ItemManager::Initialize(WeaponManager* weaponManager, EnemyManager* enemyManager, BulletManager* bulletManager) {
 	weaponManager_ = weaponManager;
@@ -172,6 +176,8 @@ void ItemManager::DrawTransparent() {
 		// アイテム説明
 		if (WorldPassive* passive = dynamic_cast<WorldPassive*>(interactive_)) {
 			passive->DrawDescription();
+		} else if (WorldPassiveChoice* choice = dynamic_cast<WorldPassiveChoice*>(interactive_)) {
+			choice->DrawDescription();
 		}
 
 		// 操作表示
@@ -224,7 +230,7 @@ bool ItemManager::CanSpawnPassive(const PassiveData& data) const {
 	return data.canAppear && !usedPassives_.contains(data.key);
 }
 
-void ItemManager::SpawnPassive(Vector3 pos, bool isForSale) {
+void ItemManager::SpawnPassive(Vector3 pos) {
 	const auto passives = PassiveCatalog::All();
 
 	// 出せるものがなければスキップ
@@ -240,11 +246,50 @@ void ItemManager::SpawnPassive(Vector3 pos, bool isForSale) {
 
 	auto p = std::make_unique<Passive>(passives[r], PassiveContext{ enemyManager_, bulletManager_ });
 
-	auto newItem = std::make_unique<WorldPassive>(std::move(p), pos, Rarity::Rare, isForSale);
+	auto newItem = std::make_unique<WorldPassive>(std::move(p), pos, Rarity::Rare);
 	items_.push_back(std::move(newItem));
 
 	// 拾った場合に出せなくする
 	pickedPassives_ = usedPassives_;
+}
+
+void ItemManager::SpawnPassiveChoice(Vector3 pos) {
+	items_.push_back(std::make_unique<WorldPassiveChoice>(pos, this));
+}
+
+std::vector<std::shared_ptr<const PassiveData>> ItemManager::CollectOfferable(const Player& player) const {
+	const auto owned = player.GetPassives();
+	std::vector<std::shared_ptr<const PassiveData>> result;
+	for (const auto& data : PassiveCatalog::All()) {
+		const bool isOwned = std::any_of(owned.begin(), owned.end(), [&](const Passive* p) { return p->GetData().key == data->key; });
+		if (CanSpawnPassive(*data) && !isOwned) { result.push_back(data); }
+	}
+	return result;
+}
+
+bool ItemManager::CanOfferPassives(const Player& player) const {
+	return !CollectOfferable(player).empty();
+}
+
+void ItemManager::OfferPassives(const Player& player) {
+	auto candidates = CollectOfferable(player);
+	passiveOffer_.clear();
+	while (int(passiveOffer_.size()) < kPassiveChoiceCount && !candidates.empty()) {
+		const int index = RunRandom::Get().Int(RandomStream::Loot, 0, int(candidates.size()) - 1);
+		passiveOffer_.push_back(std::make_unique<Passive>(candidates[index], PassiveContext{ enemyManager_, bulletManager_ }));
+		candidates.erase(candidates.begin() + index);
+	}
+}
+
+std::vector<std::unique_ptr<Passive>> ItemManager::TakePassiveOffer() {
+	return std::exchange(passiveOffer_, {});
+}
+
+void ItemManager::GivePassive(Player* player, std::unique_ptr<Passive> passive) {
+	// もう出さない
+	usedPassives_.insert(passive->GetData().key);
+	pickedPassives_.insert(passive->GetData().key);
+	player->AddPassive(std::move(passive));
 }
 
 void ItemManager::Drop(Vector3 pos, std::unique_ptr<Weapon> weapon) {
@@ -272,6 +317,7 @@ void ItemManager::RefreshPassives() {
 
 void ItemManager::Reset() {
 	items_.clear();
+	passiveOffer_.clear();
 	weaponSpawned_.clear();
 	weaponSaleSpawned_.clear();
 	passiveSpawned_.clear();
@@ -330,7 +376,7 @@ void ItemManager::Load() {
 					if (int(passiveSpawned_.size()) < i + 1) passiveSpawned_.resize(i + 1);
 					Vector3 pos = Vector3{ t.translate.x, 0.5f, t.translate.z };
 					if (!passiveSpawned_[i]) {
-						SpawnPassive(pos, false);
+						SpawnPassive(pos);
 						passiveSpawned_[i] = true;
 					}
 				}
@@ -345,7 +391,7 @@ void ItemManager::Load() {
 					if (int(passiveSaleSpawned_.size()) < i + 1) passiveSaleSpawned_.resize(i + 1);
 					Vector3 pos = Vector3{ t.translate.x, 0.5f, t.translate.z };
 					if (!passiveSaleSpawned_[i]) {
-						SpawnPassive(pos, true);
+						SpawnPassiveChoice(pos);
 						passiveSaleSpawned_[i] = true;
 					}
 				}
@@ -366,7 +412,7 @@ void ItemManager::ChestItemDrop(Chest* chest) {
 		SpawnWeapon(pos, -1, reward_.rarity, false);
 		break;
 	case RewardType::Passive:
-		SpawnPassive(pos, false);
+		SpawnPassive(pos);
 		break;
 	case RewardType::Heal:
 		SpawnHeal(pos);
@@ -376,7 +422,7 @@ void ItemManager::ChestItemDrop(Chest* chest) {
 		// 予定がない部屋(エディタなど)は従来どおり
 		switch (RunRandom::Get().Int(RandomStream::Loot, 0, 2)) {
 		case 0: SpawnMoney(pos, 30); break;
-		case 1: SpawnPassive(pos, false); break;
+		case 1: SpawnPassive(pos); break;
 		case 2: SpawnWeapon(pos, -1, std::nullopt, false); break;
 		}
 	}

@@ -4,12 +4,12 @@
 
 
 /// <summary>
-/// 落ちているパッシブアイテム
+/// 落ちているパッシブアイテム(売り物は WorldPassiveChoice)
 /// </summary>
 class WorldPassive : public WorldItem {
 public:
 	// コンストラクタで所有権移転
-	WorldPassive(std::unique_ptr<Passive> passive, Vector3 pos, Rarity rarity, bool isForSale = false);
+	WorldPassive(std::unique_ptr<Passive> passive, Vector3 pos, Rarity rarity);
 
 	std::unique_ptr<Passive> GetPassiveItem();
 	// 読み直したデータにする(エディタで保存したとき)

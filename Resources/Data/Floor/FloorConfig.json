@@ -1,6 +1,15 @@
 {
-    "bossDepth": 2,
-    "fixedRooms": [],
+    "bossDepth": 10,
+    "fixedRooms": [
+        {
+            "depth": 1,
+            "type": "Combat"
+        },
+        {
+            "depth": 5,
+            "type": "Shop"
+        }
+    ],
     "roomRates": {
         "Combat": {
             "weight": 81.0,

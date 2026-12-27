@@ -1,18 +1,13 @@
 #include "WorldPassive.h"
-#include "RunRandom/RunRandom.h"
 #include "Objects/Item/Passive/PassiveCatalog.h"
 
-WorldPassive::WorldPassive(std::unique_ptr<Passive> passive, Vector3 pos, Rarity rarity, bool isForSale) :
-	WorldItem(pos, rarity, isForSale),
+WorldPassive::WorldPassive(std::unique_ptr<Passive> passive, Vector3 pos, Rarity rarity) :
+	WorldItem(pos, rarity),
 	passive_(std::move(passive)) {
 
 	auto& asset = GameContext::GetInstance().Asset();
 	icon_ = asset.CreatePrimitive(asset.CreateMaterial(passive_->GetIconTexture()), PrimitiveShape::Plane);
 	icon_->GetMaterial()->SwitchLighting(false);
-
-	if (isForSale_) {
-		price_ = int(price_ * RunRandom::Get().Float(RandomStream::Loot, valueRangeMin_, valueRangeMax_));
-	}
 }
 
 std::unique_ptr<Passive> WorldPassive::GetPassiveItem() {
@@ -51,14 +46,6 @@ void WorldPassive::DrawDescription() {
 }
 
 void WorldPassive::OnPickup(Player* player) {
-	if (isForSale_) {
-		Wallet& wallet = player->GetWallet();
-		if (!wallet.Pay(price_)) {
-			// 所持金不足
-			return;
-		}
-	}
-
 	player->AddPassive(std::move(passive_));
 
 	// ワールド上からはなくなる

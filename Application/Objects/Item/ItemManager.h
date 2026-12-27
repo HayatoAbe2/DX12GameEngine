@@ -13,6 +13,7 @@ class EnemyManager;
 class BulletManager;
 class EffectManager;
 struct PassiveData;
+class Passive;
 class Camera;
 
 /// <summary>
@@ -20,6 +21,9 @@ class Camera;
 /// </summary>
 class ItemManager {
 public:
+	ItemManager();
+	~ItemManager();
+
 	void Initialize(WeaponManager* weaponManager, EnemyManager* enemyManager, BulletManager* bulletManager);
 	// 拾ったときのエフェクトを出す先
 	void SetEffectManager(EffectManager* effectManager) { effectManager_ = effectManager; }
@@ -41,7 +45,20 @@ public:
 	void SpawnMoney(Vector3 pos,int amount);
 	// 回復アイテム(部屋の報酬だけで使う)
 	void SpawnHeal(Vector3 pos);
-	void SpawnPassive(Vector3 pos, bool isForSale);
+	void SpawnPassive(Vector3 pos);
+	// 売り物のパッシブ(買ってから、いくつかの中から1つ選ぶ)
+	void SpawnPassiveChoice(Vector3 pos);
+
+	// 購入パッシブの選択肢
+	static constexpr int kPassiveChoiceCount = 3;	// 並べる数(残りが少なければ、あるだけ)
+	// 選択肢にできるパッシブが残っているか
+	bool CanOfferPassives(const Player& player) const;
+	// 選択肢を抽選する(GameScene が TakePassiveOffer で受け取って、選ぶ画面を出す)
+	void OfferPassives(const Player& player);
+	bool HasPassiveOffer() const { return !passiveOffer_.empty(); }
+	std::vector<std::unique_ptr<Passive>> TakePassiveOffer();
+	// 選んだパッシブをプレイヤーに渡す(選ばなかったものは、また出ることがある)
+	void GivePassive(Player* player, std::unique_ptr<Passive> passive);
 
 	// 持っていたものを落とす
 	void Drop(Vector3 pos,std::unique_ptr<Weapon> weapon);
@@ -73,6 +90,8 @@ private:
 	void ChestItemDrop(Chest* chest);
 	// 抽選で出せるパッシブか
 	bool CanSpawnPassive(const PassiveData& data) const;
+	// 選択肢にできるパッシブ(抽選で出せて、まだ持っていないもの)
+	std::vector<std::shared_ptr<const PassiveData>> CollectOfferable(const Player& player) const;
 
 	// 部屋状態
 	RoomState prevRoomState_ = RoomState::Entered;
@@ -119,6 +138,9 @@ private:
 	// 出現したパッシブの識別名(同じものを2回出さない)
 	std::unordered_set<std::string> usedPassives_;
 	std::unordered_set<std::string> pickedPassives_;
+
+	// 買ったパッシブの選択肢(選ぶ画面に渡すまで)
+	std::vector<std::unique_ptr<Passive>> passiveOffer_;
 
 	// 報酬
 	RewardPlan reward_;

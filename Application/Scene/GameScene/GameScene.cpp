@@ -174,6 +174,9 @@ void GameScene::Initialize() {
 	// ボスのカットイン
 	bossCutIn_ = std::make_unique<BossCutIn>();
 
+	// 買ったパッシブを選ぶ画面
+	passiveSelect_ = std::make_unique<PassiveSelectUI>();
+
 	// ポーズメニュー
 	pauseMenu_ = std::make_unique<PauseMenu>(player_.get(), floorManager_.get());
 
@@ -242,6 +245,7 @@ void GameScene::Update() {
 		PassiveCatalog::Reload();
 		player_->RefreshPassives();
 		itemManager_->RefreshPassives();
+		passiveSelect_->RefreshPassives();
 	}
 
 	// フロアエディタからの作り直し
@@ -308,6 +312,11 @@ void GameScene::Update() {
 			} else if (bossCutIn_->IsActive()) {
 				// カットイン中はゲームを止める(描画は続く)
 				bossCutIn_->Update(ctx.GetDeltatime());
+			} else if (passiveSelect_->IsActive()) {
+				// 買ったパッシブを選ぶ間もゲームを止める
+				if (auto passive = passiveSelect_->Update(ctx.GetDeltatime())) {
+					itemManager_->GivePassive(player_.get(), std::move(passive));
+				}
 			} else if (HitStop::Update(ctx.GetDeltatime())) {
 				// ヒットストップ中はゲームを止める(描画は続く)
 			} else {
@@ -333,6 +342,8 @@ void GameScene::Update() {
 
 					// 次の部屋移動判定
 					for (auto& connector : floorManager_->GetConnector()) {
+						// パッシブを買った直後は、選び終わるまで移動しない
+						if (itemManager_->HasPassiveOffer()) { break; }
 						if (CheckCollision(ToXZ(player_->GetTransform().translate), connector.collider)) {
 							// 最後の部屋(ボス)の出口(つながる部屋がない)に入ったらクリア
 							bool toGoal = connector.connectedRoom == nullptr;
@@ -403,6 +414,9 @@ void GameScene::Update() {
 				uiDrawer_->Update();
 
 				if (!player_->IsDead()) { StartBossCutIn(); }
+
+				// パッシブを買ったら、選ぶ画面を出す
+				if (itemManager_->HasPassiveOffer()) { passiveSelect_->Open(itemManager_->TakePassiveOffer()); }
 			}
 		}
 
@@ -506,6 +520,9 @@ void GameScene::Draw() {
 	// ボスのカットイン
 	bossCutIn_->Draw();
 
+	// 買ったパッシブを選ぶ画面
+	if (!enableEditMode_ && phase_ == Phase::GAME) { passiveSelect_->Draw(); }
+
 	// ポーズメニュー
 	if (isPause_ && pendingScene_.empty()) {
 		pauseMenu_->Draw();
@@ -564,6 +581,7 @@ void GameScene::Reset() {
 	damageAreaManager_->Reset();
 	if (attackTester_) { attackTester_->Stop(); }
 	if (bossCutIn_) { bossCutIn_->Stop(); }
+	if (passiveSelect_) { passiveSelect_->Close(); }
 	player_->Stop();
 
 	// プレイヤー位置

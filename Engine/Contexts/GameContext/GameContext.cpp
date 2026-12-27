@@ -40,7 +40,8 @@ WindowConfig::UIRect GameContext::GetUIVisibleRect() const {
 }
 
 Vector2 GameContext::GetMouseUIPosition() {
-	return WindowConfig::PixelToUI(Input().mouse.GetPosition(), GetRenderWindowSize());
+	// シーンが映っている範囲の中の位置を、範囲の大きさに対するUI座標にする(ImGuiありではウィンドウの一部に縮めて映している)
+	return WindowConfig::PixelToUI(Input().mouse.GetPosition() - GetSceneOrigin(), GetWindowSize());
 }
 
 Vector2 GameContext::NdcToUI(const Vector2& ndc) const {
