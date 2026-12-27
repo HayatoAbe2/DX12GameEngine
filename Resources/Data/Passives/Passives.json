@@ -332,8 +332,8 @@
             }
         ]
     },
-    "IgniteGem_Copy": {
-        "name": "バーンジェム",
+    "FlameGem": {
+        "name": "フレイムジェム",
         "description": "炎上のダメージを{burnDamageRate:diff}強化\n時間を{burnDurationRate:diff}延長",
         "image": "19.png",
         "canAppear": true,
